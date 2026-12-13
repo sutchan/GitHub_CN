@@ -6,6 +6,8 @@
 - **性能监控面板译文条数未渲染（UI 缺失）**：`src/userscript/ui/components/perfPanel.js` 更新统计时读取 `github-i18n-stat-texts` 元素，但创建统计项数组时漏配该 id，导致 `textsTranslated`（译文条数）在面板上恒为 `null`、从不显示。补入「译文条」统计项，与数据源字段对齐；面板导出的 Blob URL 改为延迟到下一个任务回收，避免 `click()` 后立即回收在部分浏览器取消下载。
 - **直连采集服务绕过统一 URL 归一化**：`server/collect-service/index.js` 的 `/api/batch-collect` 此前仅判断数量上限，未复用 `extractUrls`（逐项 trim、剔除非字符串 / 空串、去重、上限 20）。直连服务现与 Next 路由走同一套入口校验：非法项不启动浏览器，错误仍以 SSE `error`（code=3001）返回，避免超量请求放大 CPU 与 SSE 输出。
 - **词条导出复用统一下载入口**：`src/components/data-center/download-terms.ts` 原先自带一份 Blob 下载与 URL 回收逻辑，改为委托 `@/lib/download-json` 统一入口，消除重复实现；下载 URL 同样延迟回收。
+- **正文补译在节点回写后无法恢复（与菜单闪退同类根因）**：`contentTranslator.js` 用 `WeakSet` 把已处理文本节点永久拦截，React/turbo 复用同一文本节点回写英文后，正文（README / 文件页 / Wiki）补译不再恢复。改为 `WeakMap` 记录「上次处理时的归一化文本」作为比对基线：当前文本与基线一致才跳过，内容变更则放行重译。新增回归用例锁定「节点回写英文后增量翻译可恢复中文」。
+- **SSE 流末条事件丢失与读取器未释放**：`src/hooks/collector-sse.ts` 循环结束后残留的最后一条未以 `\n\n` 结尾的事件未被解析，导致收尾词条丢失；异常 / 中断路径也未释放读取器，响应体流被长期占用。补末条事件收尾解析，并在 `finally` 中 `reader.cancel()` 释放读取器。
 
 ### Changed（冗余清理与注释校准）
 - **移除过期历史副本**：`data/collect-history.json` 为旧副本，权威历史件是 `docs/collect-history.json`；旧副本 3 条记录的时间戳全部被权威件覆盖、无独有数据、无代码引用，已从版本控制移除。
@@ -13,7 +15,7 @@
 - **补充回归用例**：`tests/request-body.test.mjs` 新增 URL 数量上限用例（超过 20 个时拒绝并提示数量），与入口前置拦截契约对齐。
 
 ### Verified（全量门禁）
-- 225 单测全绿（基线 224 + 菜单闪退回归 1）；集成测试 10 例全绿（真实起服务校验 `/api/collect`、`/api/batch-collect`、`/api/dictionary/suggest` 与 5 个页面 axe）；词典 628 唯一键、翻译抽样 18 条通过；lint / typecheck / 长度门禁 / Next 生产构建 / 产物 validate 3 例 / 版本 7 槽位一致全部通过。
+- 226 单测全绿（基线 225 + 正文回写恢复回归 1）；集成测试 10 例全绿（真实起服务校验 `/api/collect`、`/api/batch-collect`、`/api/dictionary/suggest` 与 5 个页面 axe）；词典 628 唯一键、翻译抽样 18 条通过；lint / typecheck / 长度门禁 / Next 生产构建 / 产物 validate 3 例 / 版本 7 槽位一致全部通过。
 
 ## [1.17.1] - 2026-12-09
 

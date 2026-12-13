@@ -35,8 +35,13 @@ const SKIP_PARENT_CLASS = /(highlight|token|language-|blob-code|code-line|diff-l
 /** 单次遍历的文本节点上限，避免超大 README 拖慢首屏 */
 const MAX_NODES_PER_PASS = 800;
 
-/** 已处理过的文本节点（DOM 节点无法挂属性，用 WeakSet 防重复改写） */
-const processedNodes = new WeakSet();
+/**
+ * 已处理过的文本节点：记录节点「上次处理时的归一化文本」而非仅存在性。
+ * GitHub 是 React/turbo 页面，组件可能复用同一文本节点并回写原文（译文被英文覆盖）；
+ * 若用 WeakSet 永久拦截，节点回写后正文补译将不会恢复（与菜单闪退回英文同类根因）。
+ * 比对当前文本与记录基线：一致才跳过，不一致则放行重译。
+ */
+const processedNodes = new WeakMap();
 
 /**
  * 判断文本节点是否参与内容翻译
@@ -45,7 +50,11 @@ const processedNodes = new WeakSet();
  */
 function acceptNode(node) {
   if (!node || node.nodeType !== 3) return false;
-  if (processedNodes.has(node)) return false;
+
+  const current = node.nodeValue ? node.nodeValue.trim() : '';
+  const baseline = processedNodes.get(node);
+  // 文本未变更（含首轮无基线）才继续；组件回写原文导致内容变更时放行重译
+  if (baseline !== undefined && baseline === current) return false;
 
   const parent = node.parentElement;
   if (!parent) return false;
@@ -149,14 +158,15 @@ export const contentTranslator = {
       const trimmed = original.trim();
       const translated = dictionaryManager.getTranslatedText(trimmed);
       if (!translated || translated === trimmed) {
-        processedNodes.add(node);
+        processedNodes.set(node, trimmed);
         continue;
       }
       // 保留原文首尾空白，避免缩进与换行被吃掉
       const lead = original.slice(0, original.indexOf(trimmed));
       const tail = original.slice(original.indexOf(trimmed) + trimmed.length);
       node.nodeValue = `${lead}${translated}${tail}`;
-      processedNodes.add(node);
+      // 记录改写后的归一化文本作为下一轮比对基线
+      processedNodes.set(node, (node.nodeValue || '').trim());
       changed += 1;
     }
     return changed;

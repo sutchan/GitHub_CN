@@ -78,3 +78,17 @@ test('同一文本节点不会在二次遍历中被重复改写', () => {
   assert.equal(readme.querySelector('p').textContent, first);
   assert.equal(first, '新建仓库');
 });
+
+test('节点被组件复用回写英文后，增量翻译可恢复中文', () => {
+  const readme = buildReadme('<p>Settings</p>');
+  const textNode = readme.querySelector('p').firstChild;
+
+  contentTranslator.translate([readme]);
+  assert.equal(textNode.nodeValue, '设置');
+
+  // 模拟 React/turbo 复用同一文本节点、把译文回写为英文原文
+  textNode.nodeValue = 'Settings';
+  contentTranslator.translate([readme]);
+
+  assert.equal(textNode.nodeValue, '设置');
+});

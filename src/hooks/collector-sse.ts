@@ -27,21 +27,32 @@ export async function readSseStream(
   const decoder = new TextDecoder();
   let buffer = '';
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
+  /** 解析单条 SSE chunk（去掉 `data: ` 前缀后 JSON.parse），解析失败回调 onError */
+  const consumeChunk = (chunk: string) => {
+    if (!chunk.startsWith('data: ')) return;
+    try {
+      onEvent(JSON.parse(chunk.slice(6)) as StreamEvent);
+    } catch {
+      onError('收到无法解析的事件流数据');
+    }
+  };
 
-    buffer += decoder.decode(value, { stream: true });
-    const chunks = buffer.split('\n\n');
-    buffer = chunks.pop() ?? '';
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
 
-    chunks.forEach((chunk) => {
-      if (!chunk.startsWith('data: ')) return;
-      try {
-        onEvent(JSON.parse(chunk.slice(6)) as StreamEvent);
-      } catch {
-        onError('收到无法解析的事件流数据');
-      }
-    });
+      buffer += decoder.decode(value, { stream: true });
+      const chunks = buffer.split('\n\n');
+      buffer = chunks.pop() ?? '';
+      chunks.forEach(consumeChunk);
+    }
+    // 末条事件可能缺尾部分隔符：循环结束后仍残留 buffer 时按单条事件解析，避免丢失
+    if (buffer.trim()) consumeChunk(buffer);
+  } catch {
+    onError('事件流读取中断');
+  } finally {
+    // 无论正常结束、解析异常还是中断，释放读取器，避免响应体流被长期占用
+    reader.cancel().catch(() => undefined);
   }
 }
