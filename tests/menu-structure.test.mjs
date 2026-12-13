@@ -26,6 +26,8 @@ const { dictionaryManager } =
 const { elementTranslator } =
   await import('../src/userscript/translation-core/elementTranslator/index.js');
 const { elementSelector } = await import('../src/userscript/translation-core/elementSelector.js');
+const { processElementsInBatches } =
+  await import('../src/userscript/translation-core/batchProcessor.js');
 const { default: virtualDomManager } = await import('../src/userscript/core/virtualDom/index.js');
 
 dictionaryManager.init();
@@ -86,4 +88,30 @@ test('下拉菜单词条照常命中：Profile / Pull requests', () => {
 
   assert.equal(profileLabel.textContent, '个人资料');
   assert.equal(prLabel.textContent, '拉取请求');
+});
+
+test('React 复用节点回写英文后，增量翻译能恢复中文（菜单闪退回归）', async () => {
+  const link = document.createElement('a');
+  link.className = 'prc-components-UnderlineItem-7fP-n';
+  const iconSpan = document.createElement('span');
+  iconSpan.appendChild(document.createElement('svg'));
+  const textSpan = document.createElement('span');
+  textSpan.textContent = 'Issues';
+  link.appendChild(iconSpan);
+  link.appendChild(textSpan);
+  document.body.appendChild(link);
+
+  // 首轮翻译
+  let candidates = elementSelector.getElementsToTranslate(link);
+  await processElementsInBatches(candidates, () => ({}));
+  assert.equal(textSpan.textContent, '问题');
+
+  // 模拟 React/turbo 复用同一 DOM 节点、把文本回写为英文原文
+  textSpan.textContent = 'Issues';
+
+  // 二轮增量翻译：已译标记不得把元素永久排除，应重新纳入并恢复中文
+  candidates = elementSelector.getElementsToTranslate(link);
+  assert.ok(candidates.includes(textSpan), '回写英文后文本 span 应重新进入候选');
+  await processElementsInBatches(candidates, () => ({}));
+  assert.equal(textSpan.textContent, '问题');
 });

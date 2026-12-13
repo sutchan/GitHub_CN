@@ -76,8 +76,14 @@ export const elementSelector = {
       return false;
     }
 
+    // 已译标记不能作为永久跳过依据：GitHub 是 React/turbo 页面，组件可能复用同一 DOM
+    // 节点、仅回写文本（译文被英文覆盖）。此时残留标记会把元素永久排除出候选集，译文
+    // 无法恢复（菜单「闪退」回英文）。委托虚拟 DOM 指纹判定：内容未变才拦截；内容已变
+    // 则放行，并由 virtualDom 侧 resetTranslation 清除残留标记。
     if (element.hasAttribute('data-github-zh-translated')) {
-      return false;
+      if (!this.shouldTranslate(element)) {
+        return false;
+      }
     }
 
     if (isSkipTag(element.tagName)) {

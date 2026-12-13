@@ -2,6 +2,7 @@
 ## [1.17.2] - 2026-12-12
 
 ### Fixed（代码审查发现的缺陷修复）
+- **主导航菜单译文被回写英文后无法恢复（闪退）**：仓库页顶部 tab（Code / Issues / Pull requests / Agents / Actions / Projects / Wiki / Security and quality / Insights / Settings）首轮翻译成功后，React/turbo 复用同一 DOM 节点回写原文，译文被覆盖却不再重译。两处根因：① `elementSelector` 把残留的 `data-github-zh-translated` 标记当作永久跳过依据，绕过了虚拟 DOM 的内容变更检测；② 译文落盘后虚拟节点指纹仍记翻译前的原文快照，回写原文被误判为「内容未变」。处置：已译标记改委托虚拟 DOM 指纹判定（内容未变才拦截，已变放行并清标记）；`markAsTranslated` 在译文落盘后刷新内容与属性指纹。新增回归用例锁定「回写英文后增量翻译可恢复中文」。
 - **性能监控面板译文条数未渲染（UI 缺失）**：`src/userscript/ui/components/perfPanel.js` 更新统计时读取 `github-i18n-stat-texts` 元素，但创建统计项数组时漏配该 id，导致 `textsTranslated`（译文条数）在面板上恒为 `null`、从不显示。补入「译文条」统计项，与数据源字段对齐；面板导出的 Blob URL 改为延迟到下一个任务回收，避免 `click()` 后立即回收在部分浏览器取消下载。
 - **直连采集服务绕过统一 URL 归一化**：`server/collect-service/index.js` 的 `/api/batch-collect` 此前仅判断数量上限，未复用 `extractUrls`（逐项 trim、剔除非字符串 / 空串、去重、上限 20）。直连服务现与 Next 路由走同一套入口校验：非法项不启动浏览器，错误仍以 SSE `error`（code=3001）返回，避免超量请求放大 CPU 与 SSE 输出。
 - **词条导出复用统一下载入口**：`src/components/data-center/download-terms.ts` 原先自带一份 Blob 下载与 URL 回收逻辑，改为委托 `@/lib/download-json` 统一入口，消除重复实现；下载 URL 同样延迟回收。
@@ -12,7 +13,7 @@
 - **补充回归用例**：`tests/request-body.test.mjs` 新增 URL 数量上限用例（超过 20 个时拒绝并提示数量），与入口前置拦截契约对齐。
 
 ### Verified（全量门禁）
-- 224 单测全绿（基线 223 + 上限用例 1）；集成测试 10 例全绿（真实起服务校验 `/api/collect`、`/api/batch-collect`、`/api/dictionary/suggest` 与 5 个页面 axe）；词典 628 唯一键、翻译抽样 18 条通过；lint / typecheck / 长度门禁 / Next 生产构建 / 产物 validate 3 例 / 版本 7 槽位一致全部通过。
+- 225 单测全绿（基线 224 + 菜单闪退回归 1）；集成测试 10 例全绿（真实起服务校验 `/api/collect`、`/api/batch-collect`、`/api/dictionary/suggest` 与 5 个页面 axe）；词典 628 唯一键、翻译抽样 18 条通过；lint / typecheck / 长度门禁 / Next 生产构建 / 产物 validate 3 例 / 版本 7 槽位一致全部通过。
 
 ## [1.17.1] - 2026-12-09
 

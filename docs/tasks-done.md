@@ -1,6 +1,6 @@
 # 已交付任务归档（Task Archive）
 
-> 版本：**v1.17.2** ｜ 更新日期：2026-12-12
+> 版本：**v1.17.2** ｜ 更新日期：2026-12-13
 > 本文件归档 `docs/tasks.md` 中**已交付**的任务，便于追溯。
 > 活跃任务清单见 [`docs/tasks.md`](./tasks.md)（唯一权威来源）。
 
@@ -41,6 +41,7 @@
 | T58 | README 精简 + 采集工作台健壮性修复 + 构建警告治理：README 257 → 149 行；`extractUrls` 逐项 trim / 去重；批量 URL 空列表前端前置拦截；词典清洗日志 trim 统一；`engines` 收紧主版本区间；补 3 例请求体回归 | v1.17.2 |
 | T59 | 治理文档迁入 `.github/`：`CODE_OF_CONDUCT.md`、`CONTRIBUTING.md` 由根目录 `git mv` 迁入（保留历史），`SECURITY.md` 本已就位；文件内部与外部引用（README / llms.txt / docs / wiki）全部同步为 `.github/` 路径，历史条目与基线快照保留原貌 | v1.17.2 |
 | T60 | 全量代码审查与治理：修复性能面板译文条数元素缺失（UI 漏显）；直连采集服务复用统一 URL 归一化；词条导出委托统一下载入口；移除 `data/` 过期历史副本；修正两处注释路径漂移；补 URL 上限回归用例；复核源码 ≤200 行、语义化 id 与安全红线 | v1.17.2 |
+| T61 | 主导航菜单译文回写英文后无法恢复（闪退）：已译标记由永久跳过改为委托虚拟 DOM 指纹判定（内容未变才拦截、已变放行并清标记）；译文落盘后刷新虚拟节点内容/属性指纹，React 回写原文可识别为变更并重译；新增「回写英文后恢复中文」回归用例 | v1.17.2 |
 
 ---
 
@@ -87,6 +88,8 @@
 - **T59（2026-12-12，治理文档迁入 .github/，未发版）**：按 GitHub 社区健康文件约定，把 `CODE_OF_CONDUCT.md`、`CONTRIBUTING.md` 由根目录 `git mv` 迁入 `.github/`（保留 git 历史）；`SECURITY.md` 本就在 `.github/`，无需移动。链接同步分两层——① 文件内部：`.github/CONTRIBUTING.md` 的同目录模板 / SECURITY / SUPPORT 引用去掉 `.github/` 前缀，`docs/` 路径补 `../docs/` 前缀，`LICENSE` 改 `../LICENSE`；`.github/CODE_OF_CONDUCT.md` 的 SECURITY 链接改为同目录 `SECURITY.md`。② 外部引用：`README.md`（2 处相对链接）、`llms.txt`（3 个绝对 URL）、`docs/development.md`、`docs/README.md`（索引表 + 目录树 + 范围表）、`docs/wiki/Dictionary-Contribution.md` 全部改为 `.github/` 路径。`CHANGELOG.md` 历史条目与 `docs/seo-geo.md` 基线快照按「历史不可篡改」原则保留原貌；代码 / 脚本 / 测试 / 配置经全仓扫描无硬编码这些文件路径。门禁：ESLint / 长度 / 词典 628 唯一键 / 翻译抽样 / typecheck / Next 生产构建 / 全量 223 单测 / 产物 validate 3 例 / 版本 7 槽位一致（1.17.1）全部通过；本轮未切版本、未发 Release。
 
 - **T60（2026-12-12，全量代码审查与治理，并入 v1.17.2）**：逐段审查后端三路由、api-guard / url-guard / request-body / SSE / 采集核心 / 浏览器池与信号量 / 子进程桥接 / 词典管理 / userscript 元素翻译 / 版本检查器 / 独立采集服务鉴权。落地修复：① `perfPanel.js` 补 `github-i18n-stat-texts` 统计项——此前更新逻辑读取该 id 但创建数组漏配，译文条数（`textsTranslated`）在面板恒不显示；② `server/collect-service/index.js` 的 `/api/batch-collect` 复用 `extractUrls` 统一归一化（trim / 剔非字符串 / 去重 / 上限 20），与 Next 路由同口径，非法项不启浏览器；③ `download-terms.ts` 委托 `@/lib/download-json` 统一下载入口，消除重复 Blob 逻辑；④ 两处导出 Blob URL 改为延迟到下一个任务回收，避免 `click()` 后立即回收在部分浏览器取消下载；⑤ 移除 `data/collect-history.json` 过期副本（权威件 `docs/collect-history.json`，旧副本无独有数据、无代码引用）；⑥ 修正 `project-metrics.ts`、`collect-history.cjs` 注释路径 `data/` → `docs/`；⑦ `request-body.test.mjs` 补 URL 数量上限回归用例。复核结论：源码最大 199 行（≤200 门禁）；id 全部 kebab-case 语义化；无 `eval` / `new Function` / `javascript:` / `any` / `ts-ignore` 红线命中；React 列表 key、useEffect 清理、SSRF / 鉴权 / 超时 / 竞态防护齐备。门禁：224 单测全绿（223 + 上限用例）、集成测试 10 例绿、词典 628 唯一键、lint / typecheck / 长度 / i18n / Next 构建 / 产物 validate 3 例 / 版本 7 槽位一致通过。受限：`npm audit` 走 npmmirror 镜像、审计端点 404 未实现，依赖漏洞以 CI 默认 registry 审计为准；真实 GitHub 页面复验仍受内置浏览器 profile 与 CSP / 混合内容限制。
+
+- **T61（2026-12-13，主导航菜单翻译闪退修复，并入 v1.17.2）**：用户再次贴出仓库页顶部 tab 截图（Code / Issues / Pull requests / Agents / Actions / Projects / Wiki / Security and quality / Insights / Settings），反馈译文「闪退」——首轮翻译成功后短暂显示中文，随即被英文回写且不再恢复。静态拉取仓库页 HTML 确认真实结构：`<a class="prc-components-UnderlineItem-…"><span data-component="icon"><svg/></span><span data-component="text" data-content="Issues">Issues</span></a>`，文字在裸 span 内、选择器与跳过规则均不误伤。jsdom 复现脚本定位到两处根因：① `elementSelector.shouldTranslateElement` 把残留的 `data-github-zh-translated` 标记作为前置硬跳过，React 复用同一节点回写文本后，元素被永久排除出候选集，虚拟 DOM 的内容变更检测根本不被调用；② `VirtualNode.markAsTranslated` 只置 `isTranslated` 与标记，未刷新内容/属性指纹，节点指纹仍是翻译前原文快照，回写原文被 `hasContentChanged` 误判为「未变」。处置：已译标记判定改为委托 `virtualDomManager.shouldTranslate`（内容未变才拦截，已变则 `resetTranslation` 清标记并放行）；`markAsTranslated` 落盘后调用 `updateContentHash()` / `updateAttributes()` 把指纹刷新为译文快照。回归：`tests/menu-structure.test.mjs` 新增「React 复用节点回写英文后增量翻译可恢复中文」用例（首轮译「问题」→ 回写 `Issues` → 二轮重新纳入候选并恢复中文，图标 span 不被摘除）。门禁：225 单测全绿（224 + 回归 1）、词典 628 唯一键、翻译抽样 18 条、lint / typecheck / 长度 / 产物 validate 3 例 / 版本 7 槽位一致通过，产物重建 240.52 KB。受限：内置浏览器绑定超时、GitHub CSP / 混合内容限制真实页面复验，链路正确性以 jsdom 探针与单测为准。
 
 ---
 

@@ -129,6 +129,10 @@ class VirtualNode {
   markAsTranslated() {
     this.isTranslated = true;
     this.lastUpdated = Date.now();
+    // 译文落盘后刷新内容与属性指纹：否则指纹仍是翻译前的原文快照，组件随后回写原文时
+    // 会被误判为「内容未变」而拦截，译文无法恢复（菜单闪退回英文的根因之二）
+    this.updateContentHash();
+    this.updateAttributes();
     try {
       this.element.dataset.githubZhTranslated = 'true';
     } catch (_error) {

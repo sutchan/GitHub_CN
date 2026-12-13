@@ -2621,6 +2621,10 @@ class VirtualNode {
   markAsTranslated() {
     this.isTranslated = true;
     this.lastUpdated = Date.now();
+    // 译文落盘后刷新内容与属性指纹：否则指纹仍是翻译前的原文快照，组件随后回写原文时
+    // 会被误判为「内容未变」而拦截，译文无法恢复（菜单闪退回英文的根因之二）
+    this.updateContentHash();
+    this.updateAttributes();
     try {
       this.element.dataset.githubZhTranslated = 'true';
     } catch (_error) {
@@ -3351,8 +3355,14 @@ const elementSelector = {
       return false;
     }
 
+    // 已译标记不能作为永久跳过依据：GitHub 是 React/turbo 页面，组件可能复用同一 DOM
+    // 节点、仅回写文本（译文被英文覆盖）。此时残留标记会把元素永久排除出候选集，译文
+    // 无法恢复（菜单「闪退」回英文）。委托虚拟 DOM 指纹判定：内容未变才拦截；内容已变
+    // 则放行，并由 virtualDom 侧 resetTranslation 清除残留标记。
     if (element.hasAttribute('data-github-zh-translated')) {
-      return false;
+      if (!this.shouldTranslate(element)) {
+        return false;
+      }
     }
 
     if (isSkipTag(element.tagName)) {

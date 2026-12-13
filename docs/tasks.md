@@ -1,6 +1,6 @@
 # 项目任务清单（Task Registry）
 
-> 版本：**v1.17.2** ｜ 更新日期：2026-12-12 ｜ 单一来源：`docs/tasks.md`
+> 版本：**v1.17.2** ｜ 更新日期：2026-12-13 ｜ 单一来源：`docs/tasks.md`
 > 本文件**仅登记未完成任务**；已交付任务一律归档至 [`docs/tasks-done.md`](./tasks-done.md)（含里程碑索引与验收留痕）。
 
 ---
@@ -56,6 +56,8 @@ Wiki 已启用（`has_wiki: true`），但 `.wiki.git` 只有在网页端「Crea
 > **2026-12-12 治理文档迁入 .github/（T59，未发版）**：`CODE_OF_CONDUCT.md`、`CONTRIBUTING.md` 由根目录 `git mv` 迁入 `.github/`（保留历史），`SECURITY.md` 本已就位；内部相对链接与外部引用（README / llms.txt / docs/ / wiki）全部同步为 `.github/` 路径，CHANGELOG 历史条目与 seo-geo 基线快照保留原貌。223 单测绿、版本 7 槽位一致。详见 `tasks-done.md`。
 
 > **2026-12-12 全量代码审查与治理（T60，并入 v1.17.2）**：审查后端路由 / 鉴权 / SSRF 防护 / 采集核心 / 浏览器池 / 子进程桥接 / 词典管理 / userscript 翻译与独立服务鉴权。修复性能面板译文条数元素缺失（`stat-texts` 漏配致 UI 漏显）、直连采集服务复用统一 URL 归一化、词条导出委托统一下载入口、两处导出 Blob URL 延迟回收；移除 `data/` 过期历史副本、修正两处注释路径漂移、补 URL 上限回归用例。复核源码 ≤200 行、id 语义化、安全红线无命中。224 单测绿、集成 10 例绿、词典 628 唯一键、版本 7 槽位一致。详见 `tasks-done.md` 与 `CHANGELOG.md` v1.17.2。
+
+> **2026-12-13 主导航菜单翻译闪退修复（T61，并入 v1.17.2）**：仓库页顶部 tab 首轮翻译成功后被 React/turbo 复用节点回写英文，译文无法恢复。根因两处——`elementSelector` 把残留 `data-github-zh-translated` 标记当永久跳过依据、绕过虚拟 DOM 变更检测；译文落盘后虚拟节点指纹仍记原文快照，回写原文被误判未变。处置：标记拦截改委托虚拟 DOM 指纹判定（未变才拦、已变放行清标记）；`markAsTranslated` 落盘后刷新内容/属性指纹；新增「回写英文后恢复中文」回归用例。225 单测绿、词典 628、门禁与产物重建通过。详见 `tasks-done.md` 与 `CHANGELOG.md` v1.17.2。
 
 ---
 
