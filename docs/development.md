@@ -26,7 +26,7 @@
 
 | 项 | 要求 | 依据 |
 |----|------|------|
-| Node.js | `>= 22.22.2 <23`（22 主版本） | `package.json` 的 `engines.node`；CI 各作业固定 `22`，本机同为 22 线 |
+| Node.js | `>=26 <27`（26 主版本，Active LTS） | `package.json` 的 `engines.node`；CI 各作业固定 `26` |
 | 包管理器 | npm（仓库提供 `package-lock.json`，用 `npm ci` 安装） | CI 各作业 |
 | 浏览器 | 系统已安装 Chrome / Edge（仅批量 URL 采集需要） | `puppeteer-core` 为可选运行时依赖 |
 | Git 钩子 | `npm ci` 触发 `prepare: husky` 安装 `.husky/pre-commit` | 提交前自动执行 `lint-staged` |
@@ -214,9 +214,9 @@ Version: v1.13.22
 | `deploy-pages` | 同上 | 仅 `push main`：部署仓库内容到 GitHub Pages |
 | `notify` | 同上 | 汇总前三个作业结果，任一失败即报错 |
 
-- 所有作业固定 Node `22`；`engines.node` 锁定 `22` 主版本（`>=22.22.2 <23`），本机、CI、托管运行时三者一致。
-- **托管平台 Node 版本选择**：Vercel / EdgeOne 等平台的项目 Node 版本须选 `22.x`，与 `engines`、CI 对齐。按平台规则 `engines.node` 优先于项目设置；若项目设置选了其它大版本（如平台默认的 `26.x`），部署时会出现「项目设置版本不生效、改用 `22.x`」的告知性警告（构建不阻断）。要消除该警告：在平台项目设置把 Node 改为 `22.x` 即可；仓库侧无需改动。
-- **升级到新大版本 Node（如 26）的前置条件**：先把 CI 各作业 `node-version` 升到目标版本并全绿、`@types/node` 同步升级、本地重装依赖跑通门禁，再放开 `engines` 区间并在平台项目设置选对应大版本；不允许只改平台设置或只改 `engines` 造成运行时与 CI 版本漂移。
+- 所有作业固定 Node `26`；`engines.node` 锁定 `26` 主版本（`>=26 <27`，Active LTS），CI 与托管运行时一致。
+- **托管平台 Node 版本选择**：Vercel / EdgeOne 等平台的项目 Node 版本须选 `26.x`，与 `engines`、CI 对齐。按平台规则 `engines.node` 优先于项目设置；二者大版本一致时无冲突提示。若平台项目设置被改成其它大版本，部署会出现「项目设置版本不生效、改用 `engines` 指定版本」的告知性警告（构建不阻断），把项目设置改回 `26.x` 即可消除。
+- **升降级到新大版本 Node 的前置条件**：先把 CI 各作业 `node-version` 升到目标版本并全绿、`@types/node` 同步升级、本地重装依赖跑通门禁，再放开 `engines` 区间并在平台项目设置选对应大版本；不允许只改平台设置或只改 `engines` 造成运行时与 CI 版本漂移。
 - **自动发布**：`release` 作业不依赖手动打 tag——推送到 `main` 且 `build` / `integration` / `security` 全部成功后自动发布。版本号取自单一版本源（`package.json` 的 `version`，并校验与 CHANGELOG 顶部一致）；发布时在当前 commit 自动创建 `v<版本号>` tag 并上传用户脚本产物与发布包（`GitHub_zh-cn_v<版本号>.zip`）。
 - **幂等护栏**：`release` 作业以「`v<版本号>` tag 是否已存在」判断该版本是否已发布——已存在则整体跳过。因此**重新触发不会重复发布**；要发布新内容必须按 §8 升级版本号。tag push 时若与 `package.json` 版本不一致直接失败。
 - **发布并发安全**：`release` 作业使用独立并发组（`release-<ref>`，不取消在途作业、排队执行），连续推送 `main` 时不会因取消而丢失发布。

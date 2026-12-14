@@ -61,12 +61,12 @@
   },
   "homepage": "https://github.com/sutchan/GitHub_Chinese#readme",
   "engines": {
-    "node": ">=22.22.2 <23"
+    "node": ">=26 <27"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
     "@eslint/js": "^9.39.4",
-    "@types/node": "^20.14.0",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "autoprefixer": "^10.4.20",

@@ -14,6 +14,7 @@
 - **注释路径漂移修正**：`src/lib/project-metrics.ts` 与 `scripts/collect-history.cjs` 注释中写的 `data/collect-history.json` 与实际路径不符，改为 `docs/collect-history.json`。
 - **补充回归用例**：`tests/request-body.test.mjs` 新增 URL 数量上限用例（超过 20 个时拒绝并提示数量），与入口前置拦截契约对齐。
 - **Node 版本口径校准（文档）**：`development.md` / `deployment.md` / `collect-service.md` 明确 `engines.node` 锁定 22 主版本（`>=22.22.2 <23`）、CI 各作业固定 22、本机同为 22 线；补明托管平台（Vercel / EdgeOne）项目 Node 须选 `22.x`——`engines` 优先于项目设置，若项目设置为平台默认的 `26.x` 会出现「设置版本不生效、改用 22.x」的告知性警告（构建不阻断），在平台项目设置改为 `22.x` 即可消除；升级到新大版本 Node 须先把 CI 升到目标版本全绿、同步 `@types/node`、本地跑通门禁，再放开 `engines` 与平台设置，避免运行时与 CI 版本漂移。仓库代码与 `engines` 区间本轮未改动。
+- **运行时对齐 Node 26（消除 Vercel 版本冲突警告）**：上条的 22 口径随后调整为直接对齐平台默认的 26.x——`vercel.json` 无法声明 Node 版本，仓库侧消除「engines 22 vs 项目设置 26.x」冲突只能让 engines 与设置同大版本。CI 五个作业 `node-version` `22` → `26`；`engines.node` `>=22.22.2 <23` → `>=26 <27`（Node 26 'Lithium' Active LTS）；`@types/node` `^20.14.0` → `^26.6.12`，锁文件同步。核查依赖 engines 均未排除 26：next `>=20.9.0`、express `>=18`、ws `>=10`、puppeteer-core `>=22.12.0`、recharts `>=18`、chokidar `>=20.19.0`。本机沙箱仍为 Node 22，轻量门禁（lint / typecheck / 226 单测 / 集成 10 例 / 长度 / 词典 / i18n / 版本槽位）全绿；Node 26 运行时的完整构建与集成验证以 PR 的 CI 为准。
 
 ### Verified（全量门禁）
 - 226 单测全绿（基线 225 + 正文回写恢复回归 1）；集成测试 10 例全绿（真实起服务校验 `/api/collect`、`/api/batch-collect`、`/api/dictionary/suggest` 与 5 个页面 axe）；词典 628 唯一键、翻译抽样 18 条通过；lint / typecheck / 长度门禁 / Next 生产构建 / 产物 validate 3 例 / 版本 7 槽位一致全部通过。

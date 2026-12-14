@@ -22,8 +22,8 @@
 
 | 依赖 | 版本要求 | 用途 | 必需性 |
 |------|---------|------|--------|
-| Node.js | **22.x**（`>= 22.22.2 <23`，`package.json` `engines`；与 CI 一致） | 工作台 / 构建工具链 / 采集服务 | 部署工作台或采集服务时必需 |
-| npm | 随 Node 22 分发 | 依赖安装与脚本 | 必需 |
+| Node.js | **26.x**（`>=26 <27`，`package.json` `engines`；与 CI 一致，Active LTS） | 工作台 / 构建工具链 / 采集服务 | 部署工作台或采集服务时必需 |
+| npm | 随 Node 26 分发 | 依赖安装与脚本 | 必需 |
 | Chrome / Edge | 现代版本（系统安装即可） | 批量 URL 采集的 Headless 内核（`puppeteer-core` 不自带） | 仅采集功能需要 |
 | Git | 现代版本 | 源码获取 | 必需 |
 | Tampermonkey / Greasemonkey | — | 用户脚本运行环境 | 仅安装用户脚本的用户需要 |
@@ -85,7 +85,7 @@ npm run start         # 生产服务（默认 3000 端口，可用 PORT 覆盖�
 
 工作台页面、词典建议 API 可直接部署；批量采集按 W5 决议走代理：
 
-1. 按平台常规流程导入仓库并部署（构建命令 `npm run build`，输出 Next 默认产物）；平台项目的 Node.js 版本选 **22.x**，与 `engines`、CI 一致；若平台默认选了其它大版本（如 `26.x`），`engines` 会优先覆盖并输出告知性警告，把项目设置改为 `22.x` 即可消除；
+1. 按平台常规流程导入仓库并部署（构建命令 `npm run build`，输出 Next 默认产物）；平台项目的 Node.js 版本选 **26.x**，与 `engines`、CI 一致；`engines` 优先于项目设置，若项目设置被改成其它大版本会输出告知性冲突警告，把项目设置改回 `26.x` 即可消除；
 2. 环境变量面板配置（详见 [collect-service.md §4](./collect-service.md)）：
    - `COLLECT_SERVICE_URL`：自托管采集服务地址（**非空即启用代理**）；
    - `COLLECT_SERVICE_TOKEN`：与服务端**成对配置同一值**；

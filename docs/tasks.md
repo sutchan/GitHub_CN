@@ -63,6 +63,8 @@ Wiki 已启用（`has_wiki: true`），但 `.wiki.git` 只有在网页端「Crea
 
 > **2026-12-14 Node 版本口径校准与 Vercel 冲突说明（T63，并入 v1.17.2）**：Vercel 构建警告「`engines` 锁 22 与项目设置 26.x 冲突、26 设置不生效改用 22」。核查：本机 Node v22.23.2、CI 6 作业固定 22、`engines.node` 为有界区间 `>=22.22.2 <23`，三者一致；Node 26 是 Vercel 新项目默认。按「CI 为准、锁定已知版本、CI 全绿前不切版本」规范，本轮不跨大版本升 26，仓库代码与 `engines` 区间未改；仅在 `development.md` / `deployment.md` / `collect-service.md` 校准口径：平台项目 Node 须选 22.x 与 engines/CI 对齐，该告知性警告在平台设置改 22.x 即消除；并写明升级新大版本 Node 的前置条件（CI 先升全绿、`@types/node` 同步、本地门禁通过，再放开 engines 与平台设置）。`@types/node ^20` 滞后于运行时 22 列为观察项，待 CI 升级时一并对齐。详见 `tasks-done.md` 与 `CHANGELOG.md` v1.17.2。
 
+> **2026-12-14 运行时对齐 Node 26（T64，并入 v1.17.2）**：T63 后确认 `vercel.json` 无法声明 Node 版本，仓库侧消除 engines(22) 与项目设置 26.x 冲突只能同大版本对齐。CI 五作业 `node-version` 22→26；`engines.node` `>=22.22.2 <23`→`>=26 <27`（Node 26 'Lithium' Active LTS）；`@types/node` `^20.14.0`→`^26.6.12`，锁文件同步。依赖 engines 均未排除 26（next ≥20.9 / express ≥18 / ws ≥10 / puppeteer-core ≥22.12 / recharts ≥18 / chokidar ≥20.19）。本机沙箱仍 Node 22，轻量门禁全绿（226 单测、集成 10 例、lint/typecheck/长度/词典/i18n/版本槽位）；26 运行时完整构建与集成以 PR CI 背书。文档口径由 22 回改为 26。详见 `tasks-done.md` 与 `CHANGELOG.md` v1.17.2。
+
 ---
 
 > 登记格式：`- [ ] **编号** 任务描述 ｜ 优先级 ｜ 状态`。任务完成后从本清单移除，并在 `docs/tasks-done.md` 补一条交付记录。
