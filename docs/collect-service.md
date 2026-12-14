@@ -46,7 +46,7 @@
 
 ### 3.1 前置要求
 
-- Node **≥ 22.22.2**（见 `package.json` `engines`）。
+- Node **22.x**（`>=22.22.2 <23`，见 `package.json` `engines`，与 CI 固定版本一致）。
 - 依赖已含：`express@^5`、`puppeteer-core@^25`（位于 `dependencies`，无需额外安装）。
 - 一台**可用浏览器**：Chrome / Edge。`puppeteer-core` 不自带内核，自动探测失败时用 `PUPPETEER_EXECUTABLE_PATH` 指定（经 `src/lib/browser-resolver.js` 解析）。
 

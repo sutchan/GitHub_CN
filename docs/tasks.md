@@ -1,6 +1,6 @@
 # 项目任务清单（Task Registry）
 
-> 版本：**v1.17.2** ｜ 更新日期：2026-12-13 ｜ 单一来源：`docs/tasks.md`
+> 版本：**v1.17.2** ｜ 更新日期：2026-12-14 ｜ 单一来源：`docs/tasks.md`
 > 本文件**仅登记未完成任务**；已交付任务一律归档至 [`docs/tasks-done.md`](./tasks-done.md)（含里程碑索引与验收留痕）。
 
 ---
@@ -60,6 +60,8 @@ Wiki 已启用（`has_wiki: true`），但 `.wiki.git` 只有在网页端「Crea
 > **2026-12-13 主导航菜单翻译闪退修复（T61，并入 v1.17.2）**：仓库页顶部 tab 首轮翻译成功后被 React/turbo 复用节点回写英文，译文无法恢复。根因两处——`elementSelector` 把残留 `data-github-zh-translated` 标记当永久跳过依据、绕过虚拟 DOM 变更检测；译文落盘后虚拟节点指纹仍记原文快照，回写原文被误判未变。处置：标记拦截改委托虚拟 DOM 指纹判定（未变才拦、已变放行清标记）；`markAsTranslated` 落盘后刷新内容/属性指纹；新增「回写英文后恢复中文」回归用例。225 单测绿、词典 628、门禁与产物重建通过。详见 `tasks-done.md` 与 `CHANGELOG.md` v1.17.2。
 
 > **2026-12-13 正文补译回写恢复与 SSE 健壮性加固（T62，并入 v1.17.2）**：深度扫描遗留问题。① `contentTranslator` 与菜单闪退同类根因——`WeakSet` 永久拦截已处理文本节点，节点被复用回写英文后正文补译不恢复；改 `WeakMap` 记录上次归一化文本作基线比对，内容变更才放行重译，补「回写英文后恢复中文」回归用例。② `collector-sse.ts` 末条未以 `\n\n` 结尾的事件残留丢失，异常/中断路径未释放读取器；补收尾解析并在 `finally` 取消读取器。复核 API 鉴权/限流/SSRF/body 限制、Observer 与 Abort 清理、词典类型守卫、正则无 ReDoS、无 innerHTML/eval/空 catch/遗留 TODO。226 单测绿、集成 10 例绿、词典 628、版本 7 槽位一致。详见 `tasks-done.md` 与 `CHANGELOG.md` v1.17.2。
+
+> **2026-12-14 Node 版本口径校准与 Vercel 冲突说明（T63，并入 v1.17.2）**：Vercel 构建警告「`engines` 锁 22 与项目设置 26.x 冲突、26 设置不生效改用 22」。核查：本机 Node v22.23.2、CI 6 作业固定 22、`engines.node` 为有界区间 `>=22.22.2 <23`，三者一致；Node 26 是 Vercel 新项目默认。按「CI 为准、锁定已知版本、CI 全绿前不切版本」规范，本轮不跨大版本升 26，仓库代码与 `engines` 区间未改；仅在 `development.md` / `deployment.md` / `collect-service.md` 校准口径：平台项目 Node 须选 22.x 与 engines/CI 对齐，该告知性警告在平台设置改 22.x 即消除；并写明升级新大版本 Node 的前置条件（CI 先升全绿、`@types/node` 同步、本地门禁通过，再放开 engines 与平台设置）。`@types/node ^20` 滞后于运行时 22 列为观察项，待 CI 升级时一并对齐。详见 `tasks-done.md` 与 `CHANGELOG.md` v1.17.2。
 
 ---
 

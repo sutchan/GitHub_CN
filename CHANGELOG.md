@@ -13,6 +13,7 @@
 - **移除过期历史副本**：`data/collect-history.json` 为旧副本，权威历史件是 `docs/collect-history.json`；旧副本 3 条记录的时间戳全部被权威件覆盖、无独有数据、无代码引用，已从版本控制移除。
 - **注释路径漂移修正**：`src/lib/project-metrics.ts` 与 `scripts/collect-history.cjs` 注释中写的 `data/collect-history.json` 与实际路径不符，改为 `docs/collect-history.json`。
 - **补充回归用例**：`tests/request-body.test.mjs` 新增 URL 数量上限用例（超过 20 个时拒绝并提示数量），与入口前置拦截契约对齐。
+- **Node 版本口径校准（文档）**：`development.md` / `deployment.md` / `collect-service.md` 明确 `engines.node` 锁定 22 主版本（`>=22.22.2 <23`）、CI 各作业固定 22、本机同为 22 线；补明托管平台（Vercel / EdgeOne）项目 Node 须选 `22.x`——`engines` 优先于项目设置，若项目设置为平台默认的 `26.x` 会出现「设置版本不生效、改用 22.x」的告知性警告（构建不阻断），在平台项目设置改为 `22.x` 即可消除；升级到新大版本 Node 须先把 CI 升到目标版本全绿、同步 `@types/node`、本地跑通门禁，再放开 `engines` 与平台设置，避免运行时与 CI 版本漂移。仓库代码与 `engines` 区间本轮未改动。
 
 ### Verified（全量门禁）
 - 226 单测全绿（基线 225 + 正文回写恢复回归 1）；集成测试 10 例全绿（真实起服务校验 `/api/collect`、`/api/batch-collect`、`/api/dictionary/suggest` 与 5 个页面 axe）；词典 628 唯一键、翻译抽样 18 条通过；lint / typecheck / 长度门禁 / Next 生产构建 / 产物 validate 3 例 / 版本 7 槽位一致全部通过。

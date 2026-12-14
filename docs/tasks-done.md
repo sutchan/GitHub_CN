@@ -1,6 +1,6 @@
 # 已交付任务归档（Task Archive）
 
-> 版本：**v1.17.2** ｜ 更新日期：2026-12-13
+> 版本：**v1.17.2** ｜ 更新日期：2026-12-14
 > 本文件归档 `docs/tasks.md` 中**已交付**的任务，便于追溯。
 > 活跃任务清单见 [`docs/tasks.md`](./tasks.md)（唯一权威来源）。
 
@@ -43,6 +43,7 @@
 | T60 | 全量代码审查与治理：修复性能面板译文条数元素缺失（UI 漏显）；直连采集服务复用统一 URL 归一化；词条导出委托统一下载入口；移除 `data/` 过期历史副本；修正两处注释路径漂移；补 URL 上限回归用例；复核源码 ≤200 行、语义化 id 与安全红线 | v1.17.2 |
 | T61 | 主导航菜单译文回写英文后无法恢复（闪退）：已译标记由永久跳过改为委托虚拟 DOM 指纹判定（内容未变才拦截、已变放行并清标记）；译文落盘后刷新虚拟节点内容/属性指纹，React 回写原文可识别为变更并重译；新增「回写英文后恢复中文」回归用例 | v1.17.2 |
 | T62 | 正文补译回写恢复与 SSE 健壮性加固：`contentTranslator` 的 `WeakSet` 永久拦截改 `WeakMap` 文本基线比对，节点复用回写英文后正文补译可恢复；`collector-sse` 补末条事件收尾解析、异常/中断路径释放读取器；复核鉴权/限流/SSRF/Observer/词典守卫/正则无 ReDoS、无注入面 | v1.17.2 |
+| T63 | Node 版本口径校准与 Vercel 冲突说明：维持 engines/CI/本机 Node 22 一致，文档固化平台项目 Node 须选 22.x、`engines` 优先于项目设置的警告成因与消除方式，以及升级新大版本 Node 的前置条件；仓库代码与 engines 区间未改 | v1.17.2 |
 
 ---
 
@@ -93,6 +94,8 @@
 - **T61（2026-12-13，主导航菜单翻译闪退修复，并入 v1.17.2）**：用户再次贴出仓库页顶部 tab 截图（Code / Issues / Pull requests / Agents / Actions / Projects / Wiki / Security and quality / Insights / Settings），反馈译文「闪退」——首轮翻译成功后短暂显示中文，随即被英文回写且不再恢复。静态拉取仓库页 HTML 确认真实结构：`<a class="prc-components-UnderlineItem-…"><span data-component="icon"><svg/></span><span data-component="text" data-content="Issues">Issues</span></a>`，文字在裸 span 内、选择器与跳过规则均不误伤。jsdom 复现脚本定位到两处根因：① `elementSelector.shouldTranslateElement` 把残留的 `data-github-zh-translated` 标记作为前置硬跳过，React 复用同一节点回写文本后，元素被永久排除出候选集，虚拟 DOM 的内容变更检测根本不被调用；② `VirtualNode.markAsTranslated` 只置 `isTranslated` 与标记，未刷新内容/属性指纹，节点指纹仍是翻译前原文快照，回写原文被 `hasContentChanged` 误判为「未变」。处置：已译标记判定改为委托 `virtualDomManager.shouldTranslate`（内容未变才拦截，已变则 `resetTranslation` 清标记并放行）；`markAsTranslated` 落盘后调用 `updateContentHash()` / `updateAttributes()` 把指纹刷新为译文快照。回归：`tests/menu-structure.test.mjs` 新增「React 复用节点回写英文后增量翻译可恢复中文」用例（首轮译「问题」→ 回写 `Issues` → 二轮重新纳入候选并恢复中文，图标 span 不被摘除）。门禁：225 单测全绿（224 + 回归 1）、词典 628 唯一键、翻译抽样 18 条、lint / typecheck / 长度 / 产物 validate 3 例 / 版本 7 槽位一致通过，产物重建 240.52 KB。受限：内置浏览器绑定超时、GitHub CSP / 混合内容限制真实页面复验，链路正确性以 jsdom 探针与单测为准。
 
 - **T62（2026-12-13，正文补译回写恢复与 SSE 健壮性加固，并入 v1.17.2）**：深度扫描 userscript 与工作台剩余问题。① `contentTranslator.js` 与 T61 菜单闪退同类根因——`WeakSet` 把已处理文本节点永久拦截，React/turbo 复用同一文本节点回写英文后，README / 文件页 / Wiki 的正文补译不再恢复；改为 `WeakMap` 记录「上次处理时的归一化文本」作为比对基线，当前文本与基线一致才跳过，内容变更则放行重译；命中后以改写后归一化文本更新基线，未命中记录原文。补 `tests/content-translator.test.mjs` 回归用例：节点首轮译「设置」→ 回写 `Settings` → 二轮恢复中文；既有「二次遍历文本未变不重复改写」契约保持。② `src/hooks/collector-sse.ts`：循环结束后残留的最后一条未以 `\n\n` 结尾的事件未被解析（收尾词条丢失），异常 / 中断路径也未释放读取器，响应体流被长期占用；补末条事件收尾解析，并在 `finally` 中 `reader.cancel()` 释放读取器。复核通过项：三路由均接 `checkApiAccess`（限流先于鉴权）与 `readLimitedBody` 流式 body 限制；`url-guard` 覆盖十进制/十六进制/八进制 IP 字面量归一化与 IPv4-mapped IPv6 / 尾点域名；Observer 断开、AbortController、定时器清理、陈旧请求隔离、防误解锁到位；词典类型守卫 / 大小写变体 / 缓存 / 标识符保护完善；正则无嵌套量词回溯，无 `innerHTML` / `eval` / `new Function` / 空 catch / 遗留 TODO；`elementCache` 为内容快照比对，无残留标记硬跳过。门禁：226 单测全绿（225 + 正文回写回归 1）、集成测试 10 例绿、词典 628 唯一键、翻译抽样 18 条、lint / typecheck / 长度 / 产物 validate 3 例 / 版本 7 槽位一致通过，产物重建 241.20 KB。观察项（不改）：`@types/node ^20` 与 engines Node 22 类型版本滞后（运行时无影响）；27 个历史 Prettier 格式告警文件不在主测试链内。受限：真实 GitHub 页面复验受内置浏览器 profile 与 CSP / 混合内容限制，链路正确性以 jsdom 探针与单测为准。
+
+- **T63（2026-12-14，Node 版本口径校准与 Vercel 冲突说明，并入 v1.17.2）**：Vercel 构建日志三条告知性警告——「Due to `engines` `">=22.22.2 <23"`，项目设置的 Node 26.x 不生效，改用 22.x」。核查：本机 Node v22.23.2 / npm 10.9.8，CI 六个作业 `node-version: '22'`，`package.json` `engines.node` 为有界区间 `>=22.22.2 <23`，三处一致；仓库无 `.nvmrc` / `.node-version` / `vercel.json`。查 Vercel 官方规则：`engines.node` 覆盖 Project Settings，`vercel.json` 不设 Node 版本；Node 26 LTS 为新项目默认，engines 允许 26 才会自动升到 26；Next 16 最低 Node 20.9、无官方上限。决策：按「CI 为准、锁定已知可用版本、CI 全绿前不切版本」规范，本轮不跨大版本升 26——仓库代码与 engines 区间未改动。落地仅文档口径校准：`development.md` §1 环境表与 §6.2 CI 段、`deployment.md` 依赖表与 §6 serverless 步骤、`collect-service.md` §3.1 统一写明 22 主版本（`>=22.22.2 <23`）；补明托管平台项目 Node 须选 `22.x`，engines 优先于项目设置，项目设置为 26.x 时的警告属告知性、构建不阻断，在平台设置改 22.x 即消除；并写明升级新大版本 Node 的前置条件（CI 各作业先升目标版本全绿、`@types/node` 同步、本地重装依赖跑通门禁，再放开 engines 与平台设置，避免运行时与 CI 漂移）。观察项：`@types/node ^20.14.0` 滞后于运行时 Node 22，待 CI 升级大版本时一并对齐；本轮未动依赖、未切版本。门禁：版本 7 槽位一致 1.17.2、词典 628 唯一键、翻译抽样 18 条通过。
 
 ---
 
