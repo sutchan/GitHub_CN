@@ -106,6 +106,8 @@
 
 - **T66（2026-12-15，发布流程文档化，并入 v1.17.2）**：新建 `docs/发布流程.md`，作为 [development.md §8](./development.md) 的派生操作手册（规范正文仍归 development.md，新文档不另立规范）。内容：① 渠道与产物总览（GitHub Release 自动发布 / GreasyFork #610968 手动同步，产物同源）；② CI `release` 作业机制——7 作业流水线表、release 七步顺序（版本解析 → 一致性校验 → 幂等护栏 → 复用已校验产物 → Notes 抽取 → 组装 zip → 创建 Release/tag）、并发安全与禁止手工建 Release 等约束；③ GitHub Release 操作步骤；④ GreasyFork 同步——平台行为、手动更新流程、可选自动同步前置条件、渠道一致性核对；⑤ 发版前/中/后三段检查清单；⑥ 故障处理与回滚。挂接：`docs/README.md` 文档地图、按任务找文档表、SSOT 派生关系行；`development.md` §8.4、`deployment.md` §8、`project.md` 发布流程小节补交叉链接。顺带修正 `deployment.md` §8 指向不存在的 `user-guide.md` 断链（改为 README 安装段 + 发布流程.md）。版本一致性 7 槽位仍 1.17.2，未切版本、未发 Release。
 
+- **T67（2026-12-15，GreasyFork Listing 元信息优化，并入 v1.17.2）**：`scripts/build/build.cjs` 脚本头补本地化双写——基础 `@name` / `@description` 改为英文（`GitHub Chinese Localizer` / 英文产品描述），新增 `@name:zh-CN`（`GitHub 汉化插件（离线词典·不动机翻）`）与 `@description:zh-CN`，承载「汉化 / 离线词典 / 不动机翻 / 油猴」中文检索词；补 `@compatible chrome/edge/firefox/safari`；两条 `@match`、grant 清单、`@namespace`、许可与既有运行时契约不变。门禁：词典 628 唯一键、翻译抽样、产物 validate 3 例、版本 7 槽位一致 1.17.2 通过；无功能与词条变化，未切版本、未发 Release。GF 侧名称 / 描述在下次手动同步后生效。
+
 ---
 
 > 完整验收要点与发版记录见 [`CHANGELOG.md`](../CHANGELOG.md) 对应版本小节。本归档文件仅作追溯，不再维护。

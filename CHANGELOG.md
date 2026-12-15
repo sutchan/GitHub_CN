@@ -17,6 +17,7 @@
 - **运行时对齐 Node 26（消除 Vercel 版本冲突警告）**：上条的 22 口径随后调整为直接对齐平台默认的 26.x——`vercel.json` 无法声明 Node 版本，仓库侧消除「engines 22 vs 项目设置 26.x」冲突只能让 engines 与设置同大版本。CI 五个作业 `node-version` `22` → `26`；`engines.node` `>=22.22.2 <23` → `>=26 <27`（Node 26 'Lithium' Active LTS）；`@types/node` `^20.14.0` → `^26.6.12`，锁文件同步。核查依赖 engines 均未排除 26：next `>=20.9.0`、express `>=18`、ws `>=10`、puppeteer-core `>=22.12.0`、recharts `>=18`、chokidar `>=20.19.0`。本机沙箱仍为 Node 22，轻量门禁（lint / typecheck / 226 单测 / 集成 10 例 / 长度 / 词典 / i18n / 版本槽位）全绿；Node 26 运行时的完整构建与集成验证以 PR 的 CI 为准。**PR #31 回填**：CI 在 Node 26 上 lint / build / integration / security 四个核心作业全部 success，26 兼容性背书通过；engines 与项目设置 26.x 同大版本，版本冲突警告消除。
 - **GreasyFork 首次发布**：1.17.2 脚本公开发布到 [GreasyFork #610968](https://greasyfork.org/zh-CN/scripts/610968)，含元数据、README 提炼的 Markdown 介绍与 3 张截图，许可 GPL-2.0；GF 以自身托管更新源替换脚本自带 `@updateURL/@downloadURL`，同步方式暂为手动，待 main 合并、产物一致后可改自动同步。
 - **发布流程文档化**：新建 `docs/发布流程.md`（development.md §8 的派生操作手册），梳理 CI `release` 作业机制、GitHub Release 与 GreasyFork 两条渠道同步步骤、发版前/中/后检查清单；挂接文档索引与交叉链接，修正 `deployment.md` 的 `user-guide.md` 断链。
+- **Listing 元信息本地化（不切版本）**：脚本头基础 `@name` / `@description` 改英文，新增 `@name:zh-CN` / `@description:zh-CN` 承载中文检索词（汉化 / 离线词典 / 不动机翻），补 `@compatible` 浏览器声明；`@match`、grant 清单、namespace 与运行时契约不变，GF 名称 / 描述在下次手动同步后生效。
 
 ### Verified（全量门禁）
 - 226 单测全绿（基线 225 + 正文回写恢复回归 1）；集成测试 10 例全绿（真实起服务校验 `/api/collect`、`/api/batch-collect`、`/api/dictionary/suggest` 与 5 个页面 axe）；词典 628 唯一键、翻译抽样 18 条通过；lint / typecheck / 长度门禁 / Next 生产构建 / 产物 validate 3 例 / 版本 7 槽位一致全部通过。

@@ -20,11 +20,17 @@ const OUTPUT_FILE = path.join(BUILD_DIR, 'GitHub_zh-cn.user.js');
 const ENTRY_FILE = path.join(SRC_DIR, 'userscript', 'main', 'index.js');
 
 const USER_SCRIPT_HEADER = `// ==UserScript==
-// @name         GitHub Chinese 简体中文
+// @name         GitHub Chinese Localizer
+// @name:zh-CN  GitHub 汉化插件（离线词典·不动机翻）
 // @namespace    https://github.com/sutchan/GitHub_Chinese
 // @version      {VERSION}
-// @description  GitHub页面自动翻译为中文
+// @description  Offline local dictionary that localizes the GitHub UI into Simplified Chinese; code blocks, repo names and commit messages stay original. Follows SPA navigation and lazy-loaded content; includes a draggable configuration panel.
+// @description:zh-CN  GitHub 界面汉化油猴脚本：内置离线本地词典，零网络请求，只翻界面与 README 术语，代码块、仓库名、用户名、提交信息保持原文；跟随 SPA 路由与懒加载内容，带可拖动配置面板。
 // @author       Sut
+// @compatible   chrome
+// @compatible   edge
+// @compatible   firefox
+// @compatible   safari
 // @match        https://github.com/*
 // @match        https://docs.github.com/*
 // @grant        unsafeWindow
