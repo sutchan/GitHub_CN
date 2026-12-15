@@ -7,6 +7,7 @@
  * @description 分析页面类型和关键区域
  */
 import { CONFIG } from '../config/index.js';
+import { GLOBAL_NAVIGATION_SELECTORS } from '../config/selectors.js';
 
 export const pageAnalyzer = {
   isComplexPage() {
@@ -135,6 +136,16 @@ export const pageAnalyzer = {
     if (portalRoot && portalRoot.childElementCount > 0) {
       elements.push(portalRoot);
     }
+
+    // 个人 / 组织页的横向 UnderlineNav（Overview / Repositories / Projects / …）挂在
+    // 全局 header 内，不在 main / 正文关键区域里。React/turbo 把这些 tab 文本回写英文后，
+    // 增量翻译若只盯着正文区域，导航会永远停在英文。这里把全局导航容器一并纳入作用域。
+    GLOBAL_NAVIGATION_SELECTORS.forEach((selector) => {
+      const element = document.querySelector(selector);
+      if (element && !elements.includes(element)) {
+        elements.push(element);
+      }
+    });
 
     if (elements.length === 0) {
       const genericSelectors = ['#js-pjax-container', '.application-main', 'main', 'body'];

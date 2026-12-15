@@ -5,6 +5,7 @@
 import { CONFIG } from '../../config/index.js';
 import { debounce } from '../../../utils/functionUtils.js';
 import { pageModeDetector } from '../../core/pageModeDetector.js';
+import { ensureGlobalNavObserved, resetGlobalNavObserved } from './globalNavRoot.js';
 import { domObserverConfig } from './config.js';
 import { pageMonitorState } from '../state.js';
 
@@ -19,6 +20,7 @@ const PORTAL_BIND_INTERVAL_MS = 1000;
 export function setupDomObserver(domObserver, translationTriggerCallback) {
   try {
     observedPortalRoot = null;
+    resetGlobalNavObserved();
     if (portalBindTimer) {
       clearTimeout(portalBindTimer);
       portalBindTimer = null;
@@ -50,12 +52,15 @@ export function setupDomObserver(domObserver, translationTriggerCallback) {
           rootNode,
           observerConfig,
         );
+        // 全局导航容器可能晚于主观察根出现，回调里同样幂等补绑一次
+        const globalNavNewlyBound = ensureGlobalNavObserved(domObserver.observer, observerConfig);
         const pageMode = pageModeDetector.detectPageMode();
         // 弹窗与下拉菜单的插入不走常规内容判定（profile / dashboard 模式下 childList 一律返回 false），
         // 这里单独放行，否则「点开才出现」的界面文案会永远停在英文
         const portalChanged = isPortalContentMutation(mutations);
         if (
           portalNewlyBound ||
+          globalNavNewlyBound ||
           portalChanged ||
           domObserver.shouldTriggerTranslation(mutations, pageMode)
         ) {
@@ -76,6 +81,7 @@ export function setupDomObserver(domObserver, translationTriggerCallback) {
       try {
         domObserver.observer.observe(rootNode, observerConfig);
         ensurePortalRootObserved(domObserver.observer, rootNode, observerConfig);
+        ensureGlobalNavObserved(domObserver.observer, observerConfig);
         schedulePortalRootBinding(domObserver.observer, rootNode, observerConfig, 0);
         if (CONFIG.debugMode) {
           console.log(

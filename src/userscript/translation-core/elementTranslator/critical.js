@@ -4,13 +4,20 @@
  */
 import { CONFIG } from '../../config/index.js';
 import { ErrorHandler } from '../../core/errorHandler/index.js';
+import { GLOBAL_NAVIGATION_SELECTORS } from '../../config/selectors.js';
 
 /**
  * 翻译页面关键区域元素（失败降级策略的兜底实现）
  * @param {Function} translateElementFn - 单元素翻译函数
  */
 export function translateCriticalElements(translateElementFn) {
-  const criticalSelectors = ['.Header', '.repository-content', '.js-repo-pjax-container', 'main'];
+  const criticalSelectors = [
+    '.Header',
+    '.repository-content',
+    '.js-repo-pjax-container',
+    'main',
+    ...GLOBAL_NAVIGATION_SELECTORS,
+  ];
   // 翻译器只处理元素自身的直接文本节点，兜底时需要显式展开到关键区域内的文本承载元素
   const criticalTextSelector = 'h1,h2,h3,h4,h5,h6,p,span,a,button,label,strong,em,li,td,th';
 

@@ -2,6 +2,7 @@
 ## [1.17.2] - 2026-12-12
 
 ### Fixed（代码审查发现的缺陷修复）
+- **个人 / 组织页 header 内横向导航漏译**：个人资料页与组织页的 UnderlineNav（Overview / Repositories / Projects / Packages / Teams / People / Insights / Settings）显示英文。词典探针核对 8 个词条全部收录，本地复刻真实 DOM 结构（`<a class="UnderlineItem"><span><svg/></span><span>Repositories</span><span><span Counter>n</span></span></a>`）跑选择器与翻译链路全部命中——漏译不在词典、选择器或跳过规则，而在增量作用域：观察根与关键区域都只覆盖 main / 正文区，而这些 tab 挂在全局 `<header class="GlobalNav">` 内（main 的兄弟节点），React/turbo 注水或回写英文后收不到变更、增量翻译也找不到作用域。处置：① 新增 `config/selectors.js` 的 `GLOBAL_NAVIGATION_SELECTORS` 集中维护全局导航容器选择器；② 观察器在主根之外幂等补绑全局导航容器（拆出 `domObserver/globalNavRoot.js`）；③ 增量关键区域收集纳入 header / UnderlineNav；④ 关键元素兜底选择器同步纳入。新增 `tests/global-nav-scope.test.mjs` 3 用例锁定关键区域纳入 header、导航文本 span 进入候选并命中词典。
 - **主导航菜单译文被回写英文后无法恢复（闪退）**：仓库页顶部 tab（Code / Issues / Pull requests / Agents / Actions / Projects / Wiki / Security and quality / Insights / Settings）首轮翻译成功后，React/turbo 复用同一 DOM 节点回写原文，译文被覆盖却不再重译。两处根因：① `elementSelector` 把残留的 `data-github-zh-translated` 标记当作永久跳过依据，绕过了虚拟 DOM 的内容变更检测；② 译文落盘后虚拟节点指纹仍记翻译前的原文快照，回写原文被误判为「内容未变」。处置：已译标记改委托虚拟 DOM 指纹判定（内容未变才拦截，已变放行并清标记）；`markAsTranslated` 在译文落盘后刷新内容与属性指纹。新增回归用例锁定「回写英文后增量翻译可恢复中文」。
 - **性能监控面板译文条数未渲染（UI 缺失）**：`src/userscript/ui/components/perfPanel.js` 更新统计时读取 `github-i18n-stat-texts` 元素，但创建统计项数组时漏配该 id，导致 `textsTranslated`（译文条数）在面板上恒为 `null`、从不显示。补入「译文条」统计项，与数据源字段对齐；面板导出的 Blob URL 改为延迟到下一个任务回收，避免 `click()` 后立即回收在部分浏览器取消下载。
 - **直连采集服务绕过统一 URL 归一化**：`server/collect-service/index.js` 的 `/api/batch-collect` 此前仅判断数量上限，未复用 `extractUrls`（逐项 trim、剔除非字符串 / 空串、去重、上限 20）。直连服务现与 Next 路由走同一套入口校验：非法项不启动浏览器，错误仍以 SSE `error`（code=3001）返回，避免超量请求放大 CPU 与 SSE 输出。
@@ -21,7 +22,7 @@
 - **README / 机器可读槽位关键词对齐（不切版本）**：README H1、标语、配图 alt 与关键词尾注，`llms.txt` 标题，`package.json` 描述与 keywords 统一为「GitHub 汉化插件（离线词典·不动机翻）」，英文兜底 GitHub Chinese Localizer；补「离线词典 / 不动机翻 / 油猴脚本」检索词。
 
 ### Verified（全量门禁）
-- 226 单测全绿（基线 225 + 正文回写恢复回归 1）；集成测试 10 例全绿（真实起服务校验 `/api/collect`、`/api/batch-collect`、`/api/dictionary/suggest` 与 5 个页面 axe）；词典 628 唯一键、翻译抽样 18 条通过；lint / typecheck / 长度门禁 / Next 生产构建 / 产物 validate 3 例 / 版本 7 槽位一致全部通过。
+- 229 单测全绿（基线 226 + 全局导航作用域回归 3）；集成测试 10 例全绿（真实起服务校验 `/api/collect`、`/api/batch-collect`、`/api/dictionary/suggest` 与 5 个页面 axe）；词典 628 唯一键、翻译抽样 18 条通过；lint / typecheck / 长度门禁 / Next 生产构建 / 产物 validate 3 例 / 版本 7 槽位一致全部通过。
 
 ## [1.17.1] - 2026-12-09
 

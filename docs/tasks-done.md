@@ -47,6 +47,7 @@
 | T64 | 运行时对齐 Node 26 消除 Vercel 版本冲突：CI 五作业、`engines.node`、`@types/node` 同步到 26 主版本（`>=26 <27`，Active LTS），锁文件与文档口径同步；依赖 engines 均未排除 26；本机轻量门禁全绿，26 运行时完整验证以 PR CI 为准 | v1.17.2 |
 | T65 | GreasyFork 首次公开发布：1.17.2 脚本上线 GF 编号 610968，含元数据、Markdown 介绍、3 张截图、GPL-2.0；GF 托管更新源替换自带 updateURL；手动同步，待 main 合并后可配自动同步 | v1.17.2 |
 | T66 | 发布流程文档化：新建 `docs/发布流程.md`（release workflow 机制、GitHub Release / GreasyFork 同步步骤、发版前中后检查清单），定位为 development.md §8 派生操作手册；挂接 docs/README 索引与三处交叉链接，修正 deployment.md 断链 | v1.17.2 |
+| T69 | 个人/组织页 header 内横向导航漏译修复：词典与选择/跳过链路实测均放行，漏译源于观察根与增量关键区域只覆盖 main、排除了 header 内 UnderlineNav；新增全局导航选择器常量、观察器补绑全局导航根、关键区域与兜底选择器纳入 header/UnderlineNav，补 3 例作用域回归用例 | v1.17.2 |
 
 ---
 
@@ -109,6 +110,8 @@
 - **T67（2026-12-15，GreasyFork Listing 元信息优化，并入 v1.17.2）**：`scripts/build/build.cjs` 脚本头本地化——基础 `@name` / `@description` 用中文承载「汉化 / 离线词典 / 不动机翻 / 油猴」检索词，新增 `@name:en` / `@description:en` 英文兜底；补 `@compatible chrome/edge/firefox/safari`；两条 `@match`、grant 清单、`@namespace`、许可与既有运行时契约不变。门禁：词典 628 唯一键、翻译抽样、产物 validate 3 例、版本 7 槽位一致 1.17.2 通过；无功能与词条变化，未切版本、未发 Release。GF 侧名称 / 描述在下次手动同步后生效。
 
 - **T68（2026-12-15，仓库 README / 机器可读槽位关键词对齐，并入 v1.17.2）**：README H1、标语、配图 alt 与关键词尾注，`llms.txt` 标题，`package.json` 描述与 keywords 对齐 GF 新中文名「GitHub 汉化插件（离线词典·不动机翻）」与英文 GitHub Chinese Localizer；补「离线词典 / 不动机翻 / 油猴脚本」检索词。门禁：`validate`（词典 628 唯一键、翻译抽样、smoke 3 例）通过；无功能与词条变化，版本保持 1.17.2。
+
+- **T69（2026-12-15，个人/组织页 header 内横向导航漏译修复，并入 v1.17.2）**：用户贴出个人资料页左侧导航截图（Overview / Repositories 22 / Projects / Packages / Teams 1 / People 3 / Insights / Settings）仍为英文。词典探针确认 8 个词条全部收录；本地 jsdom 复刻真实 DOM 结构（`<a class="UnderlineItem"><span><svg/></span><span>Repositories</span><span><span Counter>n</span></span></a>`）跑选择器与翻译链路，候选收集、词典命中、原地替换全部通过。真实页面 DOM 复核：导航 `<nav aria-label="Organization/User">` 挂在 `<header class="GlobalNav appHeader…">` 内，与 `main` / `.application-main` 是兄弟节点（`main.contains(nav) = false`），父链无 `data-no-translate` / `translate=no` / 跳过 class / itemprop。根因定位为增量作用域缺口：观察器主根与 `identifyKeyTranslationAreas` 关键区域都只覆盖 main / 正文区，header 内 UnderlineNav 被排除在观察范围与增量翻译作用域之外；React/turbo 注水或回写英文后收不到变更、即便触发翻译也找不到作用域，导航于是停在英文。处置：① `config/selectors.js` 新增 `GLOBAL_NAVIGATION_SELECTORS` 集中维护全局导航容器选择器（header.GlobalNav / appHeader / User·Organization aria-label / UnderlineNav·UnderlineWrapper class）；② 观察器在主根之外幂等补绑全局导航容器，拆出 `domObserver/globalNavRoot.js` 维护已绑定集合与重置；③ `pageAnalyzer.identifyKeyTranslationAreas` 把全局导航容器并入增量关键区域；④ `critical.js` 兜底选择器同步纳入全局导航。回归：新增 `tests/global-nav-scope.test.mjs` 3 用例（选择器常量有效、关键区域纳入 header/nav、导航文本 span 进候选并命中词典）。门禁：229 单测全绿（226 + 3）、词典 628 唯一键、翻译抽样 18 条、lint / typecheck / 长度门禁通过，产物重建 245.02 KB / 92 模块。受限：内置浏览器未装油猴运行时、GitHub CSP/混合内容限制真实页面复验，链路正确性以 jsdom 探针、真实 DOM 复核与单测为准；版本保持 1.17.2，未切版本、未发 Release。
 
 ---
 

@@ -130,6 +130,22 @@ const selectorsConfig = {
   popupMenus: ['.dropdown-menu', '.menu-dropdown', '.context-menu', '.notification-popover'],
 };
 
+/**
+ * 全局导航容器选择器
+ * @description 个人 / 组织页的横向 UnderlineNav（Overview / Repositories / Projects /
+ *   Packages / Teams / People / Insights / Settings）挂在全局 header 内，位于 main 与
+ *   正文关键区域之外。观察根与增量作用域若只覆盖 main，React 回写英文后这些 tab 得不到
+ *   重新翻译。集中维护，供观察器补绑、关键区域收集与关键元素兜底共用。
+ */
+const GLOBAL_NAVIGATION_SELECTORS = [
+  'header.GlobalNav',
+  'header[class*="appHeader"]',
+  'nav[aria-label="User"]',
+  'nav[aria-label="Organization"]',
+  'nav[class*="UnderlineNav"]',
+  'nav[class*="UnderlineWrapper"]',
+];
+
 const pagePatternsConfig = {
   search: /\/search/,
   repository: /\/[\w-]+\/[\w-]+/,
@@ -3470,7 +3486,13 @@ const initialPerformanceData = {
  * @param {Function} translateElementFn - 单元素翻译函数
  */
 function translateCriticalElements(translateElementFn) {
-  const criticalSelectors = ['.Header', '.repository-content', '.js-repo-pjax-container', 'main'];
+  const criticalSelectors = [
+    '.Header',
+    '.repository-content',
+    '.js-repo-pjax-container',
+    'main',
+    ...GLOBAL_NAVIGATION_SELECTORS,
+  ];
   // 翻译器只处理元素自身的直接文本节点，兜底时需要显式展开到关键区域内的文本承载元素
   const criticalTextSelector = 'h1,h2,h3,h4,h5,h6,p,span,a,button,label,strong,em,li,td,th';
 
@@ -6698,6 +6720,51 @@ const pathListener = {
 };
 
 /**
+ * 全局导航观察根补绑模块
+ * @file src/userscript/page-monitor/domObserver/globalNavRoot.js
+ * @description 个人 / 组织页的横向 UnderlineNav 挂在全局 header 内，与主观察根
+ * （main / 正文区）是兄弟关系，主根的 subtree 观察覆盖不到。这里维护已绑定的全局导航
+ * 容器集合，并在观察器启动 / 回调中幂等补绑，避免导航 tab 被 React 回写英文后收不到变更。
+ */
+
+/** 已绑定的全局导航容器（header / UnderlineNav），断开观察后需重绑 */
+const observedGlobalNavRoots = new Set();
+
+/** 清空已绑定记录（观察器重绑 / 重启时调用） */
+function resetGlobalNavObserved() {
+  observedGlobalNavRoots.clear();
+}
+
+/**
+ * 补绑全局导航容器
+ * @param {MutationObserver} observer 复用主观察器实例
+ * @param {MutationObserverInit} observerConfig 主观察器配置
+ * @returns {boolean} 本次是否新绑定了任一全局导航容器
+ */
+function ensureGlobalNavObserved(observer, observerConfig) {
+  let newlyBound = false;
+  for (const selector of GLOBAL_NAVIGATION_SELECTORS) {
+    let root;
+    try {
+      root = document.querySelector(selector);
+    } catch (_error) {
+      continue;
+    }
+    if (!root || observedGlobalNavRoots.has(root)) continue;
+    try {
+      observer.observe(root, { ...observerConfig, childList: true, subtree: true });
+      observedGlobalNavRoots.add(root);
+      newlyBound = true;
+    } catch (error) {
+      if (CONFIG.debugMode) {
+        console.warn('[GitHub 中文翻译] 观察全局导航容器失败:', selector, error);
+      }
+    }
+  }
+  return newlyBound;
+}
+
+/**
  * DOM观察器配置与节点选择模块
  * @file src/userscript/page-monitor/domObserver.config.js
  */
@@ -6831,6 +6898,7 @@ const PORTAL_BIND_INTERVAL_MS = 1000;
 function setupDomObserver(domObserver, translationTriggerCallback) {
   try {
     observedPortalRoot = null;
+    resetGlobalNavObserved();
     if (portalBindTimer) {
       clearTimeout(portalBindTimer);
       portalBindTimer = null;
@@ -6862,12 +6930,15 @@ function setupDomObserver(domObserver, translationTriggerCallback) {
           rootNode,
           observerConfig,
         );
+        // 全局导航容器可能晚于主观察根出现，回调里同样幂等补绑一次
+        const globalNavNewlyBound = ensureGlobalNavObserved(domObserver.observer, observerConfig);
         const pageMode = pageModeDetector.detectPageMode();
         // 弹窗与下拉菜单的插入不走常规内容判定（profile / dashboard 模式下 childList 一律返回 false），
         // 这里单独放行，否则「点开才出现」的界面文案会永远停在英文
         const portalChanged = isPortalContentMutation(mutations);
         if (
           portalNewlyBound ||
+          globalNavNewlyBound ||
           portalChanged ||
           domObserver.shouldTriggerTranslation(mutations, pageMode)
         ) {
@@ -6888,6 +6959,7 @@ function setupDomObserver(domObserver, translationTriggerCallback) {
       try {
         domObserver.observer.observe(rootNode, observerConfig);
         ensurePortalRootObserved(domObserver.observer, rootNode, observerConfig);
+        ensureGlobalNavObserved(domObserver.observer, observerConfig);
         schedulePortalRootBinding(domObserver.observer, rootNode, observerConfig, 0);
         if (CONFIG.debugMode) {
           console.log(
@@ -7131,6 +7203,16 @@ const pageAnalyzer = {
     if (portalRoot && portalRoot.childElementCount > 0) {
       elements.push(portalRoot);
     }
+
+    // 个人 / 组织页的横向 UnderlineNav（Overview / Repositories / Projects / …）挂在
+    // 全局 header 内，不在 main / 正文关键区域里。React/turbo 把这些 tab 文本回写英文后，
+    // 增量翻译若只盯着正文区域，导航会永远停在英文。这里把全局导航容器一并纳入作用域。
+    GLOBAL_NAVIGATION_SELECTORS.forEach((selector) => {
+      const element = document.querySelector(selector);
+      if (element && !elements.includes(element)) {
+        elements.push(element);
+      }
+    });
 
     if (elements.length === 0) {
       const genericSelectors = ['#js-pjax-container', '.application-main', 'main', 'body'];

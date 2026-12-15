@@ -20,6 +20,22 @@ export const selectorsConfig = {
   popupMenus: ['.dropdown-menu', '.menu-dropdown', '.context-menu', '.notification-popover'],
 };
 
+/**
+ * 全局导航容器选择器
+ * @description 个人 / 组织页的横向 UnderlineNav（Overview / Repositories / Projects /
+ *   Packages / Teams / People / Insights / Settings）挂在全局 header 内，位于 main 与
+ *   正文关键区域之外。观察根与增量作用域若只覆盖 main，React 回写英文后这些 tab 得不到
+ *   重新翻译。集中维护，供观察器补绑、关键区域收集与关键元素兜底共用。
+ */
+export const GLOBAL_NAVIGATION_SELECTORS = [
+  'header.GlobalNav',
+  'header[class*="appHeader"]',
+  'nav[aria-label="User"]',
+  'nav[aria-label="Organization"]',
+  'nav[class*="UnderlineNav"]',
+  'nav[class*="UnderlineWrapper"]',
+];
+
 export const pagePatternsConfig = {
   search: /\/search/,
   repository: /\/[\w-]+\/[\w-]+/,
