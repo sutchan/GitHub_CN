@@ -12,24 +12,24 @@
 ## 事实
 
 - 仓库：<https://github.com/sutchan/GitHub_Chinese>
-- 当前版本：1.13.35（产物 `build/GitHub_zh-cn.user.js`，随源码入库）
+- 当前版本：1.17.2（产物 `build/GitHub_zh-cn.user.js`，随源码入库）
 - 许可证：GPL-2.0
 - 主要语言：JavaScript（ES Modules）+ 原生 DOM
 - 运行时依赖：无（仅需浏览器 + 脚本管理器）
 - 生效域名：`github.com`、`docs.github.com`
 - 覆盖页面：仓库、Issues、Pull Request、设置、通知、Codespaces、Explore、Wiki、Actions、Projects
-- 词典规模：8 个分册 / 458 条界面词条
+- 词典规模：8 个分册 / 628 条界面词条
 
 ## 安装
 
 1. 安装 Tampermonkey 或 Violentmonkey。
-2. 打开 <https://github.com/sutchan/GitHub_Chinese/raw/refs/heads/main/build/GitHub_zh-cn.user.js> 并确认安装。
-3. 刷新任意 GitHub 页面。
+2. 打开 <https://github.com/sutchan/GitHub_Chinese/raw/refs/heads/main/build/GitHub_zh-cn.user.js> 并确认安装；也可从 <https://greasyfork.org/zh-CN/scripts/610968> 安装。
+3. 刷新任意 GitHub 页面，右下角浮动按钮可打开配置面板。
 
 ## 不做什么
 
 - 不支持自建 GitHub Enterprise 域名（脚本 `@match` 仅覆盖 `github.com` 与 `docs.github.com`）。
-- 不翻译仓库正文、代码、Issue 与 PR 文本——只翻译界面文案。
+- 不整段翻译正文；README / 文件页 / Wiki 只做命中词条的术语级替换，代码块、行内代码、链接地址、仓库名、分支名与提交信息保留原文；正文补译可在面板关闭。
 
 ## 链接
 
@@ -39,4 +39,5 @@
 - 行为准则：<https://github.com/sutchan/GitHub_Chinese/blob/main/.github/CODE_OF_CONDUCT.md>
 - 安全策略：<https://github.com/sutchan/GitHub_Chinese/blob/main/.github/SECURITY.md>
 - 架构说明：<https://github.com/sutchan/GitHub_Chinese/blob/main/docs/architecture.md>
+- 发版与分发流程：<https://github.com/sutchan/GitHub_Chinese/blob/main/docs/发布流程.md>
 - 仓库页 SEO/GEO 方案：<https://github.com/sutchan/GitHub_Chinese/blob/main/docs/seo-geo.md>

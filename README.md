@@ -11,6 +11,30 @@ GitHub Chinese Localizer —— 把 GitHub 全站界面一键变成简体中文�
 
 > 当前版本：**v1.17.2**（版本单一来源：`src/userscript/version.js`）
 
+## 事实卡
+
+| 项 | 内容 |
+|----|------|
+| 项目类型 | 浏览器用户脚本（Tampermonkey / Violentmonkey / Greasemonkey） |
+| 翻译方式 | 内置本地词典（628 条界面词条，8 个分册）+ Trie 部分匹配 |
+| 运行时依赖 | 无，只需浏览器 + 脚本管理器 |
+| 技术栈 | JavaScript（ES Modules）+ 原生 DOM；另附 Next.js 16 词典采集工作台 |
+| 生效域名 | `github.com`、`docs.github.com` |
+| 许可证 | [GPL-2.0](LICENSE) |
+
+## 目录
+
+- [功能概览](#功能概览)
+- [安装](#安装)
+- [使用示例](#使用示例)
+- [常见问题](#常见问题)
+- [工作原理](#工作原理)
+- [词典采集工作台](#词典采集工作台)
+- [项目结构](#项目结构)
+- [开发命令](#开发命令)
+- [相关链接](#相关链接)
+- [许可证](#许可证)
+
 ## 功能概览
 
 | 能力 | 说明 |
@@ -20,29 +44,22 @@ GitHub Chinese Localizer —— 把 GitHub 全站界面一键变成简体中文�
 | 正文补译 | README / 文件页 / Wiki 的术语级替换，跳过代码块、行内代码与链接地址，可开关 |
 | 部分匹配 | 基于 Trie 的句内词汇替换，可开关；超过 120 字符的长句不做部分匹配，避免误伤 |
 | 不破坏布局 | 只改写元素自身文本节点，不摘除 / 回插任何元素，React 页面不会因结构变动而卡住 |
-| 动态内容 | MutationObserver 监听增量渲染，SPA 路由切换后自动重建翻译范围 |
+| 动态内容 | MutationObserver 监听增量渲染，SPA 路由切换后自动重建翻译范围；全局导航与个人 / 组织页 header 内的标签栏同样纳入观察 |
 | 性能可控 | LRU 缓存 + 虚拟 DOM 内容指纹 + 批处理 + 节流；容器节点不计算指纹 |
 | 配置面板 | 右下角可拖动浮动按钮，调整部分匹配、页面内容翻译、虚拟 DOM 等开关，并查看耗时 / 命中率 |
 | 离线运行 | 词典内置脚本，翻译过程不联网、不上传页面内容；仅「检查新版本」访问 `raw.githubusercontent.com` |
 
-- **项目类型**：浏览器用户脚本（Tampermonkey / Violentmonkey / Greasemonkey）
-- **翻译方式**：内置本地词典（628 条界面词条）+ Trie 部分匹配
-- **运行时依赖**：无，只需浏览器 + 脚本管理器
-- **技术栈**：JavaScript (ES Modules) + 原生 DOM；另附 Next.js 16 词典采集工作台
-- **许可证**：[GPL-2.0](LICENSE)
-
-## 安装（三步）
+## 安装
 
 1. **安装脚本管理器**：Chrome / Edge / Firefox / Safari 任选 [Tampermonkey](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo) 等管理器。
 2. **安装脚本**：点击 **[一键安装](https://github.com/sutchan/GitHub_Chinese/raw/refs/heads/main/build/GitHub_zh-cn.user.js)**，在管理器中确认「安装」。安装地址指向仓库内构建产物，因此 `build/GitHub_zh-cn.user.js` 必须纳入版本控制；只改 `src/` 需重新构建才会生效。也可从 [GreasyFork](https://greasyfork.org/zh-CN/scripts/610968) 安装（脚本页提供托管更新源）。
 3. **刷新 GitHub**：打开任意 GitHub 页面即为中文。右下角浮动按钮可打开配置面板，也可通过管理器菜单使用「打开配置面板」「立即翻译页面」。
 
-## 工作原理
+## 使用示例
 
-1. **词典查表**：初始化时合并 8 个分册（628 条词条），构建哈希表与 Trie；查询顺序为「精确命中 → 大小写不敏感 → 部分匹配」。
-2. **元素选择**：只挑「自身直接文本节点且可见」的元素，跳过 `markdown-body` / `blob-code` / 编辑器等内容型容器，避免把用户内容当界面文案。
-3. **正文补译**：单独遍历 `.markdown-body` 文本节点，跳过 `pre` / `code` / 高亮片段与链接地址，逐节点走同一份词典；已处理节点记入 `WeakSet`，DOM 更新只补新内容。
-4. **原地改写与增量维护**：直接改文本节点 `nodeValue`，不移动、不摘除、不重排；页面监控监听 DOM 与路径变化，按阈值触发增量翻译，已翻译节点写入内容指纹缓存，内容未变则跳过。
+- **首屏汉化**：安装并刷新 `github.com` 后，顶部主导航（Code / Issues / Pull requests / Actions / Projects / Settings 等）、侧边栏与按钮文案即显示简体中文；仓库 README 中命中词典的界面术语同步替换，代码块、仓库名、分支名与提交信息保持原文。
+- **面板调节**：点击右下角浮动按钮打开配置面板，可分别开关「部分匹配」「翻译页面内容」「虚拟 DOM」，并查看本轮翻译耗时与命中率；不需要正文补译时可单独关闭。
+- **跨页与增量**：从仓库页进入 Issues、Pull Request、设置或个人 / 组织页，SPA 跳转后新渲染的标签栏、菜单与懒加载内容会自动补译；React 回写原文的节点在下一轮观察时也会重新译回中文。
 
 ## 常见问题
 
@@ -61,6 +78,13 @@ GitHub Chinese Localizer —— 把 GitHub 全站界面一键变成简体中文�
 **想补词条或修正翻译？** 词典按分册放在 `src/dictionaries/`（清单见 `registry.js`），键保持页面原文、值为简体中文。改完跑 `npm run lint:dict` 与 `npm run lint:i18n`，按 [CONTRIBUTING.md](.github/CONTRIBUTING.md) 提 PR；也可直接开 Issue 贴出原文与期望译法。
 
 **可以商用或二次分发吗？** 可以，但须遵守 [GPL-2.0](LICENSE)：分发衍生物需保留同样许可并公开源码。
+
+## 工作原理
+
+1. **词典查表**：初始化时合并 8 个分册（628 条词条），构建哈希表与 Trie；查询顺序为「精确命中 → 大小写不敏感 → 部分匹配」。
+2. **元素选择**：只挑「自身直接文本节点且可见」的元素，跳过 `markdown-body` / `blob-code` / 编辑器等内容型容器，避免把用户内容当界面文案。
+3. **正文补译**：单独遍历 `.markdown-body` 文本节点，跳过 `pre` / `code` / 高亮片段与链接地址，逐节点走同一份词典；已处理节点以 `WeakMap` 记录归一化文本基线，当前文本与基线一致才跳过，回写原文导致内容变更时放行重译，DOM 更新只补新内容。
+4. **原地改写与增量维护**：直接改文本节点 `nodeValue`，不移动、不摘除、不重排；页面监控监听 DOM 与路径变化，按阈值触发增量翻译，已翻译节点写入内容指纹缓存，内容未变则跳过。
 
 ## 词典采集工作台
 
@@ -89,8 +113,8 @@ src/
 ├── components/              # 工作台组件（服务端外壳 + 'use client' 客户端岛）
 ├── hooks/                   # 工作台状态 Hook（useCollector 等）
 ├── lib/                     # 工作台服务端逻辑（采集核心 / 鉴权限流 / SSE / 指标）
-├── dictionaries/            # 翻译词典（registry 分册清单 / common / explore）
-├── userscript/              # 用户脚本引擎（main / core / translation-core / page-monitor / ui / config）
+├── dictionaries/            # 翻译词典（8 分册：nav / repo / pr / issue / miscOrganization / miscMarketing / miscActions / explore）
+├── userscript/             # 用户脚本引擎（main / core / translation-core / page-monitor / ui / config / updateNotification / versionChecker）
 ├── utils/                   # 双端共用工具
 └── proxy.ts                 # 安全响应头（Next 16 取代 middleware）
 prototype/                   # 设计系统与高保真原型（单文件自包含 HTML）
@@ -110,10 +134,14 @@ docs/                        # 项目规范文档（唯一权威正文，入口 
 | `npm run build` / `build:web` | 构建 Next.js 采集工作台 |
 | `npm run build:userscript` | 构建用户脚本 → `build/GitHub_zh-cn.user.js`（须纳入版本控制） |
 | `npm run dev` | 启动 Next.js 采集工作台 |
+| `npm run collect-service` | 启动独立采集服务（默认端口 8787） |
 | `npm run lint` / `lint:fix` | 代码检查 / 自动修复 |
 | `npm run lint:length` | 单文件行数门禁（≤ 200 行） |
+| `npm run typecheck` | TypeScript 类型检查 |
 | `npm run lint:dict` / `lint:i18n` | 词典结构校验 / 翻译抽样回归 |
 | `npm run format` / `format:check` | 代码格式化 / 格式校验 |
+| `npm run test:unit` / `test:integration` | 单元测试 / 集成测试（node --test） |
+| `npm run validate` | 词典结构 + 翻译抽样 + 冒烟测试 |
 | `npm test` | 完整流水线：lint → 长度门禁 → 工作台构建 → 单测 |
 | `npm run dict:collect -- <文件>` | 采集文本文件中的待翻译词条 |
 
@@ -132,6 +160,7 @@ npm test
 |------|------|
 | 安装（最新产物） | [build/GitHub_zh-cn.user.js](https://github.com/sutchan/GitHub_Chinese/raw/refs/heads/main/build/GitHub_zh-cn.user.js) · [GreasyFork](https://greasyfork.org/zh-CN/scripts/610968) |
 | 版本记录 | [CHANGELOG.md](CHANGELOG.md) · [Releases](https://github.com/sutchan/GitHub_Chinese/releases) |
+| 发版与分发 | [docs/发布流程.md](docs/发布流程.md)（CI Release / GitHub Release / GreasyFork 同步步骤与检查清单） |
 | 问题反馈 | [Issues](https://github.com/sutchan/GitHub_Chinese/issues) · [Bug 模板](.github/ISSUE_TEMPLATE/bug_report.md) |
 | 功能建议 | [Feature 模板](.github/ISSUE_TEMPLATE/feature_request.md) |
 | 安全漏洞 | [.github/SECURITY.md](.github/SECURITY.md)（请勿公开提交） |

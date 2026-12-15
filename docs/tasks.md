@@ -1,6 +1,6 @@
 # 项目任务清单（Task Registry）
 
-> 版本：**v1.17.2** ｜ 更新日期：2026-12-14 ｜ 单一来源：`docs/tasks.md`
+> 版本：**v1.17.2** ｜ 更新日期：2026-12-15 ｜ 单一来源：`docs/tasks.md`
 > 本文件**仅登记未完成任务**；已交付任务一律归档至 [`docs/tasks-done.md`](./tasks-done.md)（含里程碑索引与验收留痕）。
 
 ---
@@ -70,6 +70,8 @@ Wiki 已启用（`has_wiki: true`），但 `.wiki.git` 只有在网页端「Crea
 > **2026-12-15 发布流程文档化（T66，并入 v1.17.2）**：新建 `docs/发布流程.md`，作为 development.md §8 的派生操作手册——梳理 CI `release` 作业机制（触发条件、版本解析与一致性校验、幂等护栏、产物复用、Notes 抽取、组装包、Release/tag 创建、并发安全）、GitHub Release 与 GreasyFork 两条渠道的同步步骤，以及发版前/中/后检查清单；SSOT 规范正文仍归 development.md，新文档不另立规范。同步挂接 `docs/README.md` 地图/检索表/SSOT 定位，并在 `development.md` §8.4、`deployment.md` §8、`project.md` 发布流程小节补交叉链接；顺带修正 `deployment.md` 指向不存在的 `user-guide.md` 断链。详见 `tasks-done.md` 与 `CHANGELOG.md` v1.17.2。
 
 > **2026-12-15 个人/组织页 header 内导航漏译修复（T69，并入 v1.17.2）**：个人资料页与组织页 UnderlineNav（Overview / Repositories / Projects / Packages / Teams / People / Insights / Settings）漏译。词典 8 词条齐全、jsdom 复刻真实结构翻译链路全绿、真实 DOM 父链无跳过标记，根因是观察根与增量关键区域只覆盖 main、排除了 header 内 UnderlineNav。处置：新增全局导航选择器常量 `GLOBAL_NAVIGATION_SELECTORS`，观察器补绑全局导航根（拆出 `domObserver/globalNavRoot.js`），关键区域与兜底选择器纳入 header/UnderlineNav；新增 `tests/global-nav-scope.test.mjs` 3 例。229 单测绿、词典 628、lint/typecheck/长度通过，产物 245.02 KB。详见 `tasks-done.md` 与 `CHANGELOG.md` v1.17.2。
+
+> **2026-12-15 README 结构优化与 llms.txt 事实同步（T70，未切版本）**：按 SEO §5 结构补齐 README——bullet 元信息改事实卡表格、新增目录 TOC 与「使用示例」节；正文补译去重描述由过时 `WeakSet` 校正为 `WeakMap` 文本基线比对；词典分册注释、userscript 子目录清单校准；开发命令表补 `typecheck` / `test:unit` / `test:integration` / `validate` / `collect-service`；相关链接补 `docs/发布流程.md`。`llms.txt` 同步滞后事实：版本 1.13.35→1.17.2、词条 458→628（8 分册），补 GreasyFork #610968 链接、正文补译口径与发布流程链接。门禁：版本 7 槽位一致 1.17.2、词典 628 唯一键、翻译抽样 18 条、229 单测绿、README 21 条相对链接 0 失效；无功能与词条变化，未切版本、未发 Release。详见 `tasks-done.md`。
 
 ---
 
