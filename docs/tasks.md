@@ -65,6 +65,8 @@ Wiki 已启用（`has_wiki: true`），但 `.wiki.git` 只有在网页端「Crea
 
 > **2026-12-14 运行时对齐 Node 26（T64，并入 v1.17.2）**：T63 后确认 `vercel.json` 无法声明 Node 版本，仓库侧消除 engines(22) 与项目设置 26.x 冲突只能同大版本对齐。CI 五作业 `node-version` 22→26；`engines.node` `>=22.22.2 <23`→`>=26 <27`（Node 26 'Lithium' Active LTS）；`@types/node` `^20.14.0`→`^26.6.12`，锁文件同步。依赖 engines 均未排除 26（next ≥20.9 / express ≥18 / ws ≥10 / puppeteer-core ≥22.12 / recharts ≥18 / chokidar ≥20.19）。本机沙箱仍 Node 22，轻量门禁全绿（226 单测、集成 10 例、lint/typecheck/长度/词典/i18n/版本槽位）；26 运行时完整构建与集成以 PR CI 背书。PR #31（047d416）CI 在 Node 26 上 lint/build/integration/security 全绿，兼容性通过、版本冲突警告消除；文档口径由 22 回改为 26。详见 `tasks-done.md` 与 `CHANGELOG.md` v1.17.2。
 
+> **2026-12-15 GreasyFork 首次发布（T65，并入 v1.17.2）**：将 1.17.2 脚本首次发布到 GreasyFork（公开用户脚本），脚本编号 [610968](https://greasyfork.org/zh-CN/scripts/610968)，作者账号 SutCN。表单内容：源码取自 `build/GitHub_zh-cn.user.js`（241.2 KB），名称/描述取自元数据，Markdown 附加信息由 README 提炼，3 张截图（home / overview / dictionary），语言简体中文，未标成人内容，许可 GPL-2.0。GF 以自身 `update.greasyfork.org` 托管更新源，脚本自带 `@updateURL/@downloadURL` 在托管代码中被替换移除（正常行为）。当前同步方式为手动；后续可在管理页配置自动同步到 GitHub raw（待 main 合并、产物一致后再配）。注意：发布时 1.17.2 仍在功能分支、未合并 main，仓库 raw 更新源在合并前指向旧版。详见 `tasks-done.md` 与 `CHANGELOG.md` v1.17.2。
+
 ---
 
 > 登记格式：`- [ ] **编号** 任务描述 ｜ 优先级 ｜ 状态`。任务完成后从本清单移除，并在 `docs/tasks-done.md` 补一条交付记录。

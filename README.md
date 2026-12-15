@@ -34,7 +34,7 @@
 ## 安装（三步）
 
 1. **安装脚本管理器**：Chrome / Edge / Firefox / Safari 任选 [Tampermonkey](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo) 等管理器。
-2. **安装脚本**：点击 **[一键安装](https://github.com/sutchan/GitHub_Chinese/raw/refs/heads/main/build/GitHub_zh-cn.user.js)**，在管理器中确认「安装」。安装地址指向仓库内构建产物，因此 `build/GitHub_zh-cn.user.js` 必须纳入版本控制；只改 `src/` 需重新构建才会生效。
+2. **安装脚本**：点击 **[一键安装](https://github.com/sutchan/GitHub_Chinese/raw/refs/heads/main/build/GitHub_zh-cn.user.js)**，在管理器中确认「安装」。安装地址指向仓库内构建产物，因此 `build/GitHub_zh-cn.user.js` 必须纳入版本控制；只改 `src/` 需重新构建才会生效。也可从 [GreasyFork](https://greasyfork.org/zh-CN/scripts/610968) 安装（脚本页提供托管更新源）。
 3. **刷新 GitHub**：打开任意 GitHub 页面即为中文。右下角浮动按钮可打开配置面板，也可通过管理器菜单使用「打开配置面板」「立即翻译页面」。
 
 ## 工作原理
@@ -130,7 +130,7 @@ npm test
 
 | 资源 | 链接 |
 |------|------|
-| 安装（最新产物） | [build/GitHub_zh-cn.user.js](https://github.com/sutchan/GitHub_Chinese/raw/refs/heads/main/build/GitHub_zh-cn.user.js) |
+| 安装（最新产物） | [build/GitHub_zh-cn.user.js](https://github.com/sutchan/GitHub_Chinese/raw/refs/heads/main/build/GitHub_zh-cn.user.js) · [GreasyFork](https://greasyfork.org/zh-CN/scripts/610968) |
 | 版本记录 | [CHANGELOG.md](CHANGELOG.md) · [Releases](https://github.com/sutchan/GitHub_Chinese/releases) |
 | 问题反馈 | [Issues](https://github.com/sutchan/GitHub_Chinese/issues) · [Bug 模板](.github/ISSUE_TEMPLATE/bug_report.md) |
 | 功能建议 | [Feature 模板](.github/ISSUE_TEMPLATE/feature_request.md) |
