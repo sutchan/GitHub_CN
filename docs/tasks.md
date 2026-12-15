@@ -1,6 +1,6 @@
 # 项目任务清单（Task Registry）
 
-> 版本：**v1.17.2** ｜ 更新日期：2026-12-15 ｜ 单一来源：`docs/tasks.md`
+> 版本：**v1.17.2** ｜ 更新日期：2026-12-16 ｜ 单一来源：`docs/tasks.md`
 > 本文件**仅登记未完成任务**；已交付任务一律归档至 [`docs/tasks-done.md`](./tasks-done.md)（含里程碑索引、验收留痕与进度日志）。
 
 ---
@@ -8,12 +8,6 @@
 ## 未完成任务（Open）
 
 > 优先级：P0 / P1 / P2 / P3；工作量：S（<0.5d）/ M（0.5–2d）/ L（>2d）。
-
-### SEO-4 修复 Pages 自定义域名解析 ｜ P1 ｜ 待域名后台操作
-
-GitHub Pages 仍绑定自定义域名 `github.appti.cn`，但该子域在 DNS 中**不存在**（`appti.cn` 的 A 记录指向 `123.207.17.15`，无 `github` 子域记录），导致 `sutchan.github.io/GitHub_Chinese` 被 301 到不可达地址、站点整体打不开，`sitemap.xml` 与 `robots.txt` 爬虫无法取得。二选一：① 在 `appti.cn` 的 DNS 后台为 `github` 添加 CNAME → `sutchan.github.io`，并开启 Pages 的 HTTPS；② 删除 Pages 自定义域名（`PUT /repos/sutchan/GitHub_Chinese/pages` 置空 `cname`），退回 `https://sutchan.github.io/GitHub_Chinese`。验收：站点 200 可达，`/sitemap.xml` 与 `/robots.txt` 返回的绝对地址与 canonical 一致。代码侧兜底值已对齐 `https://github.appti.cn`（见 `docs/seo-geo.md` §3.2）。域名恢复可达后再把仓库 About 的 `homepage` 字段设为该地址（当前留空，是避免 About 区出现死链）。
-
-> **状态评估（2026-12-15 复核）**：优先级 P1 维持，状态更新为「待人工核验残余项」。本次只读实测：`github.appti.cn` DNS 已正常解析（CNAME → `vercel-dns-017.com`）、HTTPS 返回 200，`/sitemap.xml` 与 `/robots.txt` 的绝对地址已与 canonical 统一为 `https://github.appti.cn`，即原「站点整体打不开」的核心验收标准**实际已达成**，但站点已由 GitHub Pages 迁至 Vercel 托管（原方案①/②的 Pages 语境已过时），`sutchan.github.io/GitHub_Chinese` 实测返回 404、不可作为退回目标。剩余人工核验项：在仓库 About 页面确认 `homepage` 是否设为 `https://github.appti.cn`（匿名 API 与带 token API 的仓库元信息均因重定向/凭证问题未能确证）；确认 Vercel 项目域名绑定稳定。以上均需平台网页操作，无代码侧 API 可代劳，故不标记完成、保留 Open。
 
 ### SEO-1 上传仓库社交预览图 ｜ P1 ｜ 待网页操作
 
@@ -29,6 +23,6 @@ Wiki 已启用（`has_wiki: true`），但 `.wiki.git` 只有在网页端「Crea
 
 ---
 
-> **本次复核（2026-12-15）**：逐项重评上述三项未完成任务——均为平台侧手动操作（DNS / GitHub 网页设置），无代码侧 API 可稳定代劳，故保持 Open，并在各条目补充「状态评估」段记录实测依据与残余人工步骤；原 32 条历史进度日志已完整迁移至 [`tasks-done.md`](./tasks-done.md) §3，本清单不再保留已完成条目与进度日志。
+> **本次复核（2026-12-16）**：逐项重评原三项未完成任务。SEO-4 经实测站点已迁 Vercel 恢复可达、homepage 经 REST PATCH 修正并复核持久化，验收达成，已移入 [`tasks-done.md`](./tasks-done.md) §1/§2 归档；SEO-1（社交预览图，无 API）与 SEO-2（Wiki 首建，`.wiki.git` 未初始化且带凭证推送认证失败）确认为平台侧手动操作、当前环境无登录态可代劳，保持 Open 并在各条目保留「状态评估」段记录实测依据。原 32 条历史进度日志已于上一轮完整迁移至 `tasks-done.md` §3，本清单不再保留已完成条目与进度日志。
 
 > 登记格式：`- [ ] **编号** 任务描述 ｜ 优先级 ｜ 状态`。任务完成后从本清单移除，并在 `docs/tasks-done.md` 补一条交付记录。

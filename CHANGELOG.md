@@ -2,7 +2,8 @@
 ## [Unreleased]
 
 ### Changed（任务文档治理）
-- **任务清单双文件归位**：`docs/tasks.md` 的 32 条历史进度日志按原始顺序与字段完整迁移至 `docs/tasks-done.md` §3，主清单仅保留 3 个未完成任务；逐项重评 SEO-4 / SEO-1 / SEO-2 的优先级与状态并补充 2026-12-15 状态评估（实测站点已迁 Vercel 恢复可达、Wiki 未初始化、无平台 API 可代劳）。纯文档变更，不提升版本号。
+- **任务清单双文件归位**：`docs/tasks.md` 的 32 条历史进度日志按原始顺序与字段完整迁移至 `docs/tasks-done.md` §3，主清单仅保留未完成任务；逐项重评 SEO-4 / SEO-1 / SEO-2 的优先级与状态并补充状态评估段。纯文档变更，不提升版本号。
+- **SEO-4 完成归档**：实测 `github.appti.cn` 已迁 Vercel、HTTPS 200、sitemap/robots/canonical 统一；仓库 About 的 `homepage` 由不可达的 `github.appi.cn` 经 REST `PATCH /repos/{owner}/{repo}` 修正为 `https://github.appti.cn` 并复核持久化，验收达成，已从 `tasks.md` 移入 `tasks-done.md` §1/§2。SEO-1 / SEO-2 需平台网页操作且无登录态，保持 Open。
 
 ## [1.17.2] - 2026-12-12
 

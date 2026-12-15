@@ -1,6 +1,6 @@
 # 已交付任务归档（Task Archive）
 
-> 版本：**v1.17.2** ｜ 更新日期：2026-12-15
+> 版本：**v1.17.2** ｜ 更新日期：2026-12-16
 > 本文件归档 `docs/tasks.md` 中**已交付**的任务，便于追溯。
 > 活跃任务清单见 [`docs/tasks.md`](./tasks.md)（唯一权威来源）。
 
@@ -49,6 +49,7 @@
 | T66 | 发布流程文档化：新建 `docs/发布流程.md`（release workflow 机制、GitHub Release / GreasyFork 同步步骤、发版前中后检查清单），定位为 development.md §8 派生操作手册；挂接 docs/README 索引与三处交叉链接，修正 deployment.md 断链 | v1.17.2 |
 | T69 | 个人/组织页 header 内横向导航漏译修复：词典与选择/跳过链路实测均放行，漏译源于观察根与增量关键区域只覆盖 main、排除了 header 内 UnderlineNav；新增全局导航选择器常量、观察器补绑全局导航根、关键区域与兜底选择器纳入 header/UnderlineNav，补 3 例作用域回归用例 | v1.17.2 |
 | T70 | README 结构优化与 llms.txt 事实同步：按 SEO §5 补事实卡表格、目录 TOC、使用示例节；WeakSet 过时描述校正为 WeakMap 基线比对；校准分册/子目录注释与开发命令表；llms.txt 版本/词条/链接对齐 1.17.2、628 条 | 未切版本 |
+| SEO-4 | Pages 自定义域名解析恢复：站点已迁 Vercel，`github.appti.cn` DNS 正常、HTTPS 200，sitemap/robots/canonical 统一为该域名；仓库 About 的 `homepage` 由不可达的 `github.appi.cn` 经 REST `PATCH /repos/{owner}/{repo}` 修正为 `https://github.appti.cn` 并复核持久化；验收「站点可达 + 爬虫文件一致」达成 | 未切版本（平台侧配置） |
 
 ---
 
@@ -114,6 +115,7 @@
 
 - **T69（2026-12-15，个人/组织页 header 内横向导航漏译修复，并入 v1.17.2）**：用户贴出个人资料页左侧导航截图（Overview / Repositories 22 / Projects / Packages / Teams 1 / People 3 / Insights / Settings）仍为英文。词典探针确认 8 个词条全部收录；本地 jsdom 复刻真实 DOM 结构（`<a class="UnderlineItem"><span><svg/></span><span>Repositories</span><span><span Counter>n</span></span></a>`）跑选择器与翻译链路，候选收集、词典命中、原地替换全部通过。真实页面 DOM 复核：导航 `<nav aria-label="Organization/User">` 挂在 `<header class="GlobalNav appHeader…">` 内，与 `main` / `.application-main` 是兄弟节点（`main.contains(nav) = false`），父链无 `data-no-translate` / `translate=no` / 跳过 class / itemprop。根因定位为增量作用域缺口：观察器主根与 `identifyKeyTranslationAreas` 关键区域都只覆盖 main / 正文区，header 内 UnderlineNav 被排除在观察范围与增量翻译作用域之外；React/turbo 注水或回写英文后收不到变更、即便触发翻译也找不到作用域，导航于是停在英文。处置：① `config/selectors.js` 新增 `GLOBAL_NAVIGATION_SELECTORS` 集中维护全局导航容器选择器（header.GlobalNav / appHeader / User·Organization aria-label / UnderlineNav·UnderlineWrapper class）；② 观察器在主根之外幂等补绑全局导航容器，拆出 `domObserver/globalNavRoot.js` 维护已绑定集合与重置；③ `pageAnalyzer.identifyKeyTranslationAreas` 把全局导航容器并入增量关键区域；④ `critical.js` 兜底选择器同步纳入全局导航。回归：新增 `tests/global-nav-scope.test.mjs` 3 用例（选择器常量有效、关键区域纳入 header/nav、导航文本 span 进候选并命中词典）。门禁：229 单测全绿（226 + 3）、词典 628 唯一键、翻译抽样 18 条、lint / typecheck / 长度门禁通过，产物重建 245.02 KB / 92 模块。受限：内置浏览器未装油猴运行时、GitHub CSP/混合内容限制真实页面复验，链路正确性以 jsdom 探针、真实 DOM 复核与单测为准；版本保持 1.17.2，未切版本、未发 Release。
 
+- **SEO-4（2026-12-16，Pages 自定义域名解析恢复，未切版本 / 平台侧配置）**：原任务前提为「`github.appti.cn` 子域不存在、站点整体打不开」，二选一（DNS 加 CNAME 或删除 Pages cname 退回 `sutchan.github.io`）。本次复核实测前提已过时：① `github.appti.cn` DNS 正常（CNAME → `vercel-dns-017.com`）、HTTPS 200，`/sitemap.xml` 与 `/robots.txt` 绝对地址及 canonical 均已统一为 `https://github.appti.cn`——站点已由 GitHub Pages 迁至 Vercel 托管，原方案①/②的 Pages 语境不再适用，且 `sutchan.github.io/GitHub_Chinese` 实测返回 404、不可作退回目标；② 唯一残余项——仓库 About 的 `homepage` 仍为拼写错误且不可达的 `https://github.appi.cn`（连接重置），经带凭证 REST `PATCH /repos/sutchan/GitHub_Chinese`（`{"homepage":"https://github.appti.cn"}`）修正，二次 GET 复核确认持久化为 `https://github.appti.cn`。验收标准「站点 200 可达 + sitemap/robots 绝对地址与 canonical 一致」全部达成。注：带凭证 API 返回的规范 `full_name` 为 `sutchan/GitHub_CN`（仓库重定向后的规范名），PATCH 以任务给定的 `GitHub_Chinese` 路径提交并由 API 跟随重定向生效。未改动代码与版本。
 - **T70（2026-12-15，README 结构优化与 llms.txt 事实同步，未切版本）**：对照 `docs/seo-geo.md` §5 的 README 结构规范与代码现状校准根文档。**README.md**：① 元信息 bullet 改为事实卡表格（项目类型 / 翻译方式 / 运行时依赖 / 技术栈 / 生效域名 / 许可证）；② 新增目录 TOC；③ 新增「使用示例」节（首屏汉化 / 面板调节 / 跨页与增量三条操作序列 + 结果描述）；④ 工作原理第 3 步把过时的「已处理节点记入 `WeakSet`」校正为 `WeakMap` 记录归一化文本基线（与 `contentTranslator.js` T62 现状一致：基线一致才跳过，回写原文放行重译）；⑤ 词典分册注释按 registry 校准为 8 分册清单，userscript 子目录补 `updateNotification` / `versionChecker`；⑥ 开发命令表补 `typecheck` / `test:unit` / `test:integration` / `validate` / `collect-service`；⑦ 相关链接补 `docs/发布流程.md`；⑧ 功能概览补全局导航 / header 标签栏纳入观察的说明。**llms.txt**：刷新滞后事实——版本 1.13.35→1.17.2、词条 458→628（8 分册），安装段补 GreasyFork #610968 链接，「不做什么」改为与正文补译开关一致的口径（代码 / 仓库名 / 分支名 / 提交信息保留原文），链接补发布流程条目。门禁：版本 7 槽位一致 1.17.2、词典 628 唯一键、翻译抽样 18 条、229 单测全绿、README 21 条相对链接脚本扫描 0 失效；版本号在 README 仅出现于「当前版本」一处。无功能与词条变化，未切版本、未发 Release。
 
 ---
