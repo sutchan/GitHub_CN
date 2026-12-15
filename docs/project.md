@@ -194,6 +194,8 @@ npm test                  # lint → lint:length → build → test:unit
 2. `npm test` 全绿；
 3. 推送 `main` 后 CI 全量检查，三个检查作业（build / integration / security）全绿即自动创建 `v<版本号>` tag 与 GitHub Release（幂等护栏防重复发布，详见 development.md §6.2）。
 
+> 作业执行顺序、GitHub Release 资产、GreasyFork 渠道同步步骤与逐项检查清单，见 [发布流程.md](./发布流程.md)。
+
 ---
 
 ## 开发现状

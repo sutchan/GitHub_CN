@@ -302,6 +302,8 @@ Version: v1.13.22
 4. `build` / `integration` / `security` 三个作业全部成功后，`release` 作业自动执行：校验版本一致性 → 幂等护栏（tag 已存在则跳过）→ 构建产物 → 抽取 Release Notes → 创建 `v<版本号>` tag 与 GitHub Release；
 5. 发布失败时，修复后重新推送 `main` 即可重试（版本未发布过会再次进入发布流程）。
 
+> 各作业执行顺序、GitHub Release 资产、GreasyFork 渠道同步步骤与逐项检查清单，见 [发布流程.md](./发布流程.md)。
+
 ---
 
 ## 9. 文档同步义务

@@ -67,6 +67,8 @@ Wiki 已启用（`has_wiki: true`），但 `.wiki.git` 只有在网页端「Crea
 
 > **2026-12-15 GreasyFork 首次发布（T65，并入 v1.17.2）**：将 1.17.2 脚本首次发布到 GreasyFork（公开用户脚本），脚本编号 [610968](https://greasyfork.org/zh-CN/scripts/610968)，作者账号 SutCN。表单内容：源码取自 `build/GitHub_zh-cn.user.js`（241.2 KB），名称/描述取自元数据，Markdown 附加信息由 README 提炼，3 张截图（home / overview / dictionary），语言简体中文，未标成人内容，许可 GPL-2.0。GF 以自身 `update.greasyfork.org` 托管更新源，脚本自带 `@updateURL/@downloadURL` 在托管代码中被替换移除（正常行为）。当前同步方式为手动；后续可在管理页配置自动同步到 GitHub raw（待 main 合并、产物一致后再配）。注意：发布时 1.17.2 仍在功能分支、未合并 main，仓库 raw 更新源在合并前指向旧版。详见 `tasks-done.md` 与 `CHANGELOG.md` v1.17.2。
 
+> **2026-12-15 发布流程文档化（T66，并入 v1.17.2）**：新建 `docs/发布流程.md`，作为 development.md §8 的派生操作手册——梳理 CI `release` 作业机制（触发条件、版本解析与一致性校验、幂等护栏、产物复用、Notes 抽取、组装包、Release/tag 创建、并发安全）、GitHub Release 与 GreasyFork 两条渠道的同步步骤，以及发版前/中/后检查清单；SSOT 规范正文仍归 development.md，新文档不另立规范。同步挂接 `docs/README.md` 地图/检索表/SSOT 定位，并在 `development.md` §8.4、`deployment.md` §8、`project.md` 发布流程小节补交叉链接；顺带修正 `deployment.md` 指向不存在的 `user-guide.md` 断链。详见 `tasks-done.md` 与 `CHANGELOG.md` v1.17.2。
+
 ---
 
 > 登记格式：`- [ ] **编号** 任务描述 ｜ 优先级 ｜ 状态`。任务完成后从本清单移除，并在 `docs/tasks-done.md` 补一条交付记录。

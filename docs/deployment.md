@@ -104,8 +104,8 @@ CI 的 `deploy-pages` 作业在 push `main` 后把**整个仓库作为静态站�
 
 ## 8. 用户脚本分发
 
-- **正式渠道**：GitHub Release 资产 `build/GitHub_zh-cn.user.js`（CI 自动构建并校验后发布）；
-- **安装步骤**见 [user-guide.md §2](./user-guide.md)；
+- **正式渠道**：GitHub Release 资产 `build/GitHub_zh-cn.user.js`（CI 自动构建并校验后发布）；外部脚本渠道 [GreasyFork #610968](https://greasyfork.org/zh-CN/scripts/610968) 与 Release 同源同步。
+- **安装步骤**见 `README.md` 安装段；发版与渠道同步流程见 [发布流程.md](./发布流程.md)。
 - 产物每版本重建且经 `npm run validate` 校验（存在性 / 体积 / UserScript 元数据 / 版本号 / 语法），发布以 Release 页对应版本为准，勿从仓库直接引用历史提交的产物。
 
 ## 9. 部署后验证清单
