@@ -108,6 +108,8 @@
 
 - **T67（2026-12-15，GreasyFork Listing 元信息优化，并入 v1.17.2）**：`scripts/build/build.cjs` 脚本头本地化——基础 `@name` / `@description` 用中文承载「汉化 / 离线词典 / 不动机翻 / 油猴」检索词，新增 `@name:en` / `@description:en` 英文兜底；补 `@compatible chrome/edge/firefox/safari`；两条 `@match`、grant 清单、`@namespace`、许可与既有运行时契约不变。门禁：词典 628 唯一键、翻译抽样、产物 validate 3 例、版本 7 槽位一致 1.17.2 通过；无功能与词条变化，未切版本、未发 Release。GF 侧名称 / 描述在下次手动同步后生效。
 
+- **T68（2026-12-15，仓库 README / 机器可读槽位关键词对齐，并入 v1.17.2）**：README H1、标语、配图 alt 与关键词尾注，`llms.txt` 标题，`package.json` 描述与 keywords 对齐 GF 新中文名「GitHub 汉化插件（离线词典·不动机翻）」与英文 GitHub Chinese Localizer；补「离线词典 / 不动机翻 / 油猴脚本」检索词。门禁：`validate`（词典 628 唯一键、翻译抽样、smoke 3 例）通过；无功能与词条变化，版本保持 1.17.2。
+
 ---
 
 > 完整验收要点与发版记录见 [`CHANGELOG.md`](../CHANGELOG.md) 对应版本小节。本归档文件仅作追溯，不再维护。

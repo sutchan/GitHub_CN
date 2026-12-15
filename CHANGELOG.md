@@ -18,6 +18,7 @@
 - **GreasyFork 首次发布**：1.17.2 脚本公开发布到 [GreasyFork #610968](https://greasyfork.org/zh-CN/scripts/610968)，含元数据、README 提炼的 Markdown 介绍与 3 张截图，许可 GPL-2.0；GF 以自身托管更新源替换脚本自带 `@updateURL/@downloadURL`，同步方式暂为手动，待 main 合并、产物一致后可改自动同步。
 - **发布流程文档化**：新建 `docs/发布流程.md`（development.md §8 的派生操作手册），梳理 CI `release` 作业机制、GitHub Release 与 GreasyFork 两条渠道同步步骤、发版前/中/后检查清单；挂接文档索引与交叉链接，修正 `deployment.md` 的 `user-guide.md` 断链。
 - **Listing 元信息本地化（不切版本）**：基础 `@name` / `@description` 用中文承载检索词（汉化 / 离线词典 / 不动机翻），新增 `@name:en` / `@description:en` 英文兜底；补 `@compatible` 浏览器声明；`@match`、grant 清单、namespace 与运行时契约不变，GF 名称 / 描述在下次手动同步后生效。
+- **README / 机器可读槽位关键词对齐（不切版本）**：README H1、标语、配图 alt 与关键词尾注，`llms.txt` 标题，`package.json` 描述与 keywords 统一为「GitHub 汉化插件（离线词典·不动机翻）」，英文兜底 GitHub Chinese Localizer；补「离线词典 / 不动机翻 / 油猴脚本」检索词。
 
 ### Verified（全量门禁）
 - 226 单测全绿（基线 225 + 正文回写恢复回归 1）；集成测试 10 例全绿（真实起服务校验 `/api/collect`、`/api/batch-collect`、`/api/dictionary/suggest` 与 5 个页面 axe）；词典 628 唯一键、翻译抽样 18 条通过；lint / typecheck / 长度门禁 / Next 生产构建 / 产物 validate 3 例 / 版本 7 槽位一致全部通过。

@@ -1,13 +1,13 @@
-# GitHub Chinese 简体中文
+# GitHub 汉化插件（离线词典·不动机翻）
 
-把 GitHub 全站界面一键变成简体中文的浏览器用户脚本——**本地词典、离线翻译、不改动页面布局**。
+GitHub Chinese Localizer —— 把 GitHub 全站界面一键变成简体中文的浏览器用户脚本：**本地词典、离线翻译、不改动页面布局、不动机翻**。
 
 [![License: GPL-2.0](https://img.shields.io/github/license/sutchan/GitHub_Chinese?color=blue)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/sutchan/GitHub_Chinese?display_name=tag&color=green)](https://github.com/sutchan/GitHub_Chinese/releases)
 [![Stars](https://img.shields.io/github/stars/sutchan/GitHub_Chinese?color=yellow)](https://github.com/sutchan/GitHub_Chinese/stargazers)
 [![Last commit](https://img.shields.io/github/last-commit/sutchan/GitHub_Chinese)](https://github.com/sutchan/GitHub_Chinese/commits/main)
 
-![GitHub Chinese 简体中文：GitHub 全站界面，一键汉化](docs/assets/social-preview.jpg)
+![GitHub 汉化插件：GitHub 全站界面一键汉化，离线词典不动机翻](docs/assets/social-preview.jpg)
 
 > 当前版本：**v1.17.2**（版本单一来源：`src/userscript/version.js`）
 
@@ -146,4 +146,4 @@ npm test
 
 [GNU General Public License v2.0](LICENSE)。分发衍生物需保留同一许可并公开源码。
 
-<sub>关键词：GitHub 汉化 · GitHub 中文化 · GitHub 简体中文 · GitHub 界面翻译 · GitHub 中文化插件 · Tampermonkey 用户脚本 · GitHub Chinese · GitHub localization · userscript</sub>
+<sub>关键词：GitHub 汉化 · GitHub 中文化 · GitHub 简体中文 · GitHub 界面翻译 · GitHub 中文化插件 · 离线词典 · 不动机翻 · 油猴脚本 · Tampermonkey 用户脚本 · GitHub Chinese Localizer · GitHub Chinese · GitHub localization · userscript</sub>
