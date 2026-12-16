@@ -6,6 +6,7 @@
 - **SEO-4 完成归档**：实测 `github.appti.cn` 已迁 Vercel、HTTPS 200、sitemap/robots/canonical 统一；仓库 About 的 `homepage` 由不可达的 `github.appi.cn` 经 REST `PATCH /repos/{owner}/{repo}` 修正为 `https://github.appti.cn` 并复核持久化，验收达成，已从 `tasks.md` 移入 `tasks-done.md` §1/§2。
 - **SEO-1 完成归档**：借登录态浏览器向仓库 Social preview 隐藏文件输入注入 `docs/assets/social-preview.jpg`（经 `Runtime.evaluate` 从仓库 raw URL `fetch` 构造 `File`，绕过 `DOM.setFileInputFiles` 禁用与混合内容/CSP 限制），触发 GitHub 官方上传链路（policy 201 + PUT 200）；无登录态公开视图 `og:image` / `twitter:image` 均指向自定义图，验收达成，移入 `tasks-done.md` §1/§2。
 - **SEO-2 完成归档**：登录态网页端首建 Wiki 首页 `Home`（粘贴 `docs/wiki/Home.md`），初始化 `.wiki.git` 后 clone 并批量推送四页（`Home` / `Installation` / `FAQ` / `Dictionary-Contribution`），远程 master 更新至 `a71611d`、四页齐全，验收达成，移入 `tasks-done.md` §1/§2。至此 `docs/tasks.md` 未完成任务清零。
+- **任务文档复核同步（2026-12-16 09:55）**：按状态字段复核两份任务文档——已完成项全部在档、本轮待迁移 0 项，未完成任务逐项重评后 0 项，无需推进；脚本核验任务编号无遗漏、无重复，两份文档日期戳同步刷新为 2026-12-16。纯文档复核，不提升版本号。
 
 ## [1.17.2] - 2026-12-12
 
