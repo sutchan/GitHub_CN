@@ -24,7 +24,7 @@
 | Release | 状态 | 处理 |
 |---------|------|------|
 | v1.9.5 / v1.9.1 / v1.8.37 / v1.8.8 / v1.7.7 / v1.7.5 / First | 说明为空，或仅一行失效的 `Full Changelog` 链接 | 按 [history.md](./history.md) 逐条替换 |
-| v1.13.35 | 未发布（当前开发版） | 按 [v1.13.35.md](./v1.13.35.md) 在发版时使用 |
+| v1.13.35 | 已发布（2026-12-08） | 历史发布稿见 [v1.13.35.md](./v1.13.35.md)；当前版本以 CHANGELOG 顶部为准 |
 
 > 本仓库的 GitHub 连接器不提供 Release 写入接口，上述文案需在网页端 Releases → 对应 tag → Edit release 粘贴，或用带 `repo` 权限的 token 调 `PATCH /repos/{owner}/{repo}/releases/{id}`。
 

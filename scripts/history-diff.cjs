@@ -1,41 +1,15 @@
 /**
  * 历史轮次词条级 diff / 对比 / 回滚（T23 数据层）
  * @file history-diff.cjs
- * @version 1.11.14
+ * @version 1.17.2
  * @description 将 `collect-history.json` 扩展为词条级 diff：`diffDictionaries` 计算两轮词典的
  *   新增/删除/变更；`buildRoundRecord` 生成含 diff（默认含 snapshot 以支持回滚）的轮次记录；
  *   `restoreFromRecord` 从快照回滚；`compareRounds` 对比历史中任意两轮。采集流程接入留后端（W5 架构决策）。
  */
 'use strict';
 
-/**
- * 词条级 diff 两轮词典
- * @param {Object<string,string>} [prev]
- * @param {Object<string,string>} [curr]
- * @returns {{added:Array<{term:string,translation:string}>,
- *            removed:Array<{term:string,translation:string}>,
- *            changed:Array<{term:string,prev:string,curr:string}>}}
- */
-function diffDictionaries(prev, curr) {
-  const p = prev || {};
-  const c = curr || {};
-  const added = [];
-  const removed = [];
-  const changed = [];
-  const keys = new Set([...Object.keys(p), ...Object.keys(c)]);
-  for (const term of keys) {
-    const inP = term in p;
-    const inC = term in c;
-    if (inP && inC) {
-      if (p[term] !== c[term]) changed.push({ term, prev: p[term], curr: c[term] });
-    } else if (inC) {
-      added.push({ term, translation: c[term] });
-    } else {
-      removed.push({ term, translation: p[term] });
-    }
-  }
-  return { added, removed, changed };
-}
+// 词条级 diff 复用唯一实现（ESM 模块，Node 22+/26 支持 require(esm)）；保持本模块导出契约
+const { diffDictionaries } = require('../src/lib/dictionary-diff.js');
 
 /**
  * 生成轮次记录（含词条级 diff；默认含完整 snapshot 以支持回滚）

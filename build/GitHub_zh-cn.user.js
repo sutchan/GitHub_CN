@@ -3723,8 +3723,8 @@ const elementTranslator = {
 /**
  * 性能监控模块
  * @file src\userscript\translation-core\performanceMonitor.js
- * @version 1.9.21
- * @date 2026-06-10
+ * @version 1.17.2
+ * @date 2026-12-16
  * @author Sut
  * @description 监控翻译性能数据
  */
@@ -3735,25 +3735,8 @@ const performanceMonitor = {
   },
 
   resetPerformanceData() {
-    elementTranslator.performanceData = {
-      translateStartTime: 0,
-      translateEndTime: 0,
-      elementsProcessed: 0,
-      textsTranslated: 0,
-      cacheHits: 0,
-      cacheMisses: 0,
-      cacheEvictions: 0,
-      cacheCleanups: 0,
-      domOperations: 0,
-      domOperationTime: 0,
-      networkRequests: 0,
-      networkRequestTime: 0,
-      dictionaryLookups: 0,
-      partialMatches: 0,
-      batchProcessings: 0,
-      errorCount: 0,
-      totalMemory: 0,
-    };
+    // 复用唯一统计字段定义，避免与 elementTranslator 的初始快照两处维护
+    elementTranslator.performanceData = { ...initialPerformanceData };
   },
 
   logPerformanceData() {

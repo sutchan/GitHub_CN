@@ -139,31 +139,5 @@ export function renderDiffPreview(patch) {
   return lines.length ? lines.join('\n') : '(无变更)';
 }
 
-/**
- * 词条级 diff 两轮词典（T23 历史对比）
- * @param {Record<string, string>} [prev]
- * @param {Record<string, string>} [curr]
- * @returns {{ added: Array<{ term: string, translation: string }>,
- *   removed: Array<{ term: string, translation: string }>,
- *   changed: Array<{ term: string, prev: string, curr: string }> }}
- */
-export function diffDictionaries(prev, curr) {
-  const p = prev || {};
-  const c = curr || {};
-  const added = [];
-  const removed = [];
-  const changed = [];
-  const keys = new Set([...Object.keys(p), ...Object.keys(c)]);
-  for (const term of keys) {
-    const inP = term in p;
-    const inC = term in c;
-    if (inP && inC) {
-      if (p[term] !== c[term]) changed.push({ term, prev: p[term], curr: c[term] });
-    } else if (inC) {
-      added.push({ term, translation: c[term] });
-    } else {
-      removed.push({ term, translation: p[term] });
-    }
-  }
-  return { added, removed, changed };
-}
+// 词条级 diff 复用唯一实现（Node 与浏览器共享）；保留本模块的公开导出契约
+export { diffDictionaries } from './dictionary-diff.js';
