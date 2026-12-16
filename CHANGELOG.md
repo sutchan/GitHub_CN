@@ -1,12 +1,27 @@
 # Changelog
 ## [Unreleased]
 
+### Fixed（仓库页顶部导航翻译回退）
+- **仓库页顶部 tab 译文被回写英文后长期不恢复**：现象是仓库页顶部（代码 / 问题 / 拉取请求 / 操作 / 项目 / 维基 / 安全与质量 / 洞察 / 设置）首轮翻译正常，跟随一次整块重渲染后变回英文并停在那里不再补译。三条根因：① 触发判定按「整批变更」加权，且只检查前 `maxMutationProcessing`（50）条记录——React 重渲染一次常产生数百条属性 / 骨架节点记录，tab 文本回写排在末尾，被挤出检查窗口后 `contentChanges` 记为 0，整批被判「不值得翻译」；② `debounce` 只把最后一次回调的参数交给处理函数，而 MutationObserver 按微任务分批投递，前面几批记录（tab 回写常在其中）被整批丢弃；③ 未登录态仓库页顶部换成营销头 `header.HeaderMktg`，既不在 `main` 内也不匹配既有全局导航选择器，既不观察也不进入增量作用域。处置：新增导航专用触发通道 `isGlobalNavContentMutation`（只在导航容器内出现「含拉丁字母且不含中文」的文本变更时放行，脚本自身写入的译文都含中文、天然不触发，无自激回环）；变更记录改为跨回调累计（拆出 `domObserver/mutationBacklog.js`），回调消费后清空，上限 2000 条兜底；`GLOBAL_NAVIGATION_SELECTORS` 补 `header[data-marketing-header]`、`header[class*="HeaderMktg"]` 与 `nav[aria-label="Repository"]`（仓库 tab 栏显式锚定 aria-label，不再只依赖随 Primer 版本变动的类名）；Portal 观察根拆出 `domObserver/portalRoot.js`，`setup.js` 由 218 行降到 134 行以守住 200 行门禁。新增 `tests/global-nav-trigger.test.mjs`（5 例）与 `global-nav-scope` 追加 1 例，锁定「大批量噪音把导航回写挤出阈值窗口时仍触发」「自身中文写入不自激」「跨批投递累积后仍识别」「营销头与仓库 tab 进入选择器与关键区域」。真机复验（注入本版本产物）：同一构造场景修复前导航停在英文，修复后 3 秒内恢复中文；静置 20 秒与顶栏搜索输入期间均无额外翻译触发（无自激）。
+
 ### Changed（任务文档治理）
 - **任务清单双文件归位**：`docs/tasks.md` 的 32 条历史进度日志按原始顺序与字段完整迁移至 `docs/tasks-done.md` §3，主清单仅保留未完成任务；逐项重评 SEO-4 / SEO-1 / SEO-2 的优先级与状态并补充状态评估段。纯文档变更，不提升版本号。
 - **SEO-4 完成归档**：实测 `github.appti.cn` 已迁 Vercel、HTTPS 200、sitemap/robots/canonical 统一；仓库 About 的 `homepage` 由不可达的 `github.appi.cn` 经 REST `PATCH /repos/{owner}/{repo}` 修正为 `https://github.appti.cn` 并复核持久化，验收达成，已从 `tasks.md` 移入 `tasks-done.md` §1/§2。
 - **SEO-1 完成归档**：借登录态浏览器向仓库 Social preview 隐藏文件输入注入 `docs/assets/social-preview.jpg`（经 `Runtime.evaluate` 从仓库 raw URL `fetch` 构造 `File`，绕过 `DOM.setFileInputFiles` 禁用与混合内容/CSP 限制），触发 GitHub 官方上传链路（policy 201 + PUT 200）；无登录态公开视图 `og:image` / `twitter:image` 均指向自定义图，验收达成，移入 `tasks-done.md` §1/§2。
 - **SEO-2 完成归档**：登录态网页端首建 Wiki 首页 `Home`（粘贴 `docs/wiki/Home.md`），初始化 `.wiki.git` 后 clone 并批量推送四页（`Home` / `Installation` / `FAQ` / `Dictionary-Contribution`），远程 master 更新至 `a71611d`、四页齐全，验收达成，移入 `tasks-done.md` §1/§2。至此 `docs/tasks.md` 未完成任务清零。
 - **任务文档复核同步（2026-12-16 09:55）**：按状态字段复核两份任务文档——已完成项全部在档、本轮待迁移 0 项，未完成任务逐项重评后 0 项，无需推进；脚本核验任务编号无遗漏、无重复，两份文档日期戳同步刷新为 2026-12-16。纯文档复核，不提升版本号。
+- **全功能编排脚本归位与单测恢复（2026-12-16）**：`tests/comprehensive-suite.mjs` 为编排工具脚本（用 `spawnSync` 顺序跑门禁/构建/单测，非 `node:test` 用例），却被 Node 26 `node --test` 的默认收集规则纳入 `tests/` 目录全量扫描，导致 `npm run test:unit` 每次挂起 30 秒以上并报 `test failed`；`git mv` 至 `scripts/comprehensive-suite.mjs`（`scripts/` 与 `tests/` 同为一级目录，相对路径依赖不变），同步 `@file` 注释、CHANGELOG 与归档文档引用。修复后 `test:unit` 20.8 秒完成、264 用例全绿。同步在 `tasks-done.md` §1/§2 归档 v1.17.3 的 T71（导航回写修复）与 T72（测试补齐 + 编排归位）。纯收尾，版本保持 1.17.3。
+
+## [1.17.3] - 2026-12-16
+
+### Added（测试覆盖）
+- **统一全功能测试编排**：新增 `scripts/comprehensive-suite.mjs`（编排工具脚本，置于 `scripts/` 以避开 `node --test` 对 `tests/` 目录的默认收集），顺序执行静态门禁、版本一致性、构建、单测、集成与产物校验，并在 `.tmp/` 生成中文测试报告。
+- **补齐生命周期与配置面板回归**：新增 `tests/userscript-integration.test.mjs`，覆盖 `startScript` 就绪判定、翻译动作注入、卸载清理、配置持久化、浮动按钮与菜单命令。
+- **补齐核心边界与异常降级回归**：新增 `tests/userscript-core-guards.test.mjs` 与 `tests/utils-safety.test.mjs`，覆盖标识符守卫、日期模板、选择器匹配、虚拟节点清理、错误恢复重试、JSON / 正则 / 脱敏 / 混淆工具边界。
+- **补齐采集异常路径回归**：新增 `tests/collector-process-edges.test.mjs`，覆盖空输入、取消信号、非法 URL、超量 URL 与对外错误脱敏，不启动浏览器或子进程。
+
+### Fixed（测试暴露的缺陷）
+- **全局导航观察根相对路径修正**：`globalNavRoot.js` 此前向上多退一层，直接 ESM 导入 `page-monitor/index.js` 会解析到不存在的 `src/config/` 并抛错；相对路径改为 `src/userscript/config/`，新增生命周期测试锁定该入口。
 
 ## [1.17.2] - 2026-12-12
 

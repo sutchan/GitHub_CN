@@ -2,7 +2,7 @@
 // @name         GitHub 汉化插件（离线词典·不动机翻）
 // @name:en      GitHub Chinese Localizer
 // @namespace    https://github.com/sutchan/GitHub_Chinese
-// @version      1.17.2
+// @version      1.17.3
 // @description  GitHub 界面汉化油猴脚本：内置离线本地词典，零网络请求，只翻界面与 README 术语，代码块、仓库名、用户名、提交信息保持原文；跟随 SPA 路由与懒加载内容，带可拖动配置面板。
 // @description:en  Offline local dictionary that localizes the GitHub UI into Simplified Chinese; code blocks, repo names and commit messages stay original. Follows SPA navigation and lazy-loaded content; includes a draggable configuration panel.
 // @author       Sut
@@ -33,7 +33,7 @@
 /**
  * 版本信息模块
  * @file src\userscript\version.js
- * @version 1.17.2
+ * @version 1.17.3
  * @date 2026-12-12
  * @author Sut
  * @description 统一管理 GitHub Chinese 简体中文的版本信息
@@ -44,7 +44,7 @@
  * @type {string}
  * @description 这是项目的单一版本源，所有其他版本号引用都应从此处获取
  */
-const VERSION = '1.17.2';
+const VERSION = '1.17.3';
 
 /**
  * 当前发版日期（YYYY-MM-DD）
@@ -140,8 +140,15 @@ const selectorsConfig = {
 const GLOBAL_NAVIGATION_SELECTORS = [
   'header.GlobalNav',
   'header[class*="appHeader"]',
+  // 未登录态仓库页的顶部换成营销头（header.HeaderMktg / data-marketing-header），
+  // 类名与 appHeader 不同且常挂在 main 之外：不纳入就既不观察、也不进入增量作用域
+  'header[data-marketing-header]',
+  'header[class*="HeaderMktg"]',
   'nav[aria-label="User"]',
   'nav[aria-label="Organization"]',
+  // 仓库页 tab 栏（代码 / 问题 / 拉取请求 / …）：现行 DOM 用 aria-label="Repository"，
+  // 类名 prc-components-UnderlineWrapper-* 会随 Primer 版本改名，这里显式锚定 aria-label
+  'nav[aria-label="Repository"]',
   'nav[class*="UnderlineNav"]',
   'nav[class*="UnderlineWrapper"]',
 ];
@@ -3320,6 +3327,22 @@ function isNumericOrSpecialOnly(text) {
 const MAX_PATTERN_CONTAINER_LENGTH = 160;
 const MAX_PATTERN_CONTAINER_NODES = 8;
 
+/**
+ * 元素是否位于全局导航容器内
+ * @param {HTMLElement} element - 目标元素
+ * @returns {boolean} 命中任一全局导航选择器返回 true
+ */
+function isInsideNavigationContainer(element) {
+  if (!element || typeof element.closest !== 'function') return false;
+  return GLOBAL_NAVIGATION_SELECTORS.some((selector) => {
+    try {
+      return Boolean(element.closest(selector));
+    } catch (_error) {
+      return false;
+    }
+  });
+}
+
 const elementSelector = {
   elementCache: new WeakMap(),
 
@@ -3439,7 +3462,7 @@ const elementSelector = {
       }
     }
 
-    if (isHiddenElement(element)) {
+    if (isHiddenElement(element) && !isInsideNavigationContainer(element)) {
       return false;
     }
 
@@ -6713,6 +6736,16 @@ const pathListener = {
 /** 已绑定的全局导航容器（header / UnderlineNav），断开观察后需重绑 */
 const observedGlobalNavRoots = new Set();
 
+/** 可翻译英文：至少两个拉丁字母；脚本自身写入的译文都含中文，据此区分「谁写的」 */
+const TRANSLATABLE_LATIN_PATTERN = /[A-Za-z]{2}/;
+/** 中文 / 日文假名，命中即视为已汉化文本 */
+const CJK_PATTERN = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
+/** 判断新增元素文本时的采样长度，避免整棵子树 textContent 的全量拼接开销 */
+const TEXT_SAMPLE_LENGTH = 200;
+
+/** 单页最多绑定的全局导航容器数：移动端 / 桌面端会各渲染一份，限定上限兜住异常页面 */
+const MAX_GLOBAL_NAV_ROOTS = 8;
+
 /** 清空已绑定记录（观察器重绑 / 重启时调用） */
 function resetGlobalNavObserved() {
   observedGlobalNavRoots.clear();
@@ -6723,28 +6756,117 @@ function resetGlobalNavObserved() {
  * @param {MutationObserver} observer 复用主观察器实例
  * @param {MutationObserverInit} observerConfig 主观察器配置
  * @returns {boolean} 本次是否新绑定了任一全局导航容器
+ * @description 每个选择器取全部命中节点，而不是只取第一个：GitHub 会同时渲染移动端 /
+ *   桌面端两份导航，仓库页也同时存在「仓库 tab」与「文件列表」两条 UnderlineNav。
+ *   只绑第一个会让另一份被 React 回写后永远停在英文，而它正好是某个断点下的可见副本。
  */
 function ensureGlobalNavObserved(observer, observerConfig) {
   let newlyBound = false;
+
+  // 清掉已脱离文档的旧根：否则同一位置重新渲染出的新节点会被误判成「已绑定」
+  for (const root of observedGlobalNavRoots) {
+    if (!root.isConnected) observedGlobalNavRoots.delete(root);
+  }
+
   for (const selector of GLOBAL_NAVIGATION_SELECTORS) {
-    let root;
+    let roots;
     try {
-      root = document.querySelector(selector);
+      roots = document.querySelectorAll(selector);
     } catch (_error) {
       continue;
     }
-    if (!root || observedGlobalNavRoots.has(root)) continue;
-    try {
-      observer.observe(root, { ...observerConfig, childList: true, subtree: true });
-      observedGlobalNavRoots.add(root);
-      newlyBound = true;
-    } catch (error) {
-      if (CONFIG.debugMode) {
-        console.warn('[GitHub 中文翻译] 观察全局导航容器失败:', selector, error);
+    for (const root of roots) {
+      if (observedGlobalNavRoots.size >= MAX_GLOBAL_NAV_ROOTS) break;
+      if (observedGlobalNavRoots.has(root)) continue;
+      try {
+        observer.observe(root, { ...observerConfig, childList: true, subtree: true });
+        observedGlobalNavRoots.add(root);
+        newlyBound = true;
+      } catch (error) {
+        if (CONFIG.debugMode) {
+          console.warn('[GitHub 中文翻译] 观察全局导航容器失败:', selector, error);
+        }
       }
     }
   }
   return newlyBound;
+}
+
+/**
+ * 文本是否「值得重译」：含拉丁字母且不含中文
+ * @param {string} text - 待判定文本
+ * @returns {boolean} 需要重译返回 true
+ * @description 脚本写入的译文都含中文（`Code` → `代码`），因此本判定天然排除自激回环；
+ *   React 回写的英文才命中。
+ */
+function hasTranslatableLatin(text) {
+  const value = (text || '').trim();
+  if (value.length < 2) return false;
+  return TRANSLATABLE_LATIN_PATTERN.test(value) && !CJK_PATTERN.test(value);
+}
+
+/**
+ * 取出变更所属元素节点
+ * @param {Node} node - 变更目标 / 新增节点
+ * @returns {Element|null} 元素节点
+ */
+function elementOf(node) {
+  if (!node) return null;
+  return node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+}
+
+/**
+ * 元素是否位于全局导航容器内
+ * @param {Element} element - 目标元素
+ * @returns {boolean} 命中任一全局导航选择器返回 true
+ */
+function isInsideGlobalNavigation(element) {
+  if (!element || typeof element.closest !== 'function') return false;
+  return GLOBAL_NAVIGATION_SELECTORS.some((selector) => {
+    try {
+      return Boolean(element.closest(selector));
+    } catch (_error) {
+      return false;
+    }
+  });
+}
+
+/**
+ * 全局导航里是否有「英文重新出现」的文本变更
+ * @param {MutationRecord[]} mutations - 观察器变更记录
+ * @returns {boolean} 需要为导航单独触发一次翻译
+ * @description 加权阈值按「整批变更」判定，且只检查前 `maxMutationProcessing` 条记录。
+ *   React 重渲染一个页面往往产生数百条记录（属性、骨架节点增删），导航 tab 的文本回写
+ *   排在末尾，会被挤在检查窗口之外，`contentChanges` 记为 0 → 整批判定「不值得翻译」，
+ *   tab 就永久停在英文。导航文案体量很小，这里给它一条不经过阈值的专用通道。
+ */
+function isGlobalNavContentMutation(mutations) {
+  if (!Array.isArray(mutations) || mutations.length === 0) return false;
+
+  for (const mutation of mutations) {
+    if (!mutation || !mutation.target) continue;
+
+    if (mutation.type === 'characterData') {
+      const newValue = mutation.target.textContent || '';
+      if ((mutation.oldValue || '').trim() === newValue.trim()) continue;
+      if (!hasTranslatableLatin(newValue)) continue;
+      if (isInsideGlobalNavigation(elementOf(mutation.target))) return true;
+      continue;
+    }
+
+    if (mutation.type === 'childList' && mutation.addedNodes && mutation.addedNodes.length > 0) {
+      const hasLatinText = Array.from(mutation.addedNodes).some((node) => {
+        if (node.nodeType !== Node.ELEMENT_NODE && node.nodeType !== Node.TEXT_NODE) return false;
+        return hasTranslatableLatin(
+          (node.textContent || '').slice(0, TEXT_SAMPLE_LENGTH),
+        );
+      });
+      if (!hasLatinText) continue;
+      if (isInsideGlobalNavigation(elementOf(mutation.target))) return true;
+    }
+  }
+
+  return false;
 }
 
 /**
@@ -6866,26 +6988,145 @@ const domObserverConfig = {
 };
 
 /**
- * DOM观察器启动模块
- * @file src/userscript/page-monitor/domObserver/setup.js
+ * DOM 变更记录累计
+ * @file src/userscript/page-monitor/domObserver/mutationBacklog.js
+ * @description debounce 只把「最后一次调用」的参数交给回调，而 MutationObserver 按微任务
+ *   分批投递记录：React 连续重渲染时，前面几批记录会被整批丢掉（导航 tab 的文本回写常常
+ *   就在其中，丢掉后既不触发重译、也不会再补）。这里自行累计，回调消费时一次性取走。
+ */
+
+/** 累计上限：只用于兜住极端情况下的内存占用，正常批次远小于该值 */
+const BACKLOG_LIMIT = 2000;
+
+/** 跨回调累计的变更记录 */
+let pending = [];
+
+/**
+ * 追加一批变更记录
+ * @param {MutationRecord[]} mutations - 观察器本次投递的记录
+ * @returns {void}
+ */
+function pushMutations(mutations) {
+  if (!mutations || mutations.length === 0) return;
+  for (const mutation of mutations) pending.push(mutation);
+  if (pending.length > BACKLOG_LIMIT) {
+    pending = pending.slice(-BACKLOG_LIMIT);
+  }
+}
+
+/**
+ * 取走全部累计记录并清空
+ * @returns {MutationRecord[]} 累计的变更记录
+ */
+function takeMutations() {
+  const taken = pending;
+  pending = [];
+  return taken;
+}
+
+/** 清空累计记录（观察器重建时调用） */
+function resetMutationBacklog() {
+  pending = [];
+}
+
+/**
+ * Primer Portal 观察根
+ * @file src/userscript/page-monitor/domObserver/portalRoot.js
+ * @description GitHub 的弹窗、下拉菜单与命令面板都经 portal 挂到 `#__primerPortalRoot__`，
+ *   不在 `main` 等常规根节点内：只观察主根节点会漏掉这些「点开才出现」的界面文案。
+ *   该容器由 React 稍后创建，因此支持在后续回调中补绑，并在启动阶段有限次重试。
  */
 
 /** 已绑定的 Primer Portal 根节点（断开观察后需重绑） */
 let observedPortalRoot = null;
-/** Portal 根延迟绑定定时器（React 可能晚于脚本创建该容器） */
+
+/** Portal 根延迟绑定定时器 */
 let portalBindTimer = null;
+
 /** Portal 根补绑的尝试次数与间隔 */
 const PORTAL_BIND_MAX_ATTEMPTS = 6;
 const PORTAL_BIND_INTERVAL_MS = 1000;
 
+/** 重置绑定状态并清理定时器（观察器重建时调用） */
+function resetPortalRootObserved() {
+  observedPortalRoot = null;
+  if (portalBindTimer) {
+    clearTimeout(portalBindTimer);
+    portalBindTimer = null;
+  }
+}
+
+/**
+ * 确认 Portal 根节点已被观察（幂等）
+ * @param {MutationObserver} observer 复用主观察器实例
+ * @param {Node} rootNode 已经观察的主根节点
+ * @param {MutationObserverInit} observerConfig 主观察器配置
+ * @returns {boolean} 本次是否新绑定了 Portal 根
+ */
+function ensurePortalRootObserved(observer, rootNode, observerConfig) {
+  if (observedPortalRoot && observedPortalRoot.isConnected) return false;
+  const portalRoot = document.getElementById('__primerPortalRoot__');
+  if (!portalRoot || portalRoot === rootNode) return false;
+  try {
+    // portal 容器的变化不落在主根节点里，恒需 childList + subtree
+    observer.observe(portalRoot, { ...observerConfig, childList: true, subtree: true });
+    observedPortalRoot = portalRoot;
+    return true;
+  } catch (error) {
+    if (CONFIG.debugMode) {
+      console.warn('[GitHub 中文翻译] 观察 Portal 根节点失败:', error);
+    }
+    return false;
+  }
+}
+
+/**
+ * 定时补绑 Portal 根：页面加载完再点开菜单时主根节点已静止，
+ * 单靠 mutation 回调里的补绑不会再被触发，因此在启动阶段有限次重试。
+ * @param {MutationObserver} observer 主观察器实例
+ * @param {Node} rootNode 已观察的主根节点
+ * @param {MutationObserverInit} observerConfig 主观察器配置
+ * @param {number} attempt 当前尝试序号
+ * @returns {void}
+ */
+function schedulePortalRootBinding(observer, rootNode, observerConfig, attempt) {
+  if (attempt >= PORTAL_BIND_MAX_ATTEMPTS) return;
+  if (observedPortalRoot && observedPortalRoot.isConnected) return;
+  portalBindTimer = setTimeout(() => {
+    if (ensurePortalRootObserved(observer, rootNode, observerConfig)) return;
+    schedulePortalRootBinding(observer, rootNode, observerConfig, attempt + 1);
+  }, PORTAL_BIND_INTERVAL_MS);
+}
+
+/**
+ * Portal 容器内是否新增了带文本的节点（弹窗、下拉菜单、命令面板）
+ * @param {MutationRecord[]} mutations 观察器产生的变更记录
+ * @returns {boolean} 是否需要在 Portal 内触发一次翻译
+ */
+function isPortalContentMutation(mutations) {
+  if (!observedPortalRoot) return false;
+  return mutations.some((mutation) => {
+    if (mutation.type !== 'childList') return false;
+    const target = mutation.target;
+    const inPortal =
+      target === observedPortalRoot ||
+      (target && target.isConnected && observedPortalRoot.contains(target));
+    if (!inPortal) return false;
+    return Array.from(mutation.addedNodes).some(
+      (node) => node.nodeType === Node.ELEMENT_NODE && (node.textContent || '').trim().length > 0,
+    );
+  });
+}
+
+/**
+ * DOM观察器启动模块
+ * @file src/userscript/page-monitor/domObserver/setup.js
+ */
+
 function setupDomObserver(domObserver, translationTriggerCallback) {
   try {
-    observedPortalRoot = null;
+    resetPortalRootObserved();
     resetGlobalNavObserved();
-    if (portalBindTimer) {
-      clearTimeout(portalBindTimer);
-      portalBindTimer = null;
-    }
     if (domObserver.observer) {
       try {
         domObserver.observer.disconnect();
@@ -6905,7 +7146,8 @@ function setupDomObserver(domObserver, translationTriggerCallback) {
       console.log('[GitHub 中文翻译] 当前页面模式:', pageMode);
     }
 
-    const handleMutations = (mutations) => {
+    const handleMutations = () => {
+      const mutations = takeMutations();
       try {
         // Portal 根由 React 在页面脚本之后才创建，这里每次回调时补绑一次（幂等）
         const portalNewlyBound = ensurePortalRootObserved(
@@ -6919,10 +7161,13 @@ function setupDomObserver(domObserver, translationTriggerCallback) {
         // 弹窗与下拉菜单的插入不走常规内容判定（profile / dashboard 模式下 childList 一律返回 false），
         // 这里单独放行，否则「点开才出现」的界面文案会永远停在英文
         const portalChanged = isPortalContentMutation(mutations);
+        // 导航 tab 的文本回写常被大批量重渲染记录挤出阈值检查窗口，单独放行
+        const globalNavChanged = isGlobalNavContentMutation(mutations);
         if (
           portalNewlyBound ||
           globalNavNewlyBound ||
           portalChanged ||
+          globalNavChanged ||
           domObserver.shouldTriggerTranslation(mutations, pageMode)
         ) {
           if (translationTriggerCallback) {
@@ -6934,9 +7179,14 @@ function setupDomObserver(domObserver, translationTriggerCallback) {
       }
     };
 
-    domObserver.observer = new MutationObserver(
-      debounce(handleMutations, CONFIG.debounceDelay || 300),
-    );
+    resetMutationBacklog();
+    const debouncedHandle = debounce(handleMutations, CONFIG.debounceDelay || 300);
+
+    domObserver.observer = new MutationObserver((mutations) => {
+      // 记录跨回调累计：debounce 只保留最后一次调用的参数，批次会被丢掉
+      pushMutations(mutations);
+      debouncedHandle();
+    });
 
     if (rootNode) {
       try {
@@ -6980,70 +7230,6 @@ function setupDomObserver(domObserver, translationTriggerCallback) {
   }
 }
 
-/**
- * 确认 Primer Portal 根节点已被观察（幂等）。
- * GitHub 的弹窗、下拉菜单和命令面板都经 portal 挂到 `#__primerPortalRoot__`，
- * 不在 `main` 等常规根节点内：只观察主根节点会漏掉这些「点开才出现」的界面文案。
- * 该容器由 React 稍后创建，因此支持在后续回调中补绑。
- * @param {MutationObserver} observer 复用主观察器实例
- * @param {Node} rootNode 已经观察的主根节点
- * @param {MutationObserverInit} observerConfig 主观察器配置
- * @returns {boolean} 本次是否新绑定了 Portal 根
- */
-function ensurePortalRootObserved(observer, rootNode, observerConfig) {
-  if (observedPortalRoot && observedPortalRoot.isConnected) return false;
-  const portalRoot = document.getElementById('__primerPortalRoot__');
-  if (!portalRoot || portalRoot === rootNode) return false;
-  try {
-    // portal 容器的变化不落在主根节点里，恒需 childList + subtree
-    observer.observe(portalRoot, { ...observerConfig, childList: true, subtree: true });
-    observedPortalRoot = portalRoot;
-    return true;
-  } catch (error) {
-    if (CONFIG.debugMode) {
-      console.warn('[GitHub 中文翻译] 观察 Portal 根节点失败:', error);
-    }
-    return false;
-  }
-}
-
-/**
- * 定时补绑 Portal 根：该容器由 React 稍后创建，页面加载完再点开菜单时主根节点已静止，
- * 单靠 mutation 回调里的补绑不会再被触发，因此在启动阶段有限次重试。
- * @param {MutationObserver} observer 主观察器实例
- * @param {Node} rootNode 已观察的主根节点
- * @param {MutationObserverInit} observerConfig 主观察器配置
- * @param {number} attempt 当前尝试序号
- */
-function schedulePortalRootBinding(observer, rootNode, observerConfig, attempt) {
-  if (attempt >= PORTAL_BIND_MAX_ATTEMPTS) return;
-  if (observedPortalRoot && observedPortalRoot.isConnected) return;
-  portalBindTimer = setTimeout(() => {
-    if (ensurePortalRootObserved(observer, rootNode, observerConfig)) return;
-    schedulePortalRootBinding(observer, rootNode, observerConfig, attempt + 1);
-  }, PORTAL_BIND_INTERVAL_MS);
-}
-
-/**
- * Portal 容器内是否新增了带文本的节点（弹窗、下拉菜单、命令面板）。
- * @param {MutationRecord[]} mutations 观察器产生的变更记录
- * @returns {boolean} 是否需要在 Portal 内触发一次翻译
- */
-function isPortalContentMutation(mutations) {
-  if (!observedPortalRoot) return false;
-  return mutations.some((mutation) => {
-    if (mutation.type !== 'childList') return false;
-    const target = mutation.target;
-    const inPortal =
-      target === observedPortalRoot ||
-      (target && target.isConnected && observedPortalRoot.contains(target));
-    if (!inPortal) return false;
-    return Array.from(mutation.addedNodes).some(
-      (node) => node.nodeType === Node.ELEMENT_NODE && (node.textContent || '').trim().length > 0,
-    );
-  });
-}
-
 function setupFallbackMonitoring() {
   if (CONFIG.debugMode) {
     console.log('[GitHub 中文翻译] 使用降级监控方案');
@@ -7058,6 +7244,9 @@ function setupFallbackMonitoring() {
  * @author Sut
  * @description 分析页面类型和关键区域
  */
+
+/** 增量关键区域上限：容器粒度很粗，再多就是重复遍历同一棵子树 */
+const MAX_KEY_AREA_COUNT = 12;
 
 const pageAnalyzer = {
   isComplexPage() {
@@ -7190,10 +7379,19 @@ const pageAnalyzer = {
     // 个人 / 组织页的横向 UnderlineNav（Overview / Repositories / Projects / …）挂在
     // 全局 header 内，不在 main / 正文关键区域里。React/turbo 把这些 tab 文本回写英文后，
     // 增量翻译若只盯着正文区域，导航会永远停在英文。这里把全局导航容器一并纳入作用域。
+    // 取全部命中节点：移动端 / 桌面端各渲染一份，仓库页还同时有「仓库 tab」与「文件列表」。
     GLOBAL_NAVIGATION_SELECTORS.forEach((selector) => {
-      const element = document.querySelector(selector);
-      if (element && !elements.includes(element)) {
-        elements.push(element);
+      let matched;
+      try {
+        matched = document.querySelectorAll(selector);
+      } catch (_error) {
+        return;
+      }
+      for (const element of matched) {
+        if (elements.length >= MAX_KEY_AREA_COUNT) break;
+        if (!elements.includes(element)) {
+          elements.push(element);
+        }
       }
     });
 

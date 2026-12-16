@@ -121,3 +121,55 @@ test('header 内导航文本 span 进入候选并命中词典翻译', () => {
     assert.equal(el.textContent, expected[label]);
   }
 });
+
+test('营销头顶栏与仓库 tab 栏均进入观察选择器与增量作用域', () => {
+  document.body.innerHTML = `
+    <header class="root__q6pgdo HeaderMktg header-logged-out" role="banner" data-marketing-header="true">
+      <nav><a href="/features">Products</a><a href="/pricing">Pricing</a></nav>
+    </header>
+    <div class="application-main"><main id="js-repo-pjax-container">
+      <header data-component="SplitPageLayout.Header">
+        <nav class="prc-components-UnderlineWrapper" aria-label="Repository"><ul><li>Code</li></ul></nav>
+      </header>
+      <div class="repository-content">正文</div>
+    </main></div>
+  `;
+
+  const marketingHeader = document.querySelector('header.HeaderMktg');
+  const repoNav = document.querySelector('nav[aria-label="Repository"]');
+  assert.ok(marketingHeader, '测试结构应包含营销头');
+  assert.ok(repoNav, '测试结构应包含仓库 tab 栏');
+
+  const selectors = GLOBAL_NAVIGATION_SELECTORS.join(', ');
+  assert.ok(marketingHeader.matches(selectors), '营销头应被全局导航选择器命中');
+  assert.ok(repoNav.matches(selectors), '仓库 tab 栏应被全局导航选择器命中');
+
+  const keyAreas = pageAnalyzer.identifyKeyTranslationAreas();
+  assert.ok(keyAreas.includes(marketingHeader), '营销头应进入增量翻译关键区域');
+  assert.ok(keyAreas.includes(repoNav), '仓库 tab 栏应进入增量翻译关键区域');
+});
+
+test('同一选择器命中多份导航时全部纳入并全部补绑观察', async () => {
+  const { ensureGlobalNavObserved, resetGlobalNavObserved } =
+    await import('../src/userscript/page-monitor/domObserver/globalNavRoot.js');
+  document.body.innerHTML = `
+    <div class="UnderlineNav"><nav aria-label="User profile" class="UnderlineNav-body"><a>Overview</a></nav></div>
+    <div class="UnderlineNav"><nav aria-label="User profile" class="UnderlineNav-body"><a>Repositories</a></nav></div>
+  `;
+  const navs = Array.from(document.querySelectorAll('nav[aria-label="User profile"]'));
+  assert.equal(navs.length, 2, '测试结构应包含桌面端 / 移动端两份导航');
+
+  const keyAreas = pageAnalyzer.identifyKeyTranslationAreas();
+  navs.forEach((nav) => {
+    assert.ok(keyAreas.includes(nav), '两份导航副本都应进入增量翻译关键区域');
+  });
+
+  const observed = [];
+  resetGlobalNavObserved();
+  const newlyBound = ensureGlobalNavObserved({ observe: (node) => observed.push(node) }, {});
+  assert.equal(newlyBound, true);
+  navs.forEach((nav) => {
+    assert.ok(observed.includes(nav), '两份导航副本都应被补绑观察');
+  });
+  resetGlobalNavObserved();
+});

@@ -3,6 +3,7 @@
  * @file src\userscript\translation-core\elementSelector.js
  */
 import { CONFIG } from '../config/index.js';
+import { GLOBAL_NAVIGATION_SELECTORS } from '../config/selectors.js';
 import virtualDomManager from '../core/virtualDom/index.js';
 import { translateByPattern, patternTextOf } from './patternTranslations.js';
 
@@ -18,6 +19,22 @@ import {
   getDirectText,
   isNumericOrSpecialOnly,
 } from './selectorUtils/index.js';
+
+/**
+ * 元素是否位于全局导航容器内
+ * @param {HTMLElement} element - 目标元素
+ * @returns {boolean} 命中任一全局导航选择器返回 true
+ */
+function isInsideNavigationContainer(element) {
+  if (!element || typeof element.closest !== 'function') return false;
+  return GLOBAL_NAVIGATION_SELECTORS.some((selector) => {
+    try {
+      return Boolean(element.closest(selector));
+    } catch (_error) {
+      return false;
+    }
+  });
+}
 
 export const elementSelector = {
   elementCache: new WeakMap(),
@@ -138,7 +155,7 @@ export const elementSelector = {
       }
     }
 
-    if (isHiddenElement(element)) {
+    if (isHiddenElement(element) && !isInsideNavigationContainer(element)) {
       return false;
     }
 

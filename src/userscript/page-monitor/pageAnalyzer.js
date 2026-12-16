@@ -9,6 +9,9 @@
 import { CONFIG } from '../config/index.js';
 import { GLOBAL_NAVIGATION_SELECTORS } from '../config/selectors.js';
 
+/** 增量关键区域上限：容器粒度很粗，再多就是重复遍历同一棵子树 */
+const MAX_KEY_AREA_COUNT = 12;
+
 export const pageAnalyzer = {
   isComplexPage() {
     const complexPaths = [/\/pull\/\d+/, /\/issues\/\d+/, /\/blob\//, /\/commit\//, /\/compare\//];
@@ -140,10 +143,19 @@ export const pageAnalyzer = {
     // 个人 / 组织页的横向 UnderlineNav（Overview / Repositories / Projects / …）挂在
     // 全局 header 内，不在 main / 正文关键区域里。React/turbo 把这些 tab 文本回写英文后，
     // 增量翻译若只盯着正文区域，导航会永远停在英文。这里把全局导航容器一并纳入作用域。
+    // 取全部命中节点：移动端 / 桌面端各渲染一份，仓库页还同时有「仓库 tab」与「文件列表」。
     GLOBAL_NAVIGATION_SELECTORS.forEach((selector) => {
-      const element = document.querySelector(selector);
-      if (element && !elements.includes(element)) {
-        elements.push(element);
+      let matched;
+      try {
+        matched = document.querySelectorAll(selector);
+      } catch (_error) {
+        return;
+      }
+      for (const element of matched) {
+        if (elements.length >= MAX_KEY_AREA_COUNT) break;
+        if (!elements.includes(element)) {
+          elements.push(element);
+        }
       }
     });
 

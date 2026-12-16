@@ -30,8 +30,15 @@ export const selectorsConfig = {
 export const GLOBAL_NAVIGATION_SELECTORS = [
   'header.GlobalNav',
   'header[class*="appHeader"]',
+  // 未登录态仓库页的顶部换成营销头（header.HeaderMktg / data-marketing-header），
+  // 类名与 appHeader 不同且常挂在 main 之外：不纳入就既不观察、也不进入增量作用域
+  'header[data-marketing-header]',
+  'header[class*="HeaderMktg"]',
   'nav[aria-label="User"]',
   'nav[aria-label="Organization"]',
+  // 仓库页 tab 栏（代码 / 问题 / 拉取请求 / …）：现行 DOM 用 aria-label="Repository"，
+  // 类名 prc-components-UnderlineWrapper-* 会随 Primer 版本改名，这里显式锚定 aria-label
+  'nav[aria-label="Repository"]',
   'nav[class*="UnderlineNav"]',
   'nav[class*="UnderlineWrapper"]',
 ];
