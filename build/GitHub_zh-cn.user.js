@@ -2,7 +2,7 @@
 // @name         GitHub 汉化插件（离线词典·不动机翻）
 // @name:en      GitHub Chinese Localizer
 // @namespace    https://github.com/sutchan/GitHub_Chinese
-// @version      1.17.3
+// @version      2.0.0
 // @description  GitHub 界面汉化油猴脚本：内置离线本地词典，零网络请求，只翻界面与 README 术语，代码块、仓库名、用户名、提交信息保持原文；跟随 SPA 路由与懒加载内容，带可拖动配置面板。
 // @description:en  Offline local dictionary that localizes the GitHub UI into Simplified Chinese; code blocks, repo names and commit messages stay original. Follows SPA navigation and lazy-loaded content; includes a draggable configuration panel.
 // @author       Sut
@@ -33,7 +33,7 @@
 /**
  * 版本信息模块
  * @file src\userscript\version.js
- * @version 1.17.3
+ * @version 2.0.0
  * @date 2026-12-12
  * @author Sut
  * @description 统一管理 GitHub Chinese 简体中文的版本信息
@@ -44,7 +44,7 @@
  * @type {string}
  * @description 这是项目的单一版本源，所有其他版本号引用都应从此处获取
  */
-const VERSION = '1.17.3';
+const VERSION = '2.0.0';
 
 /**
  * 当前发版日期（YYYY-MM-DD）
@@ -91,12 +91,8 @@ const performanceConfig = {
   mutationThreshold: 30,
   maxMutationProcessing: 50,
 
-  // 虚拟 DOM
-  enableVirtualDom: true,
-
   // 页面监控状态
   cacheCleanupInterval: 30000,
-  maxNodeCacheSize: 1000,
 
   // 网络与错误阈值
   networkRequestInterval: 1000,
@@ -648,6 +644,56 @@ const pageModeDetector = {
     return this.pageModeConfig[mode] || this.pageModeConfig.default;
   },
 };
+
+/**
+ * 词条口径的统一规则
+ * @file src/i18n/entry-rules.js
+ * @description 用户脚本运行时与 Next.js 工作台共用同一套「什么叫有效词条」的判定：
+ *   空键、非字符串值、「待翻译: 」占位值一律不算可翻译词条。两边各自实现过一次，
+ *   结果同一份词典在脚本里能翻、在看板里算缺口，或者导入时把对象值写成
+ *   "[object Object]" 混进词典。这里收敛为唯一实现。
+ */
+
+/** 采集阶段写出的未翻译占位前缀 */
+const UNTRANSLATED_PREFIX = '待翻译: ';
+
+/** 生成大小写变体的键长上限 */
+const MAX_KEY_LENGTH_FOR_CASE_VARIANTS = 100;
+
+/** Trie 部分匹配的文本长度上限，超过只做精确匹配 */
+const MAX_PARTIAL_MATCH_TEXT_LENGTH = 120;
+
+/**
+ * 值是否为可用的译文
+ * @param {unknown} value - 词典值
+ * @returns {boolean} 非空字符串且不是未翻译占位
+ */
+function isTranslatedValue(value) {
+  return typeof value === 'string' && value.length > 0 && !value.startsWith(UNTRANSLATED_PREFIX);
+}
+
+/**
+ * 键值对是否为可入库、可查询的有效词条
+ * @param {unknown} key - 原文键
+ * @param {unknown} value - 译文值
+ * @returns {boolean} 键为非空字符串且值可用
+ */
+function isTranslatableEntry(key, value) {
+  return typeof key === 'string' && key.trim().length > 0 && isTranslatedValue(value);
+}
+
+/**
+ * 键归一化：去首尾标点与多余空白、统一小写，仅用于近似键聚类
+ * @param {string} key - 原文键
+ * @returns {string} 归一化键
+ */
+function normalizeEntryKey(key) {
+  return String(key)
+    .trim()
+    .toLowerCase()
+    .replace(/^[\s\p{P}]+|[\s\p{P}]+$/gu, '')
+    .replace(/\s+/g, ' ');
+}
 
 /**
  * 导航与菜单翻译
@@ -2272,14 +2318,8 @@ function isIdentifierLikeText(text) {
  * @description 管理翻译词典的加载和查询
  */
 
-// 词典管理常量
-const DEFAULT_MAX_DICT_SIZE = 2000; // 默认最大词典大小
-const MAX_KEY_LENGTH_FOR_CASE_VARIANTS = 100; // 生成大小写变体的最大键长度
-/**
- * 部分匹配的最长文本长度。Trie 扫描是 O(文本长度 × 最长键长度)，
- * 对 README 段落、提交说明这类长文本属于纯浪费；超过上限只做精确匹配。
- */
-const MAX_PARTIAL_MATCH_TEXT_LENGTH = 120;
+/** 默认最大词典大小 */
+const DEFAULT_MAX_DICT_SIZE = 2000;
 
 const dictionaryManager = {
   dictionary: {},
@@ -2306,9 +2346,9 @@ const dictionaryManager = {
       // 构建哈希表与 Trie 树：哈希用于精确查询，Trie 用于部分匹配
       Object.keys(this.dictionary).forEach((key) => {
         const value = this.dictionary[key];
-        // 非字符串值（如外部 updateDictionary 注入的数字/对象）必须跳过，
-        // 否则 startsWith 抛错会让整个 catch 分支清空词典，全站翻译失效
-        if (typeof value === 'string' && value && !value.startsWith('待翻译: ')) {
+        // 有效词条口径与工作台看板、导入校验共用 entry-rules：数字/对象值、
+        // 空值与「待翻译: 」占位一律跳过，避免 startsWith 抛错清空整份词典
+        if (isTranslatableEntry(key, value)) {
           // 原始键
           this.dictionaryHash.set(key, value);
           // 小写键（用于大小写不敏感匹配）
@@ -2427,9 +2467,8 @@ const dictionaryManager = {
 
       Object.keys(newDictionary).forEach((key) => {
         const value = newDictionary[key];
-        // 与 init() 的同类守卫保持一致：外部注入的数字/对象等非字符串值会让 startsWith
-        // 抛错，被外层 catch 静默吞掉后，本次更新剩余词条既进不了哈希表也进不了 Trie。
-        if (typeof value === 'string' && value && !value.startsWith('待翻译: ')) {
+        // 与 init() 共用同一口径：非法值不得中断本批剩余词条的写入
+        if (isTranslatableEntry(key, value)) {
           this.dictionaryHash.set(key, value);
           if (key.length <= MAX_KEY_LENGTH_FOR_CASE_VARIANTS) {
             this.dictionaryHash.set(key.toLowerCase(), value);
@@ -2451,534 +2490,260 @@ const dictionaryManager = {
 };
 
 /**
- * 虚拟DOM常量配置
- * @file src/userscript/core/virtualDom/constants.js
+ * 翻译引擎性能统计
+ * @file src/userscript/translation-core/stats.js
+ * @description 引擎与性能面板共用的唯一统计对象；旧版把统计挂在 elementTranslator 实例上，
+ *   正文翻译、占位符翻译各自维护一份计数，面板永远只能看到其中一部分。
  */
 
-const CLEANUP_INTERVAL_MS = 30000;
-const MAX_NODES_DEFAULT = 5000;
-const NODES_REMOVE_RATIO = 0.2;
-const MAX_AGE_HOURS = 1;
-const MAX_AGE_MS = MAX_AGE_HOURS * 60 * 60 * 1000;
+const initialPerformanceData = {
+  translateStartTime: 0,
+  translateEndTime: 0,
+  elementsProcessed: 0,
+  textsTranslated: 0,
+  cacheHits: 0,
+  cacheMisses: 0,
+  cacheEvictions: 0,
+  cacheCleanups: 0,
+  domOperations: 0,
+  domOperationTime: 0,
+  networkRequests: 0,
+  networkRequestTime: 0,
+  dictionaryLookups: 0,
+  partialMatches: 0,
+  batchProcessings: 0,
+  errorCount: 0,
+  totalMemory: 0,
+  revertsRecovered: 0,
+};
 
-/**
- * 虚拟节点清理策略
- * @file src/userscript/core/virtualDom/cleanup.js
- * @description 计算过期/脱离文档的节点，以及节点数超限时按最近更新时间淘汰
- */
+/** 运行期统计（跨轮次累计，面板可随时读取） */
+const performanceData = { ...initialPerformanceData };
 
-/**
- * 计算需要移除的节点 ID 集合
- * @param {Map<string, object>} nodes - 虚拟节点表
- * @param {number} now - 当前时间戳
- * @returns {string[]} 待移除的节点 ID 列表
- */
-function collectStaleNodeIds(nodes, now) {
-  const staleIds = [];
+/** 开始一轮全量对账 */
+function markTranslationStart() {
+  performanceData.translateStartTime = Date.now();
+  performanceData.translateEndTime = 0;
+}
 
-  for (const [id, node] of nodes) {
-    if (!document.contains(node.element)) {
-      staleIds.push(id);
-      continue;
-    }
+/** 结束一轮全量对账 */
+function markTranslationEnd() {
+  performanceData.translateEndTime = Date.now();
+}
 
-    if (now - node.lastUpdated > MAX_AGE_MS) {
-      staleIds.push(id);
-    }
-  }
-
-  return staleIds;
+/** 重置统计（清缓存 / 重新初始化时调用） */
+function resetPerformanceData() {
+  Object.assign(performanceData, initialPerformanceData);
 }
 
 /**
- * 按最近更新时间升序取出最旧的若干节点 ID
- * @param {Map<string, object>} nodes - 虚拟节点表
- * @param {number} count - 计划移除的数量
- * @returns {string[]} 待移除的节点 ID 列表
- */
-function pickOldestNodeIds(nodes, count) {
-  const entries = Array.from(nodes.entries());
-  entries.sort((a, b) => a[1].lastUpdated - b[1].lastUpdated);
-  return entries.slice(0, count).map(([id]) => id);
-}
-
-/**
- * 从节点表与缓存中移除指定节点
- * @param {{nodes: Map, nodeCache: Map}} manager - 虚拟 DOM 管理器
- * @param {string[]} ids - 待移除的节点 ID 列表
- * @returns {number} 实际移除数量
- */
-function removeNodes(manager, ids) {
-  let removedCount = 0;
-
-  for (const id of ids) {
-    manager.nodes.delete(id);
-    manager.nodeCache.delete(id);
-    removedCount++;
-  }
-
-  return removedCount;
-}
-
-/**
- * 虚拟DOM节点模块
- * @file src/userscript/core/virtualDom/node.js
- * @version 1.13.34
- * @date 2026-06-10
- * @author Sut
- * @description 虚拟DOM节点类，表示一个DOM元素的虚拟映射
+ * 性能监控模块
+ * @file src/userscript/translation-core/performanceMonitor.js
+ * @description 统计对象收敛到 stats.js，引擎、界面翻译、正文翻译写同一份计数。
  */
 
-const RANDOM_BASE = 36;
-const RANDOM_START_INDEX = 2;
-const RANDOM_LENGTH = 9;
-/**
- * 子元素数达到该阈值的元素视为「容器」，不再计算内容指纹。
- * 容器 textContent 会把整棵子树拼成一个字符串，在 GitHub 这类大页面上是
- * O(子树节点数) 的同步开销；容器内容变化由子元素各自的指纹负责。
- */
-const MAX_HASH_CHILD_ELEMENTS = 8;
+const performanceMonitor = {
+  get performanceData() {
+    return performanceData;
+  },
 
-function hashString(str) {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    const char = str.charCodeAt(i);
-    // eslint-disable-next-line no-magic-numbers
-    hash = (hash * 31 + char) % 2147483647;
-  }
-  return Math.abs(hash).toString(RANDOM_BASE);
-}
+  resetPerformanceData() {
+    resetPerformanceData();
+  },
 
-class VirtualNode {
-  constructor(element) {
-    this.element = element;
-    this.elementId = null;
-    this.contentHash = null;
-    this.isTranslated = false;
-    this.attributes = new Map();
-    this.childNodes = new Map();
-    this.lastUpdated = Date.now();
-
-    this.initialize();
-  }
-
-  initialize() {
-    try {
-      this.generateId();
-      this.updateContentHash();
-      this.updateAttributes();
-    } catch (error) {
-      if (CONFIG.debugMode) {
-        console.error('[GitHub 中文翻译] 初始化虚拟节点失败:', error);
-      }
+  logPerformanceData() {
+    if (CONFIG.debugMode && CONFIG.performance?.logTiming) {
+      const duration = Date.now() - performanceData.translateStartTime;
+      console.log(`[GitHub 中文翻译] 性能数据 - 总耗时: ${duration}ms`);
+      console.log(`  元素处理: ${performanceData.elementsProcessed}`);
+      console.log(`  文本翻译: ${performanceData.textsTranslated}`);
+      console.log(`  回写恢复: ${performanceData.revertsRecovered}`);
+      console.log(`  缓存命中: ${performanceData.cacheHits}`);
+      console.log(`  缓存未命中: ${performanceData.cacheMisses}`);
     }
-  }
+  },
 
-  generateId() {
-    try {
-      if (this.element.id) {
-        this.elementId = `id:${this.element.id}`;
-      } else if (this.element.dataset && this.element.dataset.testid) {
-        this.elementId = `testid:${this.element.dataset.testid}`;
-      } else {
-        this.elementId = `temp:${Date.now()}:${Math.random().toString(RANDOM_BASE).substr(RANDOM_START_INDEX, RANDOM_LENGTH)}`;
-        this.element.dataset.virtualDomId = this.elementId;
-      }
-    } catch (_error) {
-      this.elementId = `fallback:${Math.random().toString(RANDOM_BASE).substr(RANDOM_START_INDEX, RANDOM_LENGTH)}`;
+  recordPerformanceEvent(eventType, data = {}) {
+    switch (eventType) {
+      case 'dom-operation':
+        performanceData.domOperations++;
+        performanceData.domOperationTime += data.duration || 0;
+        break;
+      case 'network-request':
+        performanceData.networkRequests++;
+        performanceData.networkRequestTime += data.duration || 0;
+        break;
+      case 'dictionary-lookup':
+        performanceData.dictionaryLookups++;
+        break;
+      case 'partial-match':
+        performanceData.partialMatches++;
+        break;
+      case 'batch-processing':
+        performanceData.batchProcessings++;
+        break;
+      case 'error':
+        performanceData.errorCount++;
+        break;
+      default:
+        break;
     }
-  }
+  },
 
-  updateContentHash() {
-    try {
-      if (this.element.childElementCount >= MAX_HASH_CHILD_ELEMENTS) {
-        this.contentHash = null;
-        return null;
-      }
-
-      const content = this.element.textContent || '';
-      this.contentHash = hashString(content);
-      return this.contentHash;
-    } catch (_error) {
-      this.contentHash = null;
-      return null;
-    }
-  }
-
-  updateAttributes() {
-    try {
-      const importantAttrs = CONFIG.performance.importantAttributes || [];
-
-      importantAttrs.forEach((attrName) => {
-        if (this.element.hasAttribute(attrName)) {
-          this.attributes.set(attrName, this.element.getAttribute(attrName));
-        } else {
-          this.attributes.delete(attrName);
-        }
-      });
-    } catch (error) {
-      if (CONFIG.debugMode) {
-        console.error('[GitHub 中文翻译] 更新属性状态失败:', error);
-      }
-    }
-  }
-
-  hasContentChanged() {
-    // updateContentHash 会写回 this.contentHash，必须先保存旧值再比较，否则恒为 false
-    const previousHash = this.contentHash;
-    const newHash = this.updateContentHash();
-    return newHash !== previousHash;
-  }
-
-  hasAttributesChanged() {
-    const originalAttributes = new Map(this.attributes);
-    this.updateAttributes();
-
-    if (originalAttributes.size !== this.attributes.size) {
-      return true;
+  getPerformanceStats() {
+    const stats = { ...performanceData };
+    if (stats.translateStartTime > 0) {
+      stats.totalDuration =
+        stats.translateEndTime > 0
+          ? stats.translateEndTime - stats.translateStartTime
+          : Date.now() - stats.translateStartTime;
+    } else {
+      stats.totalDuration = 0;
     }
 
-    for (const [key, value] of originalAttributes) {
-      if (!this.attributes.has(key) || this.attributes.get(key) !== value) {
-        return true;
-      }
-    }
+    const totalCacheRequests = stats.cacheHits + stats.cacheMisses;
+    stats.cacheHitRate =
+      totalCacheRequests > 0
+        ? ((stats.cacheHits / totalCacheRequests) * 100).toFixed(2) + '%'
+        : '0%';
 
-    return false;
-  }
+    stats.avgDomOperationTime =
+      stats.domOperations > 0
+        ? (stats.domOperationTime / stats.domOperations).toFixed(2) + 'ms'
+        : '0ms';
 
-  markAsTranslated() {
-    this.isTranslated = true;
-    this.lastUpdated = Date.now();
-    // 译文落盘后刷新内容与属性指纹：否则指纹仍是翻译前的原文快照，组件随后回写原文时
-    // 会被误判为「内容未变」而拦截，译文无法恢复（菜单闪退回英文的根因之二）
-    this.updateContentHash();
-    this.updateAttributes();
-    try {
-      this.element.dataset.githubZhTranslated = 'true';
-    } catch (_error) {
-      // 忽略错误
-    }
-  }
+    return stats;
+  },
 
-  resetTranslation() {
-    this.isTranslated = false;
-    this.lastUpdated = Date.now();
-    try {
-      delete this.element.dataset.githubZhTranslated;
-    } catch (_error) {
-      // 忽略错误
-    }
-  }
-}
-
-/**
- * 虚拟节点创建与容量控制
- * @file src/userscript/core/virtualDom/nodes.js
- */
-
-/**
- * 节点数超限时按最近更新时间淘汰最旧节点
- * @param {object} manager - 虚拟 DOM 管理器
- */
-function trimOldestNodes(manager) {
-  const nodesToRemove = Math.floor(manager.maxNodes * NODES_REMOVE_RATIO);
-  const removed = removeNodes(manager, pickOldestNodeIds(manager.nodes, nodesToRemove));
-
-  if (CONFIG.debugMode) {
-    console.log(`[GitHub 中文翻译] 强制清理了${removed}个虚拟节点`);
-  }
-}
-
-/**
- * 复用缓存节点或按需创建虚拟节点
- * @param {object} manager - 虚拟 DOM 管理器
- * @param {HTMLElement} element - 目标元素
- * @returns {VirtualNode|null} 虚拟节点；页面卸载中或异常时返回 null
- */
-function getOrCreateNode(manager, element) {
-  try {
-    if (manager.isPageUnloading) {
-      return null;
-    }
-
-    if (element.dataset && element.dataset.virtualDomId) {
-      const cachedNode = manager.nodeCache.get(element.dataset.virtualDomId);
-      if (cachedNode && cachedNode.element === element) {
-        return cachedNode;
-      }
-    }
-
-    if (manager.nodes.size >= manager.maxNodes) {
-      manager.cleanup(true);
-
-      if (manager.nodes.size >= manager.maxNodes) {
-        trimOldestNodes(manager);
-      }
-    }
-
-    const node = new VirtualNode(element);
-    manager.nodes.set(node.elementId, node);
-    manager.nodeCache.set(node.elementId, node);
-
-    return node;
-  } catch (error) {
-    if (CONFIG.debugMode) {
-      console.error('[GitHub 中文翻译] 获取或创建虚拟节点失败:', error);
-    }
-    return null;
-  }
-}
-
-/**
- * 虚拟 DOM 生命周期钩子
- * @file src/userscript/core/virtualDom/lifecycle.js
- * @description 页面卸载时的标记与清理、自动清理定时器的启停
- */
-
-/**
- * 绑定页面卸载处理器（卸载时标记并整体清理）
- * @param {object} manager - 虚拟 DOM 管理器
- */
-function bindPageUnloadHandler(manager) {
-  const unloadHandler = () => {
-    markPageUnloading();
-    manager.cleanup();
-  };
-
-  registerPageUnloadHandler(unloadHandler);
-}
-
-/**
- * 启动自动清理定时器（页面卸载后自动停止）
- * @param {object} manager - 虚拟 DOM 管理器
- */
-function startCleanupTimer(manager) {
-  stopCleanupTimer(manager);
-
-  manager.cleanupTimer = setInterval(() => {
-    if (manager.isPageUnloading) {
-      stopCleanupTimer(manager);
-      return;
-    }
-
-    manager.cleanup();
-  }, manager.cleanupInterval);
-}
-
-/**
- * 停止自动清理定时器
- * @param {object} manager - 虚拟 DOM 管理器
- */
-function stopCleanupTimer(manager) {
-  if (manager.cleanupTimer) {
-    clearInterval(manager.cleanupTimer);
-    manager.cleanupTimer = null;
-  }
-}
-
-/**
- * 虚拟DOM管理器类
- * @file src/userscript/core/virtualDom/manager.js
- * @version 1.13.35
- * @description 节点创建/查询与翻译状态判定；清理策略与生命周期钩子拆分到同目录子模块
- */
-
-class VirtualDomManager {
-  constructor() {
-    this.nodes = new Map();
-    this.nodeCache = new Map();
-    this.lastCleanupTime = Date.now();
-    this.cleanupInterval = CLEANUP_INTERVAL_MS;
-    this.maxNodes = MAX_NODES_DEFAULT;
-    this.cleanupTimer = null;
-
-    bindPageUnloadHandler(this);
-    this.startAutoCleanup();
-  }
-
-  /**
-   * 页面是否正在卸载（只读，单一来源为 core/pageLifecycle）
-   * @returns {boolean} 正在卸载返回 true
-   */
-  // eslint-disable-next-line class-methods-use-this -- 状态来自模块级单一事实源，无需实例状态
-  get isPageUnloading() {
-    return isPageUnloading();
-  }
-
-  /**
-   * 复用缓存节点或按需创建；节点数超限时先淘汰最旧节点
-   * @param {HTMLElement} element - 目标元素
-   * @returns {VirtualNode|null} 虚拟节点
-   */
-  getOrCreateNode(element) {
-    return getOrCreateNode(this, element);
-  }
-
-  /**
-   * 按元素 ID 查询虚拟节点
-   * @param {string} elementId - 元素 ID
-   * @returns {VirtualNode|null} 虚拟节点
-   */
-  findNodeById(elementId) {
-    return this.nodes.get(elementId) || null;
-  }
-
-  /**
-   * 判定元素是否需要重新翻译
-   * @param {HTMLElement} element - 目标元素
-   * @returns {boolean} 是否需要翻译
-   */
-  shouldTranslate(element) {
-    try {
-      const node = getOrCreateNode(this, element);
-
-      if (!node) {
-        return true;
-      }
-
-      const contentChanged = node.hasContentChanged();
-      const attributesChanged = node.hasAttributesChanged();
-
-      if (contentChanged || attributesChanged) {
-        node.resetTranslation();
-        return true;
-      }
-
-      if (node.isTranslated) {
-        return false;
-      }
-
-      return true;
-    } catch (error) {
-      if (CONFIG.debugMode) {
-        console.error('[GitHub 中文翻译] 检查翻译状态失败:', error);
-      }
-      return true;
-    }
-  }
-
-  /**
-   * 标记元素已翻译
-   * @param {HTMLElement} element - 目标元素
-   */
-  markElementAsTranslated(element) {
-    try {
-      const node = this.getOrCreateNode(element);
-      if (node) {
-        node.markAsTranslated();
-      }
-    } catch (_error) {
-      // 忽略错误
-    }
-  }
-
-  /**
-   * 批量筛选需要翻译的元素
-   * @param {Iterable<HTMLElement>} elements - 候选元素
-   * @returns {HTMLElement[]} 需要翻译的元素
-   */
-  processElements(elements) {
-    const elementsToTranslate = [];
-
-    try {
-      elements.forEach((element) => {
-        if (this.shouldTranslate(element)) {
-          elementsToTranslate.push(element);
-        }
-      });
-    } catch (error) {
-      if (CONFIG.debugMode) {
-        console.error('[GitHub 中文翻译] 批量处理元素失败:', error);
-      }
-      elementsToTranslate.push(...elements);
-    }
-
-    return elementsToTranslate;
-  }
-
-  /**
-   * 启动自动清理
-   */
-  startAutoCleanup() {
-    startCleanupTimer(this);
-  }
-
-  /**
-   * 停止自动清理
-   */
-  stopAutoCleanup() {
-    stopCleanupTimer(this);
-  }
-
-  /**
-   * 清理虚拟节点
-   * @param {boolean} [force] - 是否强制清空全部节点
-   */
-  cleanup(force = false) {
-    try {
-      const now = Date.now();
-
-      if (!force && now - this.lastCleanupTime < this.cleanupInterval) {
-        return;
-      }
-
-      this.lastCleanupTime = now;
-
-      if (force || this.isPageUnloading) {
-        const removedCount = this.nodes.size;
-        this.nodes.clear();
-        this.nodeCache.clear();
-
-        if (CONFIG.debugMode) {
-          console.log(`[GitHub 中文翻译] 强制清理了${removedCount}个虚拟节点`);
-        }
-        return;
-      }
-
-      const removedCount = removeNodes(this, collectStaleNodeIds(this.nodes, now));
-
-      if (CONFIG.debugMode && removedCount > 0) {
-        console.log(
-          `[GitHub 中文翻译] 清理了${removedCount}个无效虚拟节点，当前节点数：${this.nodes.size}`,
-        );
-      }
-    } catch (error) {
-      if (CONFIG.debugMode) {
-        console.error('[GitHub 中文翻译] 清理虚拟节点失败:', error);
-      }
-    }
-  }
-
-  /**
-   * 清空全部节点
-   */
-  clear() {
-    this.nodes.clear();
-    this.nodeCache.clear();
-    this.lastCleanupTime = Date.now();
-  }
-
-  /**
-   * 获取管理器统计信息
-   * @returns {{nodeCount: number, lastCleanupTime: number}} 统计信息
-   */
-  getStats() {
-    return {
-      nodeCount: this.nodes.size,
-      lastCleanupTime: this.lastCleanupTime,
+  exportPerformanceData() {
+    const data = {
+      timestamp: new Date().toISOString(),
+      stats: this.getPerformanceStats(),
+      userAgent: navigator.userAgent,
+      browserLanguage: navigator.language,
     };
-  }
+    return JSON.stringify(data, null, 2);
+  },
+};
+
+/**
+ * 译文状态注册表（唯一状态源）
+ * @file src/userscript/translation-core/engine/registry.js
+ * @description 旧版把「这段已经翻过」拆成四份状态：元素快照、VirtualNode 指纹、
+ *   `data-github-zh-translated` 属性、正文 WeakMap。React 回写英文时只要有一份
+ *   状态没同步，节点就被判成「已翻过」而永远停在英文。v2 只保留文本节点注册表：
+ *   每个节点记录「原文 / 译文 / 上次写入值」，是否要重翻完全由当前值与这三者比对得出，
+ *   不再存在需要同步的旁路标记。
+ */
+
+/** 文本节点记录：{ source, target, applied, groupOwner? } */
+let textRecords = new WeakMap();
+/** 元素属性记录：Map<attrName, { source, target, applied }> */
+let attrRecords = new WeakMap();
+/** 多节点整句记录：{ kind: 'merged'|'pattern', nodes, sources, applied, target } */
+let groupRecords = new WeakMap();
+
+/**
+ * 读取文本节点记录
+ * @param {Text} node - 文本节点
+ * @returns {{source: string, target: string, applied: string, groupOwner?: Element}|null} 记录
+ */
+function getTextRecord(node) {
+  return textRecords.get(node) || null;
 }
 
 /**
- * 虚拟DOM模块
- * @file src\userscript\core\virtualDom\index.js
+ * 写入文本节点记录
+ * @param {Text} node - 文本节点
+ * @param {{source: string, target: string, applied: string, groupOwner?: Element}} record - 记录
+ * @returns {object} 写入的记录
  */
+function setTextRecord(node, record) {
+  textRecords.set(node, record);
+  return record;
+}
 
-const virtualDomManager = new VirtualDomManager();
+/**
+ * 删除文本节点记录
+ * @param {Text} node - 文本节点
+ */
+function clearTextRecord(node) {
+  textRecords.delete(node);
+}
 
-virtualDomManager;
+/**
+ * 是否为整句组的成员节点（由元素级对账统一处理，禁止单节点改写）
+ * @param {Text} node - 文本节点
+ * @returns {boolean} 是否属于整句组
+ */
+function isGroupNode(node) {
+  const record = textRecords.get(node);
+  return Boolean(record?.groupOwner);
+}
+
+/**
+ * 读取元素上的整句记录
+ * @param {Element} element - 宿主元素
+ * @returns {{kind: string, nodes: Text[], sources: string[], applied: string[], target: string}|null} 记录
+ */
+function getGroupRecord(element) {
+  return groupRecords.get(element) || null;
+}
+
+/**
+ * 写入整句记录
+ * @param {Element} element - 宿主元素
+ * @param {object} record - 整句记录
+ * @returns {object} 写入的记录
+ */
+function setGroupRecord(element, record) {
+  groupRecords.set(element, record);
+  return record;
+}
+
+/**
+ * 删除整句记录
+ * @param {Element} element - 宿主元素
+ */
+function clearGroupRecord(element) {
+  groupRecords.delete(element);
+}
+
+/**
+ * 读取元素属性记录
+ * @param {Element} element - 目标元素
+ * @param {string} name - 属性名
+ * @returns {{source: string, target: string, applied: string}|null} 记录
+ */
+function getAttrRecord(element, name) {
+  return attrRecords.get(element)?.get(name) || null;
+}
+
+/**
+ * 写入元素属性记录
+ * @param {Element} element - 目标元素
+ * @param {string} name - 属性名
+ * @param {{source: string, target: string, applied: string}} record - 记录
+ */
+function setAttrRecord(element, name, record) {
+  let map = attrRecords.get(element);
+  if (!map) {
+    map = new Map();
+    attrRecords.set(element, map);
+  }
+  map.set(name, record);
+}
+
+/**
+ * 清空注册表（仅清理内存索引，不回滚已写入的译文）
+ * @description 译文是幂等的：即使记录被清空，节点当前值仍是中文，
+ *   后续对账不会把中文再翻一次；React 回写英文时会重新走词典查询。
+ */
+function clearRegistry() {
+  textRecords = new WeakMap();
+  attrRecords = new WeakMap();
+  groupRecords = new WeakMap();
+}
 
 /**
  * 跳过翻译的标签与 class 模式
@@ -3319,184 +3084,716 @@ function isNumericOrSpecialOnly(text) {
  */
 
 /**
- * 翻译元素选择模块
- * @file src\userscript\translation-core\elementSelector.js
+ * 翻译作用域判定
+ * @file src/userscript/translation-core/engine/policy.js
+ * @description 只回答一个问题：这个文本节点/属性该不该翻。判定完全无状态，
+ *   不再缓存「候选元素」快照——快照过期正是增量阶段整片漏翻的来源。
  */
 
-/** 跨子元素模板匹配的整串长度与节点数上限，与 elementTranslator 的阶段上限保持一致 */
-const MAX_PATTERN_CONTAINER_LENGTH = 160;
-const MAX_PATTERN_CONTAINER_NODES = 8;
+/** UI 文案宿主选择器 */
+const UI_SELECTOR = selectorsConfig.primary.join(', ');
+/** 弹层宿主选择器 */
+const POPUP_SELECTOR = selectorsConfig.popupMenus.join(', ');
+/** 全局导航容器选择器 */
+const NAV_SELECTOR = GLOBAL_NAVIGATION_SELECTORS.join(', ');
+/** 正文容器 */
+const CONTENT_SELECTOR = '.markdown-body';
+/** 正文里的代码/高亮容器类名 */
+const CONTENT_SKIP_CLASS = /highlight|token|language-|blob-code|code-line|diff-line/;
+/** 属性翻译白名单 */
+const TRANSLATABLE_ATTRIBUTES = ['placeholder', 'title', 'aria-label'];
+/** 属性值长度上限，超过视为正文/描述，不碰 */
+const MAX_ATTRIBUTE_LENGTH = 120;
+
+/** 安全的 closest：选择器在旧浏览器上不合法时不抛错 */
+function closest(node, selector) {
+  try {
+    return typeof node.closest === 'function' ? node.closest(selector) : null;
+  } catch (_error) {
+    return null;
+  }
+}
 
 /**
- * 元素是否位于全局导航容器内
- * @param {HTMLElement} element - 目标元素
- * @returns {boolean} 命中任一全局导航选择器返回 true
+ * 是否位于全局导航容器内（隐藏副本也要翻，窄屏切换后才能显示中文）
+ * @param {Element} element - 目标元素
+ * @returns {boolean} 是否在导航内
  */
-function isInsideNavigationContainer(element) {
-  if (!element || typeof element.closest !== 'function') return false;
-  return GLOBAL_NAVIGATION_SELECTORS.some((selector) => {
-    try {
-      return Boolean(element.closest(selector));
-    } catch (_error) {
-      return false;
+function isInsideNavigation(element) {
+  return Boolean(closest(element, NAV_SELECTOR));
+}
+
+/**
+ * 是否位于 README / Issue 正文容器内
+ * @param {Element} element - 目标元素
+ * @returns {boolean} 是否在正文内
+ */
+function isInsideContent(element) {
+  return Boolean(closest(element, CONTENT_SELECTOR));
+}
+
+/**
+ * 元素自身是否带跳过标记（标签、class、id、自定义 label、显式 no-translate）
+ * @param {Element} element - 目标元素
+ * @returns {boolean} 是否跳过
+ */
+function isSkippedElement(element) {
+  if (!element || element.nodeType !== 1) return true;
+  if (isSkipTag(element.tagName)) return true;
+  if (element.hasAttribute('data-no-translate') || element.getAttribute('translate') === 'no') {
+    return true;
+  }
+  if (element.hasAttribute('hidden')) return true;
+  if (hasSkipClass(element.className)) return true;
+  if (hasSkipId(element.id)) return true;
+  if (isUserLabelElement(element)) return true;
+  // 仓库名 / 用户名等实体标识由 itemprop 标出，翻译会破坏链接语义
+  const itemprop = element.getAttribute('itemprop');
+  if (itemprop && /name|codeRepository|programmingLanguage/i.test(itemprop)) return true;
+  return false;
+}
+
+/**
+ * 元素是否是 UI 文案宿主
+ * @param {Element} element - 目标元素
+ * @returns {boolean} 是否命中 UI 选择器
+ */
+function isUiHost(element) {
+  if (!element || element.nodeType !== 1) return false;
+  try {
+    return element.matches(UI_SELECTOR) || element.matches(POPUP_SELECTOR);
+  } catch (_error) {
+    return false;
+  }
+}
+
+/**
+ * 文本节点是否可做 UI 文案翻译
+ * @param {Text} node - 文本节点
+ * @returns {boolean} 是否翻译
+ */
+function canTranslateUiText(node) {
+  const host = node?.parentElement;
+  if (!host || !isUiHost(host)) return false;
+  if (isSkippedElement(host)) return false;
+  if (host.closest('code, pre, script, style, textarea, svg')) return false;
+  // 正文翻译开关关闭时，README / Issue 正文里的元素不再走界面文案通道
+  if (isInsideContent(host) && !CONFIG.performance?.enableContentTranslation) return false;
+  // 链接文字若是地址本身，翻译会让可读文字与 href 不一致
+  if (host.tagName === 'A') {
+    const text = (node.nodeValue || '').trim();
+    const href = host.getAttribute('href') || '';
+    if (text === href || /^https?:\/\//.test(text)) return false;
+  }
+  if (!isInsideNavigation(host) && isHiddenElement(host)) return false;
+  const text = (node.nodeValue || '').trim();
+  if (text.length < (CONFIG.performance?.minTextLengthToTranslate || 3)) return false;
+  if (!/[A-Za-z]/.test(text) || isNumericOrSpecialOnly(text)) return false;
+  return true;
+}
+
+/**
+ * 文本节点是否可做正文词条翻译
+ * @param {Text} node - 文本节点
+ * @returns {boolean} 是否翻译
+ */
+function canTranslateContentText(node) {
+  const parent = node?.parentElement;
+  if (!parent || !isInsideContent(parent)) return false;
+  if (!CONFIG.performance?.enableContentTranslation) return false;
+  if (parent.closest('pre, code, script, style, textarea, svg')) return false;
+  const className = typeof parent.className === 'string' ? parent.className : '';
+  if (CONTENT_SKIP_CLASS.test(className)) return false;
+  const text = (node.nodeValue || '').trim();
+  if (text.length < 3 || !/[A-Za-z]/.test(text)) return false;
+  // 纯链接地址（<a>github.com/foo</a>）不翻
+  const link = parent.closest('a');
+  if (link && link.getAttribute('href') === text) return false;
+  return true;
+}
+
+/**
+ * 属性是否可翻译
+ * @param {Element} element - 目标元素
+ * @param {string} name - 属性名
+ * @param {string} value - 属性值
+ * @returns {boolean} 是否翻译
+ */
+function canTranslateAttribute(element, name, value) {
+  if (typeof value !== 'string' || value.length < 3 || value.length > MAX_ATTRIBUTE_LENGTH) {
+    return false;
+  }
+  if (!/[A-Za-z]/.test(value) || isNumericOrSpecialOnly(value)) return false;
+  if (element.hasAttribute('data-no-translate')) return false;
+  if (name === 'placeholder') {
+    return element.tagName === 'INPUT' || element.tagName === 'TEXTAREA';
+  }
+  if (!isUiHost(element)) return false;
+  return !isSkippedElement(element);
+}
+
+/**
+ * 单文本节点对账
+ * @file src/userscript/translation-core/engine/textPlan.js
+ * @description 唯一的「要不要重翻」判据：节点当前值 vs 注册表里的原文/译文/上次写入值。
+ *   React 把中文回写成英文时，当前值等于记录的原文，直接复用已算好的译文，
+ *   不再查词、不再依赖任何「已翻译」标记。
+ */
+
+/** 过滤控制字符，避免写入非法文本导致渲染异常 */
+function toSafeText(text) {
+  return [...text].filter((c) => c.charCodeAt(0) > 31 && c.charCodeAt(0) !== 127).join('');
+}
+
+/**
+ * 把当前原文规划成目标值（保留前后空白）
+ * @param {string} raw - 节点当前完整文本
+ * @returns {{target: string}|null} 规划结果，无译文返回 null
+ */
+function planTextValue(raw) {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const translated = dictionaryManager.getTranslatedText(trimmed);
+  if (!translated || typeof translated !== 'string' || translated === trimmed) return null;
+  const safeText = toSafeText(translated);
+  if (!safeText || safeText === trimmed) return null;
+  const offset = raw.indexOf(trimmed);
+  if (offset < 0) return null;
+  return { target: raw.slice(0, offset) + safeText + raw.slice(offset + trimmed.length) };
+}
+
+/**
+ * 写入译文并登记记录
+ * @param {Text} node - 文本节点
+ * @param {string} source - 写入前的完整原文
+ * @param {string} target - 目标文本
+ * @returns {boolean} 是否发生写入
+ */
+function applyText(node, source, target) {
+  const changed = node.nodeValue !== target;
+  if (changed) {
+    node.nodeValue = target;
+    performanceData.domOperations++;
+    performanceData.textsTranslated++;
+  }
+  setTextRecord(node, { source, target, applied: target });
+  return changed;
+}
+
+/**
+ * 对单个文本节点做一次幂等对账
+ * @param {Text} node - 文本节点
+ * @returns {boolean} 是否改写了节点
+ */
+function reconcileTextNode(node) {
+  if (!node || node.nodeType !== 3 || !node.isConnected) return false;
+  // 整句组的成员由宿主元素统一处理，单点改写会把句子拆碎
+  if (isGroupNode(node)) return false;
+
+  const current = node.nodeValue || '';
+  const record = getTextRecord(node);
+
+  if (record) {
+    // 已是我们写入的译文：无事可做
+    if (current === record.applied) return false;
+    // React 回写英文：复用已算好的译文，零词典查询恢复
+    if (current === record.source) {
+      const recovered = node.nodeValue !== record.target;
+      if (recovered) {
+        node.nodeValue = record.target;
+        performanceData.domOperations++;
+        performanceData.textsTranslated++;
+        performanceData.revertsRecovered++;
+      }
+      return recovered;
     }
+  }
+
+  if (!canTranslateUiText(node) && !canTranslateContentText(node)) return false;
+
+  const plan = planTextValue(current);
+  if (!plan) return false;
+  return applyText(node, current, plan.target);
+}
+
+/**
+ * 整句（多文本节点 / 跨子元素）对账
+ * @file src/userscript/translation-core/engine/groupPlan.js
+ * @description 处理 `Contribution<!-- --> settings` 与
+ *   `Updated <relative-time>Dec 8, 2026</relative-time>` 这类被 React 拆碎的句子。
+ *   旧版命中后把子节点置空，却只记住元素快照；React 只回写其中一个节点时，
+ *   另一半永远丢失。这里把「节点清单 + 各自原文 + 上次写入值」一起登记，
+ *   任一节点被改都能重建整句、重新翻译。
+ */
+
+/** 合并匹配的长度上限，与词典「120 字符以上只做精确匹配」一致 */
+const MAX_MERGED_TEXT_LENGTH = 120;
+/** 跨子元素模板的长度与节点数上限 */
+const MAX_PATTERN_TEXT_LENGTH = 160;
+const MAX_PATTERN_TEXT_NODES = 8;
+
+/** 元素是否可作为整句翻译宿主 */
+function canGroupElement(element) {
+  if (!element || element.nodeType !== 1) return false;
+  if (!isUiHost(element)) return false;
+  if (isSkippedElement(element)) return false;
+  if (!isInsideNavigation(element) && isHiddenElement(element)) return false;
+  return !element.closest('code, pre, textarea');
+}
+
+/** 取元素自身的直接文本子节点 */
+function directTextNodes(element) {
+  return Array.from(element.childNodes).filter((node) => node.nodeType === 3);
+}
+
+/**
+ * 按整串原文规划合并译文
+ * @param {string} merged - 合并后的原文
+ * @returns {{target: string}|null} 规划结果
+ */
+function planMerged(merged) {
+  const trimmed = merged.trim();
+  const minLength = CONFIG.performance?.minTextLengthToTranslate || 3;
+  if (trimmed.length < minLength || trimmed.length > MAX_MERGED_TEXT_LENGTH) return null;
+  const translated = dictionaryManager.getTranslatedText(trimmed);
+  if (!translated || typeof translated !== 'string' || translated === trimmed) return null;
+  const safeText = toSafeText(translated);
+  if (!safeText || safeText === trimmed) return null;
+  const offset = merged.indexOf(trimmed);
+  if (offset < 0) return null;
+  return { target: merged.slice(0, offset) + safeText };
+}
+
+/**
+ * 写入整句译文：首节点承载整句，其余节点置空但不删除
+ * @param {Element} element - 宿主元素
+ * @param {'merged'|'pattern'} kind - 组类型
+ * @param {Text[]} nodes - 参与节点
+ * @param {string[]} sources - 各节点原文
+ * @param {string} target - 整句译文
+ * @returns {boolean} 是否发生改写
+ */
+function applyGroup(element, kind, nodes, sources, target) {
+  let changed = false;
+  const applied = nodes.map((_node, index) => (index === 0 ? target : ''));
+  nodes.forEach((node, index) => {
+    if (node.nodeValue !== applied[index]) {
+      node.nodeValue = applied[index];
+      changed = true;
+    }
+    setTextRecord(node, {
+      source: sources[index],
+      target: applied[index],
+      applied: applied[index],
+      groupOwner: element,
+    });
+  });
+  setGroupRecord(element, { kind, nodes, sources, applied, target });
+  if (changed) {
+    performanceData.domOperations++;
+    performanceData.textsTranslated++;
+  }
+  return changed;
+}
+
+/** 解散整句组：把被置空的节点还原成原文，交给逐点对账处理 */
+function dissolveGroup(element, group) {
+  group.nodes.forEach((node, index) => {
+    if (node.isConnected && (node.nodeValue || '') === group.applied[index]) {
+      node.nodeValue = group.sources[index];
+    }
+    clearTextRecord(node);
+  });
+  clearGroupRecord(element);
+}
+
+/**
+ * 已有整句组时，按当前节点值重建原文再翻一次
+ * @param {Element} element - 宿主元素
+ * @param {object} group - 整句记录
+ * @returns {boolean} 是否发生改写
+ */
+function reconcileGroup(element, group) {
+  if (group.nodes.some((node) => !node.isConnected)) {
+    dissolveGroup(element, group);
+    return false;
+  }
+  const dirty = group.nodes.some((node, index) => (node.nodeValue || '') !== group.applied[index]);
+  if (!dirty) return false;
+
+  // 未被 React 改动的节点用登记原文，被改动的用当前值：拼回「这一句现在是什么」
+  const sources = group.nodes.map((node, index) => {
+    const current = node.nodeValue || '';
+    return current === group.applied[index] ? group.sources[index] : current;
+  });
+  const logical = sources.join('');
+  const plan =
+    group.kind === 'merged' ? planMerged(logical) : { target: translateByPattern(logical.trim()) };
+  if (plan?.target) {
+    return applyGroup(element, group.kind, group.nodes, sources, toSafeText(plan.target));
+  }
+
+  // 句子已被改写成没有对应词条的内容：还原原文，逐点翻译能翻多少算多少
+  dissolveGroup(element, group);
+  return false;
+}
+
+/**
+ * 对元素做整句/逐点对账
+ * @param {HTMLElement} element - 候选元素
+ * @returns {boolean} 是否发生改写
+ */
+function reconcileElementText(element) {
+  if (!element || element.nodeType !== 1) return false;
+
+  const group = getGroupRecord(element);
+  if (group) {
+    if (reconcileGroup(element, group)) return true;
+    // 组已解散：继续按当前 DOM 走逐点/整句流程；未变动的组直接结束
+    if (getGroupRecord(element)) return false;
+  }
+
+  if (!canGroupElement(element)) {
+    let changed = false;
+    for (const node of directTextNodes(element)) {
+      if (reconcileTextNode(node)) changed = true;
+    }
+    return changed;
+  }
+
+  const nodes = directTextNodes(element);
+  const onlyText = Array.from(element.childNodes).every(
+    (node) => node.nodeType === 3 || node.nodeType === 8,
+  );
+
+  // 纯文本被 React 拆成多节点：必须整串匹配，避免 "Contribution 设置" 半翻
+  if (onlyText && nodes.length > 1) {
+    const plan = planMerged(nodes.map((node) => node.nodeValue || '').join(''));
+    if (plan) {
+      const sources = nodes.map((node) => node.nodeValue || '');
+      return applyGroup(element, 'merged', nodes, sources, plan.target);
+    }
+  }
+
+  // 含子元素：先整串模板，避免 "Updated" 被 "Update" 词条拆坏
+  if (element.childElementCount > 0 && !element.querySelector('a, button')) {
+    const full = collectPatternTextNodes(element, MAX_PATTERN_TEXT_NODES);
+    const text = full
+      ? full
+          .map((node) => node.nodeValue || '')
+          .join('')
+          .trim()
+      : '';
+    if (text && text.length <= MAX_PATTERN_TEXT_LENGTH) {
+      const translated = translateByPattern(text);
+      if (translated) {
+        const sources = full.map((node) => node.nodeValue || '');
+        return applyGroup(element, 'pattern', full, sources, toSafeText(translated));
+      }
+    }
+  }
+
+  let changed = false;
+  for (const node of nodes) {
+    if (reconcileTextNode(node)) changed = true;
+  }
+  return changed;
+}
+
+/**
+ * 属性对账（placeholder / title / aria-label）
+ * @file src/userscript/translation-core/engine/attributePlan.js
+ * @description 旧版靠 `data-github-zh-placeholder` 标记「已翻过」，React 重渲染把
+ *   placeholder 写回英文后标记还在，输入框就永远停在英文。这里同样只认注册表记录：
+ *   当前值等于原文就重放译文，等于译文就跳过。
+ */
+
+/**
+ * 对元素上的可翻译属性做一次幂等对账
+ * @param {Element} element - 目标元素
+ * @returns {boolean} 是否发生改写
+ */
+function reconcileAttributes(element) {
+  if (!element || element.nodeType !== 1 || !element.isConnected) return false;
+  let changed = false;
+
+  for (const name of TRANSLATABLE_ATTRIBUTES) {
+    if (!element.hasAttribute(name)) continue;
+    const current = element.getAttribute(name) || '';
+    const record = getAttrRecord(element, name);
+
+    if (record) {
+      if (current === record.applied) continue;
+      if (current === record.source) {
+        if (current !== record.target) {
+          element.setAttribute(name, record.target);
+          performanceData.domOperations++;
+          performanceData.textsTranslated++;
+          performanceData.revertsRecovered++;
+          changed = true;
+        }
+        continue;
+      }
+    }
+
+    if (!canTranslateAttribute(element, name, current)) continue;
+    const trimmed = current.trim();
+    const translated = dictionaryManager.getTranslatedText(trimmed);
+    if (!translated || translated === trimmed) continue;
+    const safeText = toSafeText(translated);
+    if (!safeText) continue;
+    const target = current.replace(trimmed, safeText);
+    if (element.getAttribute(name) !== target) {
+      element.setAttribute(name, target);
+      performanceData.domOperations++;
+      performanceData.textsTranslated++;
+      changed = true;
+    }
+    setAttrRecord(element, name, { source: current, target, applied: target });
+  }
+
+  return changed;
+}
+
+/**
+ * 元素 / 子树对账
+ * @file src/userscript/translation-core/engine/elementReconcile.js
+ * @description 所有翻译入口最终都落到这里：元素自身文本、整句组、属性各对账一次。
+ *   每次对账都从当前 DOM 重新判定，不读取「上次翻到哪」的快照。
+ */
+
+/** 元素是否是本引擎关心的候选（UI 文案宿主、正文容器、带可翻译属性） */
+function isCandidateElement(element) {
+  if (!element || element.nodeType !== 1) return false;
+  if (isUiHost(element)) return true;
+  if (isInsideContent(element)) return true;
+  return element.hasAttribute('placeholder') || element.hasAttribute('aria-label');
+}
+
+/**
+ * 对单个元素做幂等对账
+ * @param {Element} element - 目标元素
+ * @returns {boolean} 是否发生改写
+ */
+function reconcileElement(element) {
+  if (!element || element.nodeType !== 1 || !element.isConnected) return false;
+  performanceData.elementsProcessed++;
+  let changed = reconcileElementText(element);
+  if (reconcileAttributes(element)) changed = true;
+  return changed;
+}
+
+/**
+ * 处理 TreeWalker 命中的单个节点
+ * @param {Node} node - 元素或文本节点
+ * @returns {boolean} 是否发生改写
+ */
+function reconcileNode(node) {
+  if (!node || !node.isConnected) return false;
+  if (node.nodeType === 3) {
+    // UI 文案由宿主元素统一处理（整句组也挂在宿主上），正文文本单独走
+    if (isUiHost(node.parentElement)) return false;
+    return isInsideContent(node.parentElement) ? reconcileTextNode(node) : false;
+  }
+  return isCandidateElement(node) ? reconcileElement(node) : false;
+}
+
+/**
+ * 同步对账一棵子树（用于新增节点、显式传入的元素）
+ * @param {Node} root - 子树根
+ * @returns {number} 改写次数
+ */
+function reconcileSubtree(root) {
+  if (!root || !root.isConnected) return 0;
+  let changed = 0;
+
+  if (root.nodeType === 3) {
+    return reconcileTextNode(root) ? 1 : 0;
+  }
+  if (root.nodeType !== 1) return 0;
+
+  if (isCandidateElement(root) && reconcileElement(root)) changed++;
+
+  const doc = root.ownerDocument;
+  const walker = doc.createTreeWalker(root, 4 | 1); // SHOW_ELEMENT | SHOW_TEXT
+  while (walker.nextNode()) {
+    if (reconcileNode(walker.currentNode)) changed++;
+  }
+  return changed;
+}
+
+/**
+ * 对一组目标做对账（页面监控批量入口）
+ * @param {{texts?: Iterable<Text>, elements?: Iterable<Element>, subtrees?: Iterable<Element>}} batch - 变更集
+ * @returns {number} 改写次数
+ */
+function reconcileBatch(batch) {
+  if (!batch) return 0;
+  let changed = 0;
+  for (const node of batch.texts || []) {
+    if (reconcileTextNode(node)) changed++;
+  }
+  for (const element of batch.elements || []) {
+    if (reconcileElement(element)) changed++;
+  }
+  for (const element of batch.subtrees || []) {
+    changed += reconcileSubtree(element);
+  }
+  if (changed) performanceData.batchProcessings++;
+  return changed;
+}
+
+/**
+ * 翻译引擎门面
+ * @file src/userscript/translation-core/engine/index.js
+ * @description 对外只暴露「翻译这些范围」与「对账这批变更」两类动作。
+ *   全量翻译按时间片推进，路由切换时旧的翻译轮次会被自动作废，避免两轮互相覆盖。
+ */
+
+/** 每轮全量翻译的编号，新一轮开始时旧轮次停止 */
+let runToken = 0;
+/** 单个时间片的执行预算（毫秒） */
+const SLICE_BUDGET_MS = 12;
+
+/** 取高精度时钟，缺失时退回 Date.now */
+function now() {
+  return typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+}
+
+/**
+ * 对指定范围做同步对账
+ * @param {Array<Element|Document|DocumentFragment>} targets - 范围根
+ * @returns {number} 改写次数
+ */
+function translateTargets(targets) {
+  let changed = 0;
+  for (const target of targets || []) {
+    if (!target) continue;
+    changed += reconcileSubtree(target.nodeType === 9 ? target.body : target);
+  }
+  return changed;
+}
+
+/**
+ * 全量对账整个文档（时间片推进）
+ * @returns {Promise<number>} 改写次数
+ */
+function translateDocument() {
+  const token = ++runToken;
+  markTranslationStart();
+  return new Promise((resolve) => {
+    const root = typeof document !== 'undefined' ? document.body : null;
+    if (!root) {
+      markTranslationEnd();
+      resolve(0);
+      return;
+    }
+
+    let walker = null;
+    let changed = 0;
+
+    const step = () => {
+      if (token !== runToken) {
+        resolve(changed);
+        return;
+      }
+      if (!walker) {
+        walker = root.ownerDocument.createTreeWalker(root, 4 | 1); // SHOW_ELEMENT | SHOW_TEXT
+        if (reconcileNode(root)) changed++;
+      }
+      const deadline = now() + SLICE_BUDGET_MS;
+      while (now() < deadline) {
+        const node = walker.nextNode();
+        if (!node) {
+          markTranslationEnd();
+          resolve(changed);
+          return;
+        }
+        if (reconcileNode(node)) changed++;
+      }
+      setTimeout(step, 0);
+    };
+
+    step();
   });
 }
 
-const elementSelector = {
-  elementCache: new WeakMap(),
+/**
+ * 对页面监控送来的变更集做对账
+ * @param {object} batch - 变更集
+ * @returns {number} 改写次数
+ */
+function reconcileChanged(batch) {
+  return reconcileBatch(batch);
+}
 
-  /**
-   * 收集指定范围内的待翻译元素
-   * @param {Document|HTMLElement} [root=document] - 查询范围；可传入关键区域容器做增量翻译
-   */
-  getElementsToTranslate(root = document) {
-    const scope = root && typeof root.querySelectorAll === 'function' ? root : document;
-    const uniqueElements = new Set();
-    const allSelectors = [...CONFIG.selectors.primary, ...CONFIG.selectors.popupMenus];
+/** 清空注册表索引（不回滚页面上的译文） */
+function resetRegistry() {
+  clearRegistry();
+}
 
-    if (allSelectors.length <= 10) {
-      const combinedSelector = allSelectors.join(', ');
-      try {
-        const allElements = scope.querySelectorAll(combinedSelector);
-        Array.from(allElements).forEach((element) => {
-          if (this.shouldTranslateElement(element)) {
-            uniqueElements.add(element);
-          }
-        });
-        if (CONFIG.debugMode && CONFIG.performance?.logTiming) {
-          console.log(
-            `[GitHub 中文翻译] 合并查询选择器: ${combinedSelector}, 结果数量: ${allElements.length}`,
-          );
-        }
-        return Array.from(uniqueElements);
-      } catch (error) {
-        if (CONFIG.debugMode) {
-          console.warn('[GitHub 中文翻译] 合并选择器查询失败，回退到逐个查询:', error);
-        }
-      }
-    }
-
-    allSelectors.forEach((selector) => {
-      try {
-        const matchedElements = scope.querySelectorAll(selector);
-        Array.from(matchedElements).forEach((element) => {
-          if (this.shouldTranslateElement(element)) {
-            uniqueElements.add(element);
-          }
-        });
-      } catch (error) {
-        if (CONFIG.debugMode) {
-          console.warn(`[GitHub 中文翻译] 选择器 "${selector}" 解析失败:`, error);
-        }
-      }
-    });
-
-    return Array.from(uniqueElements).filter((element) => element instanceof HTMLElement);
-  },
-
-  shouldTranslateElement(element) {
-    if (!element || !(element instanceof HTMLElement)) {
-      return false;
-    }
-
-    // 已译标记不能作为永久跳过依据：GitHub 是 React/turbo 页面，组件可能复用同一 DOM
-    // 节点、仅回写文本（译文被英文覆盖）。此时残留标记会把元素永久排除出候选集，译文
-    // 无法恢复（菜单「闪退」回英文）。委托虚拟 DOM 指纹判定：内容未变才拦截；内容已变
-    // 则放行，并由 virtualDom 侧 resetTranslation 清除残留标记。
-    if (element.hasAttribute('data-github-zh-translated')) {
-      if (!this.shouldTranslate(element)) {
-        return false;
-      }
-    }
-
-    if (isSkipTag(element.tagName)) {
-      return false;
-    }
-
-    if (
-      element.hasAttribute('data-no-translate') ||
-      (element.hasAttribute('translate') && element.getAttribute('translate') === 'no') ||
-      element.hasAttribute('hidden')
-    ) {
-      return false;
-    }
-
-    // 不再因 aria-hidden 直接跳过：GitHub 的贡献日历把完整日期放在 sr-only 里、
-    // 把缩写（Dec / Sun）挂在 aria-hidden 上，跳过它会让视觉文本永远停在英文。
-    // 复制类与技术类内容仍由 SKIP_CLASS_PATTERNS / SKIP_TAGS 兜住。
-
-    if (hasSkipClass(element.className)) {
-      return false;
-    }
-
-    // 仓库名是标识符，整串保留原文：仓库名可能就是一个普通英文单词（如 "Name"），
-    // 一旦被词条精确命中就会变成「名称」，比拆词更荒谬
-    if (element.getAttribute('itemprop') === 'name codeRepository') {
-      return false;
-    }
-
-    if (hasSkipId(element.id)) {
-      return false;
-    }
-
-    // Issue / PR 上的用户标签（带自定义色）保留原文，仓库可见性徽章 Public / Private 照常翻译
-    if (isUserLabelElement(element)) {
-      return false;
-    }
-
-    // 只看直接文本子节点：翻译器不再递归子元素，没有直接文本的元素无需进入候选，
-    // 这一步同时替代了原先的 element.textContent 全子树遍历。
-    // 例外：统计类短句常把孩子（数字）单独放进 span（`<span>12,894</span> 次…`），
-    // 直接文本是纯数字或为空时整句仍可能命中模板规则，
-    // 放行后由 translatePatternWithChildren 做整串替换。
-    const directText = getDirectText(element);
-    if (!directText || isNumericOrSpecialOnly(directText)) {
-      const fullText = patternTextOf(element, MAX_PATTERN_CONTAINER_NODES);
-      if (
-        !element.childElementCount ||
-        fullText.length > MAX_PATTERN_CONTAINER_LENGTH ||
-        !translateByPattern(fullText)
-      ) {
-        return false;
-      }
-    }
-
-    if (isHiddenElement(element) && !isInsideNavigationContainer(element)) {
-      return false;
-    }
-
-    return true;
-  },
-
-  shouldTranslate(element) {
-    return virtualDomManager.shouldTranslate(element);
-  },
-};
+/** 读取统计快照 */
+function getStats() {
+  return { ...performanceData };
+}
 
 /**
- * 翻译性能统计数据
- * @file src/userscript/translation-core/elementTranslator/stats.js
+ * 翻译缓存管理控制器
+ * @file src/userscript/translation-core/cacheController.js
+ * @description v2 只清「词典查询缓存 + 引擎注册表索引」，不再遍历 DOM 摘除
+ *   `data-github-zh-translated` 之类的标记（标记机制已删除），也不会回滚已译文案。
  */
 
-const initialPerformanceData = {
-  translateStartTime: 0,
-  translateEndTime: 0,
-  elementsProcessed: 0,
-  textsTranslated: 0,
-  cacheHits: 0,
-  cacheMisses: 0,
-  cacheEvictions: 0,
-  cacheCleanups: 0,
-  domOperations: 0,
-  domOperationTime: 0,
-  networkRequests: 0,
-  networkRequestTime: 0,
-  dictionaryLookups: 0,
-  partialMatches: 0,
-  batchProcessings: 0,
-  errorCount: 0,
-  totalMemory: 0,
+const cacheController = {
+  cleanCache() {
+    try {
+      dictionaryManager.cacheManager?.cleanCache?.();
+      if (CONFIG.debugMode) {
+        const size = dictionaryManager.cacheManager?.translationCache?.size || 0;
+        console.log(`[GitHub 中文翻译] 缓存清理完成，当前大小: ${size}`);
+      }
+    } catch (error) {
+      if (CONFIG.debugMode) {
+        console.error('[GitHub 中文翻译] 缓存清理失败:', error);
+      }
+    }
+  },
+
+  clearCache() {
+    try {
+      dictionaryManager.cacheManager?.clearCache?.();
+      resetRegistry();
+      resetPerformanceData();
+      if (CONFIG.debugMode) {
+        console.log('[GitHub 中文翻译] 词典缓存与翻译状态索引已清空');
+      }
+    } catch (error) {
+      if (CONFIG.debugMode) {
+        console.error('[GitHub 中文翻译] 清除缓存时出错:', error);
+      }
+    }
+  },
+
+  warmUpCache(isPageUnloading) {
+    if (!CONFIG.performance?.enableTranslationCache) return;
+    try {
+      Object.keys(dictionaryManager.dictionary)
+        .filter((key) => {
+          const value = dictionaryManager.dictionary[key];
+          return typeof value === 'string' && !value.startsWith('待翻译: ') && key.length <= 50;
+        })
+        .slice(0, 100)
+        .forEach((key) => {
+          dictionaryManager.cacheManager.setToCache(
+            key,
+            dictionaryManager.dictionary[key],
+            isPageUnloading,
+          );
+        });
+    } catch (error) {
+      console.error('[GitHub 中文翻译] 缓存预热失败:', error);
+    }
+  },
 };
 
 /**
@@ -3577,801 +3874,86 @@ function translateCriticalElements(translateElementFn) {
 }
 
 /**
- * 元素翻译模块
- * @file src\userscript\translation-core\elementTranslator\index.js
- * @version 1.13.36
- * @description 只对元素自身的直接文本节点做原地替换：不搬移、不摘除、不递归子元素。
- *   旧实现把每个子元素 removeChild 到 fragment 再递归回插，等于对整棵子树做搬迁，
- *   在 GitHub 这类 React 页面上会打断组件的渲染流程（页面停在骨架屏），
- *   同时产生海量 MutationRecord 反过来触发翻译，形成卡死循环。
+ * 元素翻译适配层
+ * @file src/userscript/translation-core/elementTranslator/index.js
+ * @description v2 起元素翻译不再维护独立状态与统计，全部委托给翻译引擎的
+ *   幂等对账。保留本模块只为兼容既有调用点（关键区域兜底、菜单回归测试）。
  */
-
-/** 合并匹配沿用词典「120 字符以上只做精确匹配」的上限，避免长段落被反复扫描 */
-const MAX_MERGED_TEXT_LENGTH = 120;
-
-/** 跨子元素模板匹配的长度与节点数上限：统计类是短句，超长、超碎都不碰 */
-const MAX_PATTERN_TEXT_LENGTH = 160;
-const MAX_PATTERN_TEXT_NODES = 8;
-
-/** 过滤掉控制字符，避免写入非法文本节点导致渲染异常 */
-function toSafeText(text) {
-  return [...text].filter((c) => c.charCodeAt(0) > 31 && c.charCodeAt(0) !== 127).join('');
-}
 
 const elementTranslator = {
-  performanceData: { ...initialPerformanceData },
-
-  translateElement(element) {
-    if (!element || !(element instanceof HTMLElement)) {
-      return false;
-    }
-
-    // 缓存带文本快照：GitHub 是 React 页面，元素首次出现时文本可能还是占位或空，
-    // 若无条件缓存会永久跳过后续写回的真实文案（"Previous"、"Achievements" 就这么漏的）
-    const cached = elementSelector.elementCache.get(element);
-    if (cached && cached.text === element.textContent) {
-      return false;
-    }
-
-    if (!elementSelector.shouldTranslateElement(element)) {
-      return false;
-    }
-
-    this.performanceData.elementsProcessed++;
-
-    let hasTranslation = false;
-    const minLength = CONFIG.performance?.minTextLengthToTranslate || 3;
-    const textNodes = Array.from(element.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
-    const onlyText = Array.from(element.childNodes).every(
-      (n) => n.nodeType === Node.TEXT_NODE || n.nodeType === Node.COMMENT_NODE,
-    );
-
-    // 纯文本元素被 React 拆成多个节点时（`Contribution<!-- --> settings`），
-    // 必须先整串匹配再逐点匹配：逐点会把 " settings" 单独翻成「设置」，
-    // 留下 "Contribution 设置" 这种半翻结果，反而比不翻更糟。
-    if (onlyText && textNodes.length > 1) {
-      hasTranslation = this.translateMergedText(textNodes, minLength);
-    }
-
-    // 含子元素时先试整串模板：`Updated <relative-time>Dec 8, 2026</relative-time>` 这类
-    // 句子若先走逐点匹配，"Updated" 会被 "Update" 词条拆成「更新d」，整串模板就再没机会
-    if (!hasTranslation && element.childElementCount > 0) {
-      hasTranslation = this.translatePatternWithChildren(element);
-    }
-
-    // 仅处理直接文本子节点：子元素本身也在候选集中，由选择器单独命中
-    if (!hasTranslation) {
-      for (const node of Array.from(element.childNodes)) {
-        if (node.nodeType !== Node.TEXT_NODE) continue;
-
-        const raw = node.nodeValue || '';
-        const trimmed = raw.trim();
-        if (!trimmed || trimmed.length < minLength) continue;
-
-        const translated = dictionaryManager.getTranslatedText(trimmed);
-        if (!translated || typeof translated !== 'string' || translated === trimmed) continue;
-
-        const safeText = toSafeText(translated);
-        if (!safeText || safeText === trimmed) continue;
-
-        const offset = raw.indexOf(trimmed);
-        if (offset < 0) continue;
-
-        // 原地写入 nodeValue，保留原有的前后空白，避免影响行内排版
-        node.nodeValue = raw.slice(0, offset) + safeText + raw.slice(offset + trimmed.length);
-        hasTranslation = true;
-        this.performanceData.textsTranslated++;
-      }
-    }
-
-    if (!hasTranslation) {
-      hasTranslation = this.translatePatternWithChildren(element);
-    }
-
-    if (hasTranslation) {
-      virtualDomManager.markElementAsTranslated(element);
-    }
-
-    elementSelector.elementCache.set(element, { text: element.textContent });
-
-    return hasTranslation;
-  },
-
-  /**
-   * 把同一元素的多个文本节点合并成整串再查词典
-   * @param {Node[]} textNodes - 该元素的全部文本子节点
-   * @param {number} minLength - 最小翻译长度
-   * @returns {boolean} 是否命中并写入
-   * @description 命中后译文写入首个文本节点，其余文本节点置空但保留节点本身，
-   *   React 后续更新仍能写回；不删除、不新增任何节点。
-   */
-  translateMergedText(textNodes, minLength) {
-    const merged = textNodes.map((n) => n.nodeValue || '').join('');
-    const mergedTrimmed = merged.trim();
-    if (mergedTrimmed.length < minLength || mergedTrimmed.length > MAX_MERGED_TEXT_LENGTH) {
-      return false;
-    }
-
-    const translated = dictionaryManager.getTranslatedText(mergedTrimmed);
-    const safeText = translated ? toSafeText(translated) : '';
-    if (!safeText || safeText === mergedTrimmed) {
-      return false;
-    }
-
-    const offset = merged.indexOf(mergedTrimmed);
-    textNodes[0].nodeValue = merged.slice(0, offset) + safeText;
-    textNodes.slice(1).forEach((node) => {
-      node.nodeValue = '';
-    });
-    this.performanceData.textsTranslated++;
-    return true;
-  },
-
-  /**
-   * 跨子元素做模板匹配：GitHub 的统计句常把孩子（数字）单独放进 span
-   * （`<span>12,894</span> contributions in the last year`），逐文本节点查词典
-   * 只会把短语翻成半句。这里把整棵子树的文本拼成一句交给模板规则，
-   * 命中后把译文写入首个文本节点、其余文本节点置空——元素节点一个不动，
-   * 之后 React 写回仍有效。
-   * @param {HTMLElement} element - 候选元素
-   * @returns {boolean} 是否命中并写入
-   */
-  translatePatternWithChildren(element) {
-    if (!element.childElementCount) return false;
-    // 链接、按钮内部的文本承载交互语义，整串覆盖会让可点击区域失去文字
-    if (element.querySelector('a, button')) return false;
-
-    const full = patternTextOf(element, MAX_PATTERN_TEXT_NODES);
-    if (!full || full.length > MAX_PATTERN_TEXT_LENGTH) return false;
-
-    const translated = translateByPattern(full);
-    if (!translated) return false;
-
-    const nodes = collectPatternTextNodes(element, MAX_PATTERN_TEXT_NODES);
-    if (!nodes) return false;
-
-    nodes[0].nodeValue = toSafeText(translated);
-    nodes.slice(1).forEach((node) => {
-      node.nodeValue = '';
-    });
-    this.performanceData.textsTranslated++;
-    return true;
-  },
-
-  async translateCriticalElementsOnly() {
-    return translateCriticalElements((el) => this.translateElement(el));
-  },
-};
-
-/**
- * 性能监控模块
- * @file src\userscript\translation-core\performanceMonitor.js
- * @version 1.17.2
- * @date 2026-12-16
- * @author Sut
- * @description 监控翻译性能数据
- */
-
-const performanceMonitor = {
+  /** 当前统计数据（只读快照） */
   get performanceData() {
-    return elementTranslator.performanceData;
+    return getStats();
   },
 
-  resetPerformanceData() {
-    // 复用唯一统计字段定义，避免与 elementTranslator 的初始快照两处维护
-    elementTranslator.performanceData = { ...initialPerformanceData };
+  /**
+   * 翻译单个元素（幂等；React 回写后可重复调用）
+   * @param {HTMLElement} element - 目标元素
+   * @returns {boolean} 是否发生改写
+   */
+  translateElement(element) {
+    return reconcileElement(element);
   },
 
-  logPerformanceData() {
-    if (CONFIG.debugMode && CONFIG.performance?.logTiming) {
-      const duration = Date.now() - elementTranslator.performanceData.translateStartTime;
-      console.log(`[GitHub 中文翻译] 性能数据 - 总耗时: ${duration}ms`);
-      console.log(`  元素处理: ${elementTranslator.performanceData.elementsProcessed}`);
-      console.log(`  文本翻译: ${elementTranslator.performanceData.textsTranslated}`);
-      console.log(`  缓存命中: ${elementTranslator.performanceData.cacheHits}`);
-      console.log(`  缓存未命中: ${elementTranslator.performanceData.cacheMisses}`);
-    }
-  },
-
-  recordPerformanceEvent(eventType, data = {}) {
-    switch (eventType) {
-      case 'dom-operation':
-        elementTranslator.performanceData.domOperations++;
-        elementTranslator.performanceData.domOperationTime += data.duration || 0;
-        break;
-      case 'network-request':
-        elementTranslator.performanceData.networkRequests++;
-        elementTranslator.performanceData.networkRequestTime += data.duration || 0;
-        break;
-      case 'dictionary-lookup':
-        elementTranslator.performanceData.dictionaryLookups++;
-        break;
-      case 'partial-match':
-        elementTranslator.performanceData.partialMatches++;
-        break;
-      case 'batch-processing':
-        elementTranslator.performanceData.batchProcessings++;
-        break;
-      case 'error':
-        elementTranslator.performanceData.errorCount++;
-        break;
-      default:
-        // 未知事件类型
-        break;
-    }
-  },
-
-  getPerformanceStats() {
-    const stats = { ...elementTranslator.performanceData };
-    if (stats.translateStartTime > 0) {
-      stats.totalDuration =
-        stats.translateEndTime > 0
-          ? stats.translateEndTime - stats.translateStartTime
-          : Date.now() - stats.translateStartTime;
-    } else {
-      stats.totalDuration = 0;
-    }
-
-    const totalCacheRequests = stats.cacheHits + stats.cacheMisses;
-    stats.cacheHitRate =
-      totalCacheRequests > 0
-        ? ((stats.cacheHits / totalCacheRequests) * 100).toFixed(2) + '%'
-        : '0%';
-
-    stats.avgDomOperationTime =
-      stats.domOperations > 0
-        ? (stats.domOperationTime / stats.domOperations).toFixed(2) + 'ms'
-        : '0ms';
-
-    return stats;
-  },
-
-  exportPerformanceData() {
-    const data = {
-      timestamp: new Date().toISOString(),
-      stats: this.getPerformanceStats(),
-      userAgent: navigator.userAgent,
-      browserLanguage: navigator.language,
-    };
-    return JSON.stringify(data, null, 2);
+  /**
+   * 只翻译关键区域（失败降级兜底）
+   * @returns {Promise<void>} 完成后 resolve
+   */
+  async translateCriticalElementsOnly() {
+    return translateCriticalElements((element) => this.translateElement(element));
   },
 };
 
 /**
- * 翻译缓存管理控制器
- * @file src/userscript/translation-core/cacheController.js
- */
-
-const cacheController = {
-  cleanCache(performanceData) {
-    try {
-      if (
-        !dictionaryManager.cacheManager.translationCache ||
-        !(dictionaryManager.cacheManager.translationCache instanceof Map)
-      ) {
-        if (CONFIG.debugMode) {
-          console.warn('[GitHub 中文翻译] 缓存对象不存在或无效');
-        }
-        return;
-      }
-
-      dictionaryManager.cacheManager.cleanCache();
-      if (performanceData) {
-        performanceData.cacheCleanups = (performanceData.cacheCleanups || 0) + 1;
-      }
-
-      if (CONFIG.debugMode) {
-        console.log(
-          `[GitHub 中文翻译] 缓存清理完成，当前大小: ${dictionaryManager.cacheManager.translationCache.size}`,
-        );
-      }
-    } catch (error) {
-      if (CONFIG.debugMode) {
-        console.error('[GitHub 中文翻译] 缓存清理过程出错，使用回退策略:', error);
-      }
-
-      try {
-        if (CONFIG.debugMode) {
-          console.log('[GitHub 中文翻译] 执行缓存重置作为最后手段');
-        }
-        dictionaryManager.cacheManager.translationCache.clear();
-        dictionaryManager.cacheManager.cacheStats.size = 0;
-      } catch (fallbackError) {
-        if (CONFIG.debugMode) {
-          console.error('[GitHub 中文翻译] 缓存重置失败:', fallbackError);
-        }
-      }
-    }
-  },
-
-  clearCache() {
-    try {
-      if (virtualDomManager && typeof virtualDomManager.clear === 'function') {
-        virtualDomManager.clear();
-      }
-
-      if (dictionaryManager.cacheManager) {
-        dictionaryManager.cacheManager.clearCache();
-      }
-
-      if (elementSelector.elementCache) {
-        elementSelector.elementCache = new WeakMap();
-      }
-
-      performanceMonitor.resetPerformanceData();
-
-      try {
-        const translatedElements = document.querySelectorAll('[data-github-zh-translated]');
-        translatedElements.forEach((element) => {
-          element.removeAttribute('data-github-zh-translated');
-        });
-      } catch (domError) {
-        if (CONFIG.debugMode) {
-          console.warn('[GitHub 中文翻译] 清除翻译标记时出错:', domError);
-        }
-      }
-
-      if (CONFIG.debugMode) {
-        console.log('[GitHub 中文翻译] 翻译缓存已彻底清除');
-      }
-    } catch (error) {
-      if (CONFIG.debugMode) {
-        console.error('[GitHub 中文翻译] 清除缓存时出错:', error);
-      }
-
-      try {
-        if (dictionaryManager.cacheManager) dictionaryManager.cacheManager.clearCache();
-        if (elementSelector.elementCache) elementSelector.elementCache = new WeakMap();
-        dictionaryManager.cacheManager.cacheStats = { hits: 0, misses: 0, evictions: 0, size: 0 };
-      } catch (fallbackError) {
-        if (CONFIG.debugMode) {
-          console.error('[GitHub 中文翻译] 基本缓存清理也失败:', fallbackError);
-        }
-      }
-    }
-  },
-
-  warmUpCache(isPageUnloading) {
-    if (!CONFIG.performance?.enableTranslationCache) {
-      return;
-    }
-
-    try {
-      const commonKeys = Object.keys(dictionaryManager.dictionary)
-        .filter((key) => {
-          const value = dictionaryManager.dictionary[key];
-          return typeof value === 'string' && !value.startsWith('待翻译: ') && key.length <= 50;
-        })
-        .slice(0, 100);
-
-      commonKeys.forEach((key) => {
-        const value = dictionaryManager.dictionary[key];
-        dictionaryManager.cacheManager.setToCache(key, value, isPageUnloading);
-      });
-
-      if (CONFIG.debugMode) {
-        console.log(`[GitHub 中文翻译] 缓存预热完成，已预加载${commonKeys.length}个常用词条`);
-      }
-    } catch (error) {
-      console.error('[GitHub 中文翻译] 缓存预热失败:', error);
-    }
-  },
-};
-
-/**
- * 页面内容翻译（README / 文件正文）
- * @file src/userscript/translation-core/contentTranslator.js
- * @description 界面文案之外，按配置把 `.markdown-body` 内的正文文本节点做本地词典替换。
- *   只改文本节点，不摘除、不回插、不重排任何元素；代码块、行内代码与链接地址一律跳过。
- *   词典只有界面词条，长段落整句不会被改写（超过 120 字符只做精确匹配），因此这是
- *   「术语级补译」而非通用机器翻译——与项目「本地词典、离线、不改布局」的承诺一致。
- */
-
-/** README 页、文件页、Wiki 页的正文容器 */
-const CONTENT_ROOT_SELECTOR = '.markdown-body';
-
-/** 命中即整支文本不翻译的父标签 */
-const SKIP_PARENT_TAGS = new Set([
-  'PRE',
-  'CODE',
-  'SCRIPT',
-  'STYLE',
-  'TEXTAREA',
-  'INPUT',
-  'SVG',
-  'IMG',
-  'VIDEO',
-  'AUDIO',
-  'KBD',
-  'SAMP',
-  'VAR',
-]);
-
-/** 代码高亮、文件名、哈希等父 class 特征 */
-const SKIP_PARENT_CLASS = /(highlight|token|language-|blob-code|code-line|diff-line)/;
-
-/** 单次遍历的文本节点上限，避免超大 README 拖慢首屏 */
-const MAX_NODES_PER_PASS = 800;
-
-/**
- * 已处理过的文本节点：记录节点「上次处理时的归一化文本」而非仅存在性。
- * GitHub 是 React/turbo 页面，组件可能复用同一文本节点并回写原文（译文被英文覆盖）；
- * 若用 WeakSet 永久拦截，节点回写后正文补译将不会恢复（与菜单闪退回英文同类根因）。
- * 比对当前文本与记录基线：一致才跳过，不一致则放行重译。
- */
-const processedNodes = new WeakMap();
-
-/**
- * 判断文本节点是否参与内容翻译
- * @param {Node} node - 文本节点
- * @returns {boolean} 是否可翻译
- */
-function acceptNode(node) {
-  if (!node || node.nodeType !== 3) return false;
-
-  const current = node.nodeValue ? node.nodeValue.trim() : '';
-  const baseline = processedNodes.get(node);
-  // 文本未变更（含首轮无基线）才继续；组件回写原文导致内容变更时放行重译
-  if (baseline !== undefined && baseline === current) return false;
-
-  const parent = node.parentElement;
-  if (!parent) return false;
-  if (SKIP_PARENT_TAGS.has(parent.tagName)) return false;
-  if (SKIP_PARENT_CLASS.test(parent.className || '')) return false;
-  if (parent.closest('pre, code')) return false;
-
-  const text = node.nodeValue ? node.nodeValue.trim() : '';
-  if (!text || !/[A-Za-z]/.test(text)) return false;
-
-  // 链接的可见文字若是地址本身（href 或裸 URL），替换会把链接读成中文但地址不变，容易误解
-  if (parent.tagName === 'A') {
-    const href = parent.getAttribute('href') || '';
-    if (text === href || /^https?:\/\//.test(text)) return false;
-  }
-  return true;
-}
-
-const contentTranslator = {
-  /** 上一次遍历命中的可翻译节点数（用于面板与调试输出） */
-  lastRunCount: 0,
-
-  /**
-   * 内容翻译是否启用
-   * @returns {boolean} 配置关闭时返回 false
-   */
-  isEnabled() {
-    return CONFIG.performance?.enableContentTranslation !== false;
-  },
-
-  /**
-   * 收集本次要处理的正文容器
-   * @param {HTMLElement[]|null} scopeRoots - 增量翻译传入的容器；为空时全页扫描
-   * @returns {HTMLElement[]} 正文容器列表
-   */
-  collectRoots(scopeRoots) {
-    const set = new Set();
-    if (Array.isArray(scopeRoots) && scopeRoots.length > 0) {
-      scopeRoots.forEach((root) => {
-        if (!root || root.nodeType !== 1) return;
-        if (typeof root.matches === 'function' && root.matches(CONTENT_ROOT_SELECTOR)) {
-          set.add(root);
-        }
-        if (typeof root.querySelectorAll === 'function') {
-          root.querySelectorAll(CONTENT_ROOT_SELECTOR).forEach((el) => set.add(el));
-        }
-      });
-      return Array.from(set);
-    }
-    if (typeof document !== 'undefined' && document.querySelectorAll) {
-      return Array.from(document.querySelectorAll(CONTENT_ROOT_SELECTOR));
-    }
-    return [];
-  },
-
-  /**
-   * 翻译当前页面（或指定范围内）的正文内容
-   * @param {HTMLElement[]|null} [scopeRoots] - 增量翻译的容器范围
-   * @returns {number} 实际改写的文本节点数
-   */
-  translate(scopeRoots = null) {
-    if (!this.isEnabled()) return 0;
-    if (typeof document === 'undefined' || typeof NodeFilter === 'undefined') return 0;
-
-    const roots = this.collectRoots(scopeRoots);
-    let changed = 0;
-    for (const root of roots) {
-      if (changed >= MAX_NODES_PER_PASS) break;
-      changed += this.translateRoot(root, MAX_NODES_PER_PASS - changed);
-    }
-
-    this.lastRunCount = changed;
-    if (CONFIG.debugMode && changed > 0) {
-      console.log(`[GitHub 中文翻译] 内容翻译：改写 ${changed} 个文本节点`);
-    }
-    return changed;
-  },
-
-  /**
-   * 处理单个正文容器
-   * @param {HTMLElement} root - 正文容器
-   * @param {number} budget - 本次剩余节点预算
-   * @returns {number} 改写的文本节点数
-   */
-  translateRoot(root, budget = MAX_NODES_PER_PASS) {
-    if (!root || budget <= 0) return 0;
-
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-      acceptNode: (node) =>
-        acceptNode(node) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
-    });
-
-    const nodes = [];
-    while (walker.nextNode() && nodes.length < budget) {
-      nodes.push(walker.currentNode);
-    }
-
-    let changed = 0;
-    for (const node of nodes) {
-      const original = node.nodeValue || '';
-      const trimmed = original.trim();
-      const translated = dictionaryManager.getTranslatedText(trimmed);
-      if (!translated || translated === trimmed) {
-        processedNodes.set(node, trimmed);
-        continue;
-      }
-      // 保留原文首尾空白，避免缩进与换行被吃掉
-      const lead = original.slice(0, original.indexOf(trimmed));
-      const tail = original.slice(original.indexOf(trimmed) + trimmed.length);
-      node.nodeValue = `${lead}${translated}${tail}`;
-      // 记录改写后的归一化文本作为下一轮比对基线
-      processedNodes.set(node, (node.nodeValue || '').trim());
-      changed += 1;
-    }
-    return changed;
-  },
-};
-
-/**
- * 占位提示翻译模块
- * @file src/userscript/translation-core/placeholderTranslator.js
- * @description 搜索框、筛选框的提示语写在 placeholder 属性里，不是文本节点，
- *   元素翻译的整条链路都碰不到（「Find a repository…」「Type / to search」）。
- *   这里单独扫一遍 input / textarea，只改属性值，不动任何节点结构。
- */
-
-/** 只处理带 placeholder 的输入控件 */
-const PLACEHOLDER_SELECTOR = 'input[placeholder], textarea[placeholder]';
-
-/** 提示语普遍很短，过长的（如正文预填）不碰 */
-const MAX_PLACEHOLDER_LENGTH = 120;
-
-/** 已处理标记：避免同一控件被反复查询与改写 */
-const MARK_ATTRIBUTE = 'data-github-zh-placeholder';
-
-/**
- * 翻译范围内的占位提示
- * @param {Document|HTMLElement} [scope=document] - 查询范围
- * @returns {number} 实际改写的数量
- */
-function translatePlaceholders(scope = document) {
-  const root = scope && typeof scope.querySelectorAll === 'function' ? scope : document;
-  let translated = 0;
-
-  root.querySelectorAll(PLACEHOLDER_SELECTOR).forEach((element) => {
-    if (element.hasAttribute(MARK_ATTRIBUTE)) return;
-
-    const raw = element.getAttribute('placeholder') || '';
-    const trimmed = raw.trim();
-    if (!trimmed || trimmed.length > MAX_PLACEHOLDER_LENGTH) return;
-
-    const result = dictionaryManager.getTranslatedText(trimmed);
-    if (!result || typeof result !== 'string' || result === trimmed) return;
-
-    element.setAttribute('placeholder', result);
-    element.setAttribute(MARK_ATTRIBUTE, '1');
-    translated += 1;
-  });
-
-  return translated;
-}
-
-/**
- * 翻译批处理模块
- * @file src/userscript/translation-core/batchProcessor.js
- */
-
-async function processElementsInBatches(inputElements, getCurrentPageModeConfig) {
-  // 开关此前只存在于配置面板、没有任何代码读取，属于「假开关」；
-  // 关闭时跳过虚拟 DOM 的状态判定，直接用候选集合翻译
-  const elements =
-    CONFIG.performance?.enableVirtualDom === false
-      ? Array.from(inputElements || [])
-      : virtualDomManager.processElements(inputElements);
-  const modeConfig = getCurrentPageModeConfig();
-  const batchSize = modeConfig.batchSize || CONFIG.performance?.batchSize || 50;
-  const delay = CONFIG.performance?.batchDelay || 0;
-
-  if (!elements || !Array.isArray(elements) || elements.length === 0) {
-    return Promise.resolve();
-  }
-
-  const validElements = elements.filter((element) => element instanceof HTMLElement);
-
-  if (validElements.length <= batchSize) {
-    validElements.forEach((element) => {
-      try {
-        elementTranslator.translateElement(element);
-      } catch (error) {
-        ErrorHandler.handleError('翻译元素', error, ErrorHandler.ERROR_TYPES.DOM_OPERATION);
-      }
-    });
-    return Promise.resolve();
-  }
-
-  return new Promise((resolve) => {
-    const processBatch = (startIndex) => {
-      try {
-        const endIndex = Math.min(startIndex + batchSize, validElements.length);
-        const batch = validElements.slice(startIndex, endIndex);
-
-        batch.forEach((element) => {
-          try {
-            elementTranslator.translateElement(element);
-          } catch (error) {
-            ErrorHandler.handleError('翻译元素', error, ErrorHandler.ERROR_TYPES.DOM_OPERATION);
-          }
-        });
-
-        if (
-          CONFIG.performance?.logTiming &&
-          (endIndex % (batchSize * 5) === 0 || endIndex === validElements.length)
-        ) {
-          const progress = Math.round((endIndex / validElements.length) * 100);
-          console.log(
-            `[GitHub 中文翻译] 翻译进度: ${progress}%, 已处理: ${endIndex}/${validElements.length} 元素`,
-          );
-        }
-
-        if (endIndex < validElements.length) {
-          // 使用 setTimeout 而非 requestAnimationFrame：后台标签页中 rAF 被浏览器暂停，
-          // 会让返回的 Promise 永久挂起，错误恢复链也无法完成
-          setTimeout(() => processBatch(endIndex), delay);
-        } else {
-          resolve();
-        }
-      } catch (error) {
-        ErrorHandler.handleError('批处理过程', error, ErrorHandler.ERROR_TYPES.TRANSLATION);
-        resolve();
-      }
-    };
-
-    processBatch(0);
-  });
-}
-
-/**
- * 翻译执行逻辑模块
+ * 翻译执行入口
  * @file src/userscript/translation-core/translator.js
- * @version 1.13.28
- * @description 恢复操作改为 await 真实 Promise 结果，避免异步恢复失败时外层 Promise 永不 settle。
+ * @description v2：整页/指定区域都交给引擎做幂等对账。全量翻译按时间片推进，
+ *   路由切换会作废旧轮次；批处理失败时退到关键区域兜底，但不再重建任何状态。
  */
-
-/** 占位提示不在文本节点里，按本次翻译范围单独扫一遍 */
-function runPlaceholderTranslation(targetElements) {
-  if (Array.isArray(targetElements)) {
-    targetElements.forEach((root) => {
-      if (root && typeof root.querySelectorAll === 'function') translatePlaceholders(root);
-    });
-    return;
-  }
-  translatePlaceholders(document);
-}
-
-/** 翻译完成后统一记录性能数据 */
-function finishPerformance() {
-  elementTranslator.performanceData.translateEndTime = Date.now();
-  performanceMonitor.logPerformanceData();
-}
 
 /**
- * 批处理失败后执行「关键元素」恢复，并把恢复结果映射到外层 Promise
- * @param {unknown} batchError - 原始批处理错误
- * @param {() => void} resolve - 外层 Promise resolve
- * @param {(error: unknown) => void} reject - 外层 Promise reject
- * @returns {void}
+ * 翻译页面或指定区域
+ * @param {Array<Element>|null} [targetElements=null] - 指定范围；为空时翻全页
+ * @returns {Promise<void>} 完成后 resolve
  */
-function recoverFromBatchError(batchError, resolve, reject) {
-  const recovery = ErrorHandler.handleError(
-    '批处理过程',
-    batchError,
-    ErrorHandler.ERROR_TYPES.TRANSLATION,
-    {
-      retryable: true,
-      // 必须返回 Promise：recoveryManager 会 await 它并据此判断是否重试
-      recoveryFn: () => translateCriticalElementsOnly(),
-      maxRetries: 2,
-    },
-  );
-  Promise.resolve(recovery)
-    .then((ok) => {
-      finishPerformance();
-      if (ok) resolve();
-      else reject(batchError);
-    })
-    .catch((recoverError) => {
-      finishPerformance();
-      reject(recoverError);
-    });
-}
-
 async function translate(targetElements = null) {
   if (!dictionaryManager.dictionary || Object.keys(dictionaryManager.dictionary).length === 0) {
     dictionaryManager.init();
   }
 
   const pageMode = pageModeDetector.detectPageMode();
-  const modeConfig = pageModeDetector.getCurrentPageModeConfig();
-
   if (CONFIG.debugMode) {
-    console.log(`[GitHub 中文翻译] 当前页面模式: ${pageMode}`, modeConfig);
+    console.log(`[GitHub 中文翻译] 当前页面模式: ${pageMode}`);
   }
 
-  performanceMonitor.resetPerformanceData();
-  elementTranslator.performanceData.translateStartTime = Date.now();
+  resetPerformanceData();
+  markTranslationStart();
 
-  return new Promise((resolve, reject) => {
-    try {
-      let elements;
-
-      if (Array.isArray(targetElements)) {
-        // 增量触发传入的是关键区域容器；翻译器只处理元素自身的直接文本节点，
-        // 因此这里必须把容器展开成范围内的可翻译元素集合，否则增量翻译会失效
-        const collected = new Set();
-        targetElements.forEach((root) => {
-          if (!root || !(root instanceof HTMLElement)) return;
-          if (elementSelector.shouldTranslateElement(root)) {
-            collected.add(root);
-          }
-          elementSelector.getElementsToTranslate(root).forEach((el) => collected.add(el));
-        });
-        elements = Array.from(collected);
-        if (CONFIG.debugMode) {
-          console.log(`[GitHub 中文翻译] 翻译特定区域，目标元素数量: ${elements.length}`);
-        }
-      } else {
-        elements = elementSelector.getElementsToTranslate();
-        if (CONFIG.debugMode) {
-          console.log(`[GitHub 中文翻译] 翻译整个页面，目标元素数量: ${elements.length}`);
-        }
-      }
-
-      if (!elements || elements.length === 0) {
-        if (CONFIG.debugMode) {
-          console.log('[GitHub 中文翻译] 没有找到需要翻译的元素');
-        }
-        // 界面元素可能为 0，但 README / 文件正文仍在，内容翻译不能跟着跳过
-        contentTranslator.translate(Array.isArray(targetElements) ? targetElements : null);
-        runPlaceholderTranslation(targetElements);
-        performanceMonitor.logPerformanceData();
-        resolve();
-        return;
-      }
-
-      processElementsInBatches(elements, () => pageModeDetector.getCurrentPageModeConfig())
-        .then(() => {
-          // 界面文案翻译完成后再做正文补译：正文文本节点与界面选择器不重叠，串行更易排查
-          contentTranslator.translate(Array.isArray(targetElements) ? targetElements : null);
-          runPlaceholderTranslation(targetElements);
-          finishPerformance();
-          resolve();
-        })
-        .catch((batchError) => recoverFromBatchError(batchError, resolve, reject));
-    } catch (error) {
-      recoverFromBatchError(error, resolve, reject);
+  try {
+    if (Array.isArray(targetElements)) {
+      translateTargets(targetElements);
+    } else {
+      await translateDocument();
     }
-  });
+  } catch (error) {
+    const recovery = ErrorHandler.handleError(
+      '翻译执行',
+      error,
+      ErrorHandler.ERROR_TYPES.TRANSLATION,
+      {
+        retryable: true,
+        recoveryFn: () => elementTranslator.translateCriticalElementsOnly(),
+        maxRetries: 1,
+      },
+    );
+    await Promise.resolve(recovery).catch(() => {});
+  } finally {
+    markTranslationEnd();
+    performanceMonitor.logPerformanceData();
+  }
 }
 
+/** 只翻关键区域（装配根与降级链使用） */
 function translateCriticalElementsOnly() {
   return elementTranslator.translateCriticalElementsOnly();
 }
@@ -4478,8 +4060,17 @@ const translationCore = {
     return translateCriticalElementsOnly();
   },
 
+  /**
+   * 对页面监控送来的 DOM 变更批次做幂等对账
+   * @param {{texts?: Iterable<Text>, elements?: Iterable<Element>, subtrees?: Iterable<Element>}} batch - 变更集
+   * @returns {number} 改写次数
+   */
+  reconcileBatch(batch) {
+    return reconcileChanged(batch);
+  },
+
   cleanCache() {
-    cacheController.cleanCache(elementTranslator.performanceData);
+    cacheController.cleanCache();
   },
 
   clearCache() {
@@ -5301,7 +4892,6 @@ const configStore = {
         enablePartialMatch: settings.enablePartialMatch,
         enableContentTranslation: settings.enableContentTranslation,
         enableTranslationCache: settings.enableTranslationCache,
-        enableVirtualDom: settings.enableVirtualDom,
       },
     };
     try {
@@ -5459,12 +5049,6 @@ const configRenderer = {
         id: 'github-i18n-translation-cache',
         label: '启用翻译缓存',
         checked: config.performance.enableTranslationCache,
-      },
-      {
-        type: 'checkbox',
-        id: 'github-i18n-virtual-dom',
-        label: '启用虚拟DOM优化',
-        checked: config.performance.enableVirtualDom,
       },
     ]);
 
@@ -5943,7 +5527,6 @@ class ConfigUI {
       autoUpdate: document.getElementById('github-i18n-auto-update')?.checked || false,
       enableTranslationCache:
         document.getElementById('github-i18n-translation-cache')?.checked || false,
-      enableVirtualDom: document.getElementById('github-i18n-virtual-dom')?.checked || false,
     };
 
     // 写入消费方实际读取的路径（此前写成 CONFIG 顶层键，4 个开关均为空操作）
@@ -5951,7 +5534,6 @@ class ConfigUI {
     CONFIG.performance.enablePartialMatch = settings.enablePartialMatch;
     CONFIG.performance.enableContentTranslation = settings.enableContentTranslation;
     CONFIG.performance.enableTranslationCache = settings.enableTranslationCache;
-    CONFIG.performance.enableVirtualDom = settings.enableVirtualDom;
     CONFIG.updateCheck.enabled = settings.autoUpdate;
 
     this.saveUserSettings(settings);
@@ -6561,64 +6143,11 @@ const versionChecker = {
 /**
  * 页面监控状态模块
  * @file src/userscript/page-monitor/state.js
- * @description 承载节点检查缓存与事件监听登记（供 stop() 统一注销）；
- *   与 core/cacheManager.js（翻译结果 LRU 缓存）职责不同，故独立命名。
+ * @description 只登记需要统一注销的事件监听。节点检查缓存已随 v2 引擎删除
+ *   （引擎按当前 DOM 对账，不再缓存「检查过哪些节点」）。
  */
-
 const pageMonitorState = {
-  nodeCheckCache: new Map(),
-  lastCacheCleanupTime: Date.now(),
-  cacheCleanupTimerId: null,
   eventListeners: [],
-
-  /** 页面是否正在卸载（只读，单一来源为 core/pageLifecycle） */
-  get isPageUnloading() {
-    return isPageUnloading();
-  },
-
-  startCacheCleanupTimer() {
-    this.stopCacheCleanupTimer();
-    this.cacheCleanupTimerId = setInterval(() => {
-      if (!this.isPageUnloading) {
-        this.cleanupNodeCheckCache();
-      }
-    }, CONFIG.performance?.cacheCleanupInterval || 30000);
-  },
-
-  stopCacheCleanupTimer() {
-    if (this.cacheCleanupTimerId) {
-      clearInterval(this.cacheCleanupTimerId);
-      this.cacheCleanupTimerId = null;
-    }
-  },
-
-  cleanupNodeCheckCache() {
-    try {
-      const maxCacheSize = CONFIG.performance?.maxNodeCacheSize || 1000;
-      if (this.nodeCheckCache.size > maxCacheSize) {
-        const entriesToRemove = Math.floor(this.nodeCheckCache.size * 0.3);
-        const keysToRemove = Array.from(this.nodeCheckCache.keys()).slice(0, entriesToRemove);
-
-        keysToRemove.forEach((key) => {
-          this.nodeCheckCache.delete(key);
-        });
-
-        if (CONFIG.debugMode) {
-          console.log(`[GitHub 中文翻译] 清理了${keysToRemove.length}个节点检查缓存条目`);
-        }
-      }
-
-      this.lastCacheCleanupTime = Date.now();
-    } catch (error) {
-      if (CONFIG.debugMode) {
-        console.error('[GitHub 中文翻译] 清理节点检查缓存失败:', error);
-      }
-    }
-  },
-
-  clearCache() {
-    this.nodeCheckCache.clear();
-  },
 
   addEventListener(listener) {
     this.eventListeners.push(listener);
@@ -6726,1131 +6255,176 @@ const pathListener = {
 };
 
 /**
- * 全局导航观察根补绑模块
- * @file src/userscript/page-monitor/domObserver/globalNavRoot.js
- * @description 个人 / 组织页的横向 UnderlineNav 挂在全局 header 内，与主观察根
- * （main / 正文区）是兄弟关系，主根的 subtree 观察覆盖不到。这里维护已绑定的全局导航
- * 容器集合，并在观察器启动 / 回调中幂等补绑，避免导航 tab 被 React 回写英文后收不到变更。
+ * DOM 变更队列
+ * @file src/userscript/page-monitor/mutationQueue.js
+ * @description 所有 MutationRecord 都进队列，不做权重打分、不按页面模式白名单丢弃。
+ *   旧版用阈值判断「这次变更值不值得翻」，React 只回写一个文本节点时经常被整批丢掉，
+ *   译文就停在英文。队列用 Set 去重，同一节点一轮只处理一次。
  */
 
-/** 已绑定的全局导航容器（header / UnderlineNav），断开观察后需重绑 */
-const observedGlobalNavRoots = new Set();
+/** 待对账的元素（自身文本/属性/整句组） */
+const elements = new Set();
+/** 待对账的文本节点（正文或非候选宿主） */
+const texts = new Set();
+/** 待展开对账的新增子树根 */
+const subtrees = new Set();
 
-/** 可翻译英文：至少两个拉丁字母；脚本自身写入的译文都含中文，据此区分「谁写的」 */
-const TRANSLATABLE_LATIN_PATTERN = /[A-Za-z]{2}/;
-/** 中文 / 日文假名，命中即视为已汉化文本 */
-const CJK_PATTERN = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
-/** 判断新增元素文本时的采样长度，避免整棵子树 textContent 的全量拼接开销 */
-const TEXT_SAMPLE_LENGTH = 200;
-
-/** 单页最多绑定的全局导航容器数：移动端 / 桌面端会各渲染一份，限定上限兜住异常页面 */
-const MAX_GLOBAL_NAV_ROOTS = 8;
-
-/** 清空已绑定记录（观察器重绑 / 重启时调用） */
-function resetGlobalNavObserved() {
-  observedGlobalNavRoots.clear();
+/** 判断节点是否仍挂在文档上 */
+function connected(node) {
+  return Boolean(node && node.isConnected !== false);
 }
 
 /**
- * 补绑全局导航容器
- * @param {MutationObserver} observer 复用主观察器实例
- * @param {MutationObserverInit} observerConfig 主观察器配置
- * @returns {boolean} 本次是否新绑定了任一全局导航容器
- * @description 每个选择器取全部命中节点，而不是只取第一个：GitHub 会同时渲染移动端 /
- *   桌面端两份导航，仓库页也同时存在「仓库 tab」与「文件列表」两条 UnderlineNav。
- *   只绑第一个会让另一份被 React 回写后永远停在英文，而它正好是某个断点下的可见副本。
- */
-function ensureGlobalNavObserved(observer, observerConfig) {
-  let newlyBound = false;
-
-  // 清掉已脱离文档的旧根：否则同一位置重新渲染出的新节点会被误判成「已绑定」
-  for (const root of observedGlobalNavRoots) {
-    if (!root.isConnected) observedGlobalNavRoots.delete(root);
-  }
-
-  for (const selector of GLOBAL_NAVIGATION_SELECTORS) {
-    let roots;
-    try {
-      roots = document.querySelectorAll(selector);
-    } catch (_error) {
-      continue;
-    }
-    for (const root of roots) {
-      if (observedGlobalNavRoots.size >= MAX_GLOBAL_NAV_ROOTS) break;
-      if (observedGlobalNavRoots.has(root)) continue;
-      try {
-        observer.observe(root, { ...observerConfig, childList: true, subtree: true });
-        observedGlobalNavRoots.add(root);
-        newlyBound = true;
-      } catch (error) {
-        if (CONFIG.debugMode) {
-          console.warn('[GitHub 中文翻译] 观察全局导航容器失败:', selector, error);
-        }
-      }
-    }
-  }
-  return newlyBound;
-}
-
-/**
- * 文本是否「值得重译」：含拉丁字母且不含中文
- * @param {string} text - 待判定文本
- * @returns {boolean} 需要重译返回 true
- * @description 脚本写入的译文都含中文（`Code` → `代码`），因此本判定天然排除自激回环；
- *   React 回写的英文才命中。
- */
-function hasTranslatableLatin(text) {
-  const value = (text || '').trim();
-  if (value.length < 2) return false;
-  return TRANSLATABLE_LATIN_PATTERN.test(value) && !CJK_PATTERN.test(value);
-}
-
-/**
- * 取出变更所属元素节点
- * @param {Node} node - 变更目标 / 新增节点
- * @returns {Element|null} 元素节点
- */
-function elementOf(node) {
-  if (!node) return null;
-  return node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
-}
-
-/**
- * 元素是否位于全局导航容器内
- * @param {Element} element - 目标元素
- * @returns {boolean} 命中任一全局导航选择器返回 true
- */
-function isInsideGlobalNavigation(element) {
-  if (!element || typeof element.closest !== 'function') return false;
-  return GLOBAL_NAVIGATION_SELECTORS.some((selector) => {
-    try {
-      return Boolean(element.closest(selector));
-    } catch (_error) {
-      return false;
-    }
-  });
-}
-
-/**
- * 全局导航里是否有「英文重新出现」的文本变更
- * @param {MutationRecord[]} mutations - 观察器变更记录
- * @returns {boolean} 需要为导航单独触发一次翻译
- * @description 加权阈值按「整批变更」判定，且只检查前 `maxMutationProcessing` 条记录。
- *   React 重渲染一个页面往往产生数百条记录（属性、骨架节点增删），导航 tab 的文本回写
- *   排在末尾，会被挤在检查窗口之外，`contentChanges` 记为 0 → 整批判定「不值得翻译」，
- *   tab 就永久停在英文。导航文案体量很小，这里给它一条不经过阈值的专用通道。
- */
-function isGlobalNavContentMutation(mutations) {
-  if (!Array.isArray(mutations) || mutations.length === 0) return false;
-
-  for (const mutation of mutations) {
-    if (!mutation || !mutation.target) continue;
-
-    if (mutation.type === 'characterData') {
-      const newValue = mutation.target.textContent || '';
-      if ((mutation.oldValue || '').trim() === newValue.trim()) continue;
-      if (!hasTranslatableLatin(newValue)) continue;
-      if (isInsideGlobalNavigation(elementOf(mutation.target))) return true;
-      continue;
-    }
-
-    if (mutation.type === 'childList' && mutation.addedNodes && mutation.addedNodes.length > 0) {
-      const hasLatinText = Array.from(mutation.addedNodes).some((node) => {
-        if (node.nodeType !== Node.ELEMENT_NODE && node.nodeType !== Node.TEXT_NODE) return false;
-        return hasTranslatableLatin(
-          (node.textContent || '').slice(0, TEXT_SAMPLE_LENGTH),
-        );
-      });
-      if (!hasLatinText) continue;
-      if (isInsideGlobalNavigation(elementOf(mutation.target))) return true;
-    }
-  }
-
-  return false;
-}
-
-/**
- * DOM观察器配置与节点选择模块
- * @file src/userscript/page-monitor/domObserver.config.js
- */
-
-const domObserverConfig = {
-  selectOptimalRootNode(pageMode) {
-    const effectivePageMode = pageMode || pageModeDetector.detectPageMode();
-    let candidateSelectors;
-
-    switch (effectivePageMode) {
-      case 'search':
-        candidateSelectors = ['.codesearch-results', '#js-pjax-container', 'main', 'body'];
-        break;
-      case 'issues':
-      case 'pullRequests':
-        candidateSelectors = [
-          '.js-discussion',
-          '.issue-details',
-          '#js-issue-title',
-          '#js-pjax-container',
-          'main',
-          'body',
-        ];
-        break;
-      case 'repository':
-        candidateSelectors = [
-          '#js-repo-pjax-container',
-          '.repository-content',
-          '.application-main',
-          'body',
-        ];
-        break;
-      case 'notifications':
-        candidateSelectors = [
-          '.notifications-list',
-          '.notification-shelf',
-          '#js-pjax-container',
-          'main',
-          'body',
-        ];
-        break;
-      case 'wiki':
-        candidateSelectors = [
-          '.wiki-wrapper',
-          '.markdown-body',
-          '#js-pjax-container',
-          'main',
-          'body',
-        ];
-        break;
-      case 'actions':
-        candidateSelectors = [
-          '.workflow-run-list',
-          '.workflow-jobs',
-          '.workflow-run-header',
-          '#js-pjax-container',
-          'main',
-          'body',
-        ];
-        break;
-      case 'projects':
-        candidateSelectors = [
-          '.project-layout',
-          '.project-columns',
-          '#js-pjax-container',
-          'main',
-          'body',
-        ];
-        break;
-      default:
-        candidateSelectors = ['#js-pjax-container', 'main', '.application-main', 'body'];
-    }
-
-    for (const selector of candidateSelectors) {
-      const element = document.querySelector(selector);
-      if (element && element.textContent.trim().length > 0) {
-        return element;
-      }
-    }
-
-    return document.body;
-  },
-
-  getOptimizedObserverConfig(inputPageMode) {
-    const pageMode = inputPageMode || pageModeDetector.detectPageMode();
-    const baseConfig = { childList: true };
-
-    if (!CONFIG.performance?.ignoreCharacterDataMutations) {
-      baseConfig.characterData = true;
-      baseConfig.characterDataOldValue = true;
-    }
-
-    const complexPages = ['wiki', 'issues', 'pullRequests', 'markdown'];
-    const simplePages = ['search', 'codespaces', 'marketplace'];
-
-    if (complexPages.includes(pageMode)) {
-      baseConfig.subtree = CONFIG.performance?.observeSubtree;
-    } else if (simplePages.includes(pageMode)) {
-      baseConfig.subtree = false;
-    } else {
-      baseConfig.subtree = CONFIG.performance?.observeSubtree;
-    }
-
-    if (CONFIG.performance?.observeAttributes && !CONFIG.performance?.ignoreAttributeMutations) {
-      baseConfig.attributes = true;
-      baseConfig.attributeFilter = CONFIG.performance?.importantAttributes || [
-        'id',
-        'class',
-        'href',
-        'title',
-      ];
-    }
-
-    return baseConfig;
-  },
-};
-
-/**
- * DOM 变更记录累计
- * @file src/userscript/page-monitor/domObserver/mutationBacklog.js
- * @description debounce 只把「最后一次调用」的参数交给回调，而 MutationObserver 按微任务
- *   分批投递记录：React 连续重渲染时，前面几批记录会被整批丢掉（导航 tab 的文本回写常常
- *   就在其中，丢掉后既不触发重译、也不会再补）。这里自行累计，回调消费时一次性取走。
- */
-
-/** 累计上限：只用于兜住极端情况下的内存占用，正常批次远小于该值 */
-const BACKLOG_LIMIT = 2000;
-
-/** 跨回调累计的变更记录 */
-let pending = [];
-
-/**
- * 追加一批变更记录
- * @param {MutationRecord[]} mutations - 观察器本次投递的记录
+ * 把一批 MutationRecord 放入队列
+ * @param {MutationRecord[]} records - 观察器回调记录
  * @returns {void}
  */
-function pushMutations(mutations) {
-  if (!mutations || mutations.length === 0) return;
-  for (const mutation of mutations) pending.push(mutation);
-  if (pending.length > BACKLOG_LIMIT) {
-    pending = pending.slice(-BACKLOG_LIMIT);
-  }
-}
-
-/**
- * 取走全部累计记录并清空
- * @returns {MutationRecord[]} 累计的变更记录
- */
-function takeMutations() {
-  const taken = pending;
-  pending = [];
-  return taken;
-}
-
-/** 清空累计记录（观察器重建时调用） */
-function resetMutationBacklog() {
-  pending = [];
-}
-
-/**
- * Primer Portal 观察根
- * @file src/userscript/page-monitor/domObserver/portalRoot.js
- * @description GitHub 的弹窗、下拉菜单与命令面板都经 portal 挂到 `#__primerPortalRoot__`，
- *   不在 `main` 等常规根节点内：只观察主根节点会漏掉这些「点开才出现」的界面文案。
- *   该容器由 React 稍后创建，因此支持在后续回调中补绑，并在启动阶段有限次重试。
- */
-
-/** 已绑定的 Primer Portal 根节点（断开观察后需重绑） */
-let observedPortalRoot = null;
-
-/** Portal 根延迟绑定定时器 */
-let portalBindTimer = null;
-
-/** Portal 根补绑的尝试次数与间隔 */
-const PORTAL_BIND_MAX_ATTEMPTS = 6;
-const PORTAL_BIND_INTERVAL_MS = 1000;
-
-/** 重置绑定状态并清理定时器（观察器重建时调用） */
-function resetPortalRootObserved() {
-  observedPortalRoot = null;
-  if (portalBindTimer) {
-    clearTimeout(portalBindTimer);
-    portalBindTimer = null;
-  }
-}
-
-/**
- * 确认 Portal 根节点已被观察（幂等）
- * @param {MutationObserver} observer 复用主观察器实例
- * @param {Node} rootNode 已经观察的主根节点
- * @param {MutationObserverInit} observerConfig 主观察器配置
- * @returns {boolean} 本次是否新绑定了 Portal 根
- */
-function ensurePortalRootObserved(observer, rootNode, observerConfig) {
-  if (observedPortalRoot && observedPortalRoot.isConnected) return false;
-  const portalRoot = document.getElementById('__primerPortalRoot__');
-  if (!portalRoot || portalRoot === rootNode) return false;
-  try {
-    // portal 容器的变化不落在主根节点里，恒需 childList + subtree
-    observer.observe(portalRoot, { ...observerConfig, childList: true, subtree: true });
-    observedPortalRoot = portalRoot;
-    return true;
-  } catch (error) {
-    if (CONFIG.debugMode) {
-      console.warn('[GitHub 中文翻译] 观察 Portal 根节点失败:', error);
-    }
-    return false;
-  }
-}
-
-/**
- * 定时补绑 Portal 根：页面加载完再点开菜单时主根节点已静止，
- * 单靠 mutation 回调里的补绑不会再被触发，因此在启动阶段有限次重试。
- * @param {MutationObserver} observer 主观察器实例
- * @param {Node} rootNode 已观察的主根节点
- * @param {MutationObserverInit} observerConfig 主观察器配置
- * @param {number} attempt 当前尝试序号
- * @returns {void}
- */
-function schedulePortalRootBinding(observer, rootNode, observerConfig, attempt) {
-  if (attempt >= PORTAL_BIND_MAX_ATTEMPTS) return;
-  if (observedPortalRoot && observedPortalRoot.isConnected) return;
-  portalBindTimer = setTimeout(() => {
-    if (ensurePortalRootObserved(observer, rootNode, observerConfig)) return;
-    schedulePortalRootBinding(observer, rootNode, observerConfig, attempt + 1);
-  }, PORTAL_BIND_INTERVAL_MS);
-}
-
-/**
- * Portal 容器内是否新增了带文本的节点（弹窗、下拉菜单、命令面板）
- * @param {MutationRecord[]} mutations 观察器产生的变更记录
- * @returns {boolean} 是否需要在 Portal 内触发一次翻译
- */
-function isPortalContentMutation(mutations) {
-  if (!observedPortalRoot) return false;
-  return mutations.some((mutation) => {
-    if (mutation.type !== 'childList') return false;
-    const target = mutation.target;
-    const inPortal =
-      target === observedPortalRoot ||
-      (target && target.isConnected && observedPortalRoot.contains(target));
-    if (!inPortal) return false;
-    return Array.from(mutation.addedNodes).some(
-      (node) => node.nodeType === Node.ELEMENT_NODE && (node.textContent || '').trim().length > 0,
-    );
-  });
-}
-
-/**
- * DOM观察器启动模块
- * @file src/userscript/page-monitor/domObserver/setup.js
- */
-
-function setupDomObserver(domObserver, translationTriggerCallback) {
-  try {
-    resetPortalRootObserved();
-    resetGlobalNavObserved();
-    if (domObserver.observer) {
-      try {
-        domObserver.observer.disconnect();
-        domObserver.observer = null;
-      } catch (error) {
-        if (CONFIG.debugMode) {
-          console.warn('[GitHub 中文翻译] 断开现有observer失败:', error);
-        }
-      }
-    }
-
-    const pageMode = pageModeDetector.detectPageMode();
-    const rootNode = domObserverConfig.selectOptimalRootNode(pageMode);
-    const observerConfig = domObserverConfig.getOptimizedObserverConfig(pageMode);
-
-    if (CONFIG.debugMode) {
-      console.log('[GitHub 中文翻译] 当前页面模式:', pageMode);
-    }
-
-    const handleMutations = () => {
-      const mutations = takeMutations();
-      try {
-        // Portal 根由 React 在页面脚本之后才创建，这里每次回调时补绑一次（幂等）
-        const portalNewlyBound = ensurePortalRootObserved(
-          domObserver.observer,
-          rootNode,
-          observerConfig,
-        );
-        // 全局导航容器可能晚于主观察根出现，回调里同样幂等补绑一次
-        const globalNavNewlyBound = ensureGlobalNavObserved(domObserver.observer, observerConfig);
-        const pageMode = pageModeDetector.detectPageMode();
-        // 弹窗与下拉菜单的插入不走常规内容判定（profile / dashboard 模式下 childList 一律返回 false），
-        // 这里单独放行，否则「点开才出现」的界面文案会永远停在英文
-        const portalChanged = isPortalContentMutation(mutations);
-        // 导航 tab 的文本回写常被大批量重渲染记录挤出阈值检查窗口，单独放行
-        const globalNavChanged = isGlobalNavContentMutation(mutations);
-        if (
-          portalNewlyBound ||
-          globalNavNewlyBound ||
-          portalChanged ||
-          globalNavChanged ||
-          domObserver.shouldTriggerTranslation(mutations, pageMode)
-        ) {
-          if (translationTriggerCallback) {
-            translationTriggerCallback();
-          }
-        }
-      } catch (error) {
-        console.error('[GitHub 中文翻译] 处理DOM变化时出错:', error);
-      }
-    };
-
-    resetMutationBacklog();
-    const debouncedHandle = debounce(handleMutations, CONFIG.debounceDelay || 300);
-
-    domObserver.observer = new MutationObserver((mutations) => {
-      // 记录跨回调累计：debounce 只保留最后一次调用的参数，批次会被丢掉
-      pushMutations(mutations);
-      debouncedHandle();
-    });
-
-    if (rootNode) {
-      try {
-        domObserver.observer.observe(rootNode, observerConfig);
-        ensurePortalRootObserved(domObserver.observer, rootNode, observerConfig);
-        ensureGlobalNavObserved(domObserver.observer, observerConfig);
-        schedulePortalRootBinding(domObserver.observer, rootNode, observerConfig, 0);
-        if (CONFIG.debugMode) {
-          console.log(
-            '[GitHub 中文翻译] DOM观察器已启动，观察范围:',
-            rootNode.tagName + (rootNode.id ? '#' + rootNode.id : ''),
-          );
-        }
-      } catch (error) {
-        if (CONFIG.debugMode) {
-          console.error('[GitHub 中文翻译] 启动DOM观察者失败:', error);
-        }
-        setupFallbackMonitoring();
-      }
-    } else {
-      console.error('[GitHub 中文翻译] 无法找到合适的观察节点，回退到body');
-      const domLoadedHandler = () => {
-        try {
-          setupDomObserver(domObserver, translationTriggerCallback);
-        } catch (error) {
-          if (CONFIG.debugMode) {
-            console.error('[GitHub 中文翻译] DOMContentLoaded后启动观察者失败:', error);
-          }
-        }
-      };
-      document.addEventListener('DOMContentLoaded', domLoadedHandler);
-      pageMonitorState.addEventListener({
-        target: document,
-        type: 'DOMContentLoaded',
-        handler: domLoadedHandler,
-      });
-    }
-  } catch (error) {
-    console.error('[GitHub 中文翻译] 设置DOM观察器失败:', error);
-    setupFallbackMonitoring();
-  }
-}
-
-function setupFallbackMonitoring() {
-  if (CONFIG.debugMode) {
-    console.log('[GitHub 中文翻译] 使用降级监控方案');
-  }
-}
-
-/**
- * 页面分析模块
- * @file src\userscript\page-monitor\pageAnalyzer.js
- * @version 1.9.21
- * @date 2026-06-10
- * @author Sut
- * @description 分析页面类型和关键区域
- */
-
-/** 增量关键区域上限：容器粒度很粗，再多就是重复遍历同一棵子树 */
-const MAX_KEY_AREA_COUNT = 12;
-
-const pageAnalyzer = {
-  isComplexPage() {
-    const complexPaths = [/\/pull\/\d+/, /\/issues\/\d+/, /\/blob\//, /\/commit\//, /\/compare\//];
-
-    return complexPaths.some((pattern) => pattern.test(window.location.pathname));
-  },
-
-  getQuickPathThresholdByPageMode(pageMode) {
-    const thresholds = {
-      search: 5,
-      issues: 4,
-      pullRequests: 4,
-      wiki: 6,
-      actions: 5,
-      codespaces: 3,
-    };
-    return thresholds[pageMode] || 3;
-  },
-
-  getModeSpecificThreshold(pageMode) {
-    const thresholds = {
-      issues: 0.35,
-      pullRequests: 0.35,
-      wiki: 0.4,
-      search: 0.3,
-      codespaces: 0.25,
-    };
-    return thresholds[pageMode];
-  },
-
-  getMinTextLengthByPageMode(pageMode) {
-    const lengths = {
-      issues: 4,
-      pullRequests: 4,
-      wiki: 5,
-      search: 3,
-    };
-    return lengths[pageMode] || CONFIG.performance?.minTextLengthToTranslate || 3;
-  },
-
-  shouldSkipElementByPageMode(element, pageMode) {
-    if (!element || !pageMode) return false;
-
-    if (
-      element.tagName === 'CODE' ||
-      element.tagName === 'SCRIPT' ||
-      element.tagName === 'STYLE' ||
-      element.classList.contains('blob-code')
-    ) {
-      return true;
-    }
-
-    switch (pageMode) {
-      case 'codespaces':
-        return (
-          element.classList.contains('terminal') ||
-          element.classList.contains('command-input') ||
-          element.dataset.terminal
-        );
-      case 'wiki':
-        return (
-          element.classList.contains('codehilite') ||
-          element.classList.contains('highlight') ||
-          element.closest('.highlight')
-        );
-      case 'issues':
-      case 'pullRequests':
-        return element.classList.contains('blob-code') || element.classList.contains('diff-line');
-      case 'search':
-        if (element.classList.contains('search-match')) {
-          return false;
-        }
-        return element.classList.contains('text-small') || element.classList.contains('link-gray');
-      default:
-        return false;
-    }
-  },
-
-  identifyKeyTranslationAreas() {
-    const keySelectors = [];
-    const path = window.location.pathname;
-
-    if (/\/pull\/\d+/.test(path) || /\/issues\/\d+/.test(path)) {
-      keySelectors.push('.js-discussion', '.issue-details', '.js-issue-title', '.js-issue-labels');
-    } else if (/\/blob\//.test(path)) {
-      keySelectors.push('.blob-wrapper', '.file-header', '.file-info');
-    } else if (/\/commit\//.test(path)) {
-      keySelectors.push('.commit-meta', '.commit-files', '.commit-body', '.commit-desc');
-    } else if (/\/notifications/.test(path)) {
-      keySelectors.push('.notifications-list', '.notification-shelf');
-    } else if (/\/actions/.test(path)) {
-      keySelectors.push('.workflow-run-list', '.workflow-jobs', '.workflow-run-header');
-    } else if (/\/settings/.test(path)) {
-      keySelectors.push('.settings-content', '.js-settings-content');
-    } else if (/\/projects/.test(path)) {
-      keySelectors.push('.project-layout', '.project-columns');
-    } else if (/\/wiki/.test(path)) {
-      keySelectors.push('.wiki-wrapper', '.markdown-body');
-    } else if (/\/search/.test(path)) {
-      keySelectors.push('.codesearch-results', '.search-title');
-    } else if (/\/orgs\//.test(path) || /\/users\//.test(path)) {
-      keySelectors.push(
-        '.org-profile',
-        '.profile-timeline',
-        '.user-profile-sticky-header',
-        '.user-profile-main',
-      );
-    } else if (/\/repos\/\w+\/\w+/.test(path)) {
-      keySelectors.push('.repository-content', '.repository-meta-content', '.readme');
-    } else {
-      keySelectors.push('.repository-content', '.profile-timeline', '.application-main', 'main');
-    }
-
-    const elements = [];
-    for (const selector of keySelectors) {
-      const element = document.querySelector(selector);
-      if (element) {
-        elements.push(element);
-      }
-    }
-
-    // 弹窗、下拉菜单与命令面板经 Primer Portal 挂载，不在上述任何区域里：
-    // 不显式纳入的话，点开菜单后的新文案即便触发翻译也只会在关键区域里打转
-    const portalRoot = document.getElementById('__primerPortalRoot__');
-    if (portalRoot && portalRoot.childElementCount > 0) {
-      elements.push(portalRoot);
-    }
-
-    // 个人 / 组织页的横向 UnderlineNav（Overview / Repositories / Projects / …）挂在
-    // 全局 header 内，不在 main / 正文关键区域里。React/turbo 把这些 tab 文本回写英文后，
-    // 增量翻译若只盯着正文区域，导航会永远停在英文。这里把全局导航容器一并纳入作用域。
-    // 取全部命中节点：移动端 / 桌面端各渲染一份，仓库页还同时有「仓库 tab」与「文件列表」。
-    GLOBAL_NAVIGATION_SELECTORS.forEach((selector) => {
-      let matched;
-      try {
-        matched = document.querySelectorAll(selector);
-      } catch (_error) {
-        return;
-      }
-      for (const element of matched) {
-        if (elements.length >= MAX_KEY_AREA_COUNT) break;
-        if (!elements.includes(element)) {
-          elements.push(element);
-        }
-      }
-    });
-
-    if (elements.length === 0) {
-      const genericSelectors = ['#js-pjax-container', '.application-main', 'main', 'body'];
-      for (const selector of genericSelectors) {
-        const element = document.querySelector(selector);
-        if (element) {
-          elements.push(element);
-          break;
-        }
-      }
-    }
-
-    return elements;
-  },
-};
-
-/**
- * DOM观察器元素检查模块
- * @file src/userscript/page-monitor/domObserver/elementChecker.js
- * @description 忽略 / 重要元素判定：按页面模式走内置规则，结果写入 WeakMap 缓存。
- *   此前的 ignoreElements / importantElements 参数恒由调用方传空数组，
- *   相关配置表已删除，函数签名同步收敛。
- */
-
-/**
- * 判断元素是否应忽略（脚本 / 代码 / 终端等）
- * @param {Node} target - 目标节点
- * @param {WeakMap<Element, boolean>} [elementCheckCache] - 判定缓存
- * @param {string} [pageMode] - 页面模式
- * @returns {boolean} 是否忽略
- */
-function isElementIgnored(target, elementCheckCache, pageMode) {
-  if (target.nodeType !== Node.ELEMENT_NODE) {
-    return false;
-  }
-
-  const element = target;
-
-  if (elementCheckCache && elementCheckCache.has(element)) {
-    return elementCheckCache.get(element);
-  }
-
-  let shouldIgnore = false;
-
-  if (!shouldIgnore && pageMode) {
-    switch (pageMode) {
-      case 'codespaces':
-        shouldIgnore =
-          element.classList.contains('terminal') ||
-          element.tagName === 'PRE' ||
-          element.classList.contains('command-input');
-        break;
-      case 'wiki':
-        if (element.tagName === 'PRE' && element.classList.contains('codehilite')) {
-          shouldIgnore = true;
-        }
-        break;
-      case 'search':
-        if (element.tagName === 'CODE' && !element.classList.contains('search-match')) {
-          shouldIgnore = true;
-        }
-        break;
-      default:
-        break;
-    }
-  }
-
-  if (elementCheckCache) {
-    elementCheckCache.set(element, shouldIgnore);
-  }
-
-  return shouldIgnore;
-}
-
-/**
- * 判断元素是否属于「重要内容」（评论正文、wiki 正文、搜索结果等）
- * @param {Element} target - 目标元素
- * @param {WeakMap<Element, boolean>} [elementCheckCache] - 判定缓存
- * @param {string} [pageMode] - 页面模式
- * @returns {boolean} 是否重要
- */
-function isElementImportant(target, elementCheckCache, pageMode) {
-  if (target.nodeType !== Node.ELEMENT_NODE) {
-    return false;
-  }
-
-  if (pageMode && pageAnalyzer.shouldSkipElementByPageMode(target, pageMode)) {
-    return false;
-  }
-
-  if (elementCheckCache && elementCheckCache.has(target)) {
-    return elementCheckCache.get(target);
-  }
-
-  let isImportant = false;
-
-  if (!isImportant && pageMode) {
-    switch (pageMode) {
-      case 'issues':
-      case 'pullRequests':
-        isImportant =
-          target.classList.contains('comment-body') ||
-          target.classList.contains('timeline-comment-header');
-        break;
-      case 'wiki':
-        isImportant =
-          target.classList.contains('markdown-body') ||
-          target.tagName === 'H1' ||
-          target.tagName === 'H2';
-        break;
-      case 'search':
-        isImportant = target.classList.contains('search-match') || target.classList.contains('f4');
-        break;
-      case 'codespaces':
-        isImportant = target.classList.contains('codespace-status');
-        break;
-      default:
-        break;
-    }
-  }
-
-  if (elementCheckCache) {
-    elementCheckCache.set(target, isImportant);
-  }
-
-  return isImportant;
-}
-
-/**
- * DOM观察器阈值常量
- * @file src/userscript/page-monitor/domObserver/constants.js
- */
-
-const PAGE_MODE_THRESHOLDS = {
-  issues: { contentWeight: 1, importantWeight: 2, minContent: 3 },
-  pullRequests: { contentWeight: 1, importantWeight: 2, minContent: 3 },
-  wiki: { contentWeight: 1, importantWeight: 2, minContent: 4 },
-  search: { contentWeight: 1, importantWeight: 2, minContent: 3 },
-  codespaces: { contentWeight: 1, importantWeight: 2, minContent: 2 },
-};
-
-/**
- * 新增节点文本探测
- * @file src/userscript/page-monitor/domObserver/elementTextProbe.js
- * @description 判断新插入的元素里是否含有需要翻译的英文文本。
- *   用于 profile / dashboard / settings 这类「内容按需展开」的页面：
- *   原先 childList 一律判 false，展开后的表单与列表永远不会被翻译。
- */
-
-/** 探测节点数量上限，避免超大容器被逐个文本扫描 */
-const MAX_TEXT_PROBE_NODES = 60;
-
-/** NodeFilter.SHOW_TEXT 的常量，个别环境没有 NodeFilter 全局 */
-const SHOW_TEXT_NODE_FILTER = 4;
-
-/**
- * 新增元素里是否含有需要翻译的英文文本
- * @param {HTMLElement} element - 新增的元素节点
- * @param {number} minLength - 该页面的最小文本长度
- * @returns {boolean} 找到第一段「够长且含拉丁字母」的文本即返回 true
- */
-function containsTranslatableText(element, minLength) {
-  if (!element || !element.ownerDocument) return false;
-
-  const walker = element.ownerDocument.createTreeWalker(element, SHOW_TEXT_NODE_FILTER);
-  let checked = 0;
-  let node = walker.nextNode();
-
-  while (node && checked < MAX_TEXT_PROBE_NODES) {
-    checked += 1;
-    const text = (node.nodeValue || '').trim();
-    if (text.length >= minLength && /[A-Za-z]/.test(text)) return true;
-    node = walker.nextNode();
-  }
-
-  return false;
-}
-
-/**
- * DOM观察器变化分析模块
- * @file src/userscript/page-monitor/domObserver/mutationAnalyzer.js
- */
-
-function isMutationContentRelated(mutation, pageMode) {
-  try {
-    if (mutation.type === 'characterData' && mutation.target.nodeType === Node.TEXT_NODE) {
-      const oldValue = mutation.oldValue || '';
-      const newValue = mutation.target.textContent || '';
-
-      if (oldValue.trim() === newValue.trim()) {
-        return false;
-      }
-
-      const minLength = pageAnalyzer.getMinTextLengthByPageMode(pageMode);
-      return (
-        oldValue !== newValue &&
-        (newValue.length >= minLength ||
-          oldValue.length >= minLength ||
-          Math.abs(newValue.length - oldValue.length) >= 3)
-      );
-    }
-
-    if (
-      mutation.type === 'childList' &&
-      (mutation.addedNodes.length > 0 || mutation.removedNodes.length > 0)
-    ) {
-      return Array.from(mutation.addedNodes).some((node) => {
-        if (node.nodeType === Node.ELEMENT_NODE) {
-          const element = node;
-          if (
-            element.tagName === 'SCRIPT' ||
-            element.tagName === 'STYLE' ||
-            element.tagName === 'META'
-          ) {
-            return false;
-          }
-          if (pageMode) {
-            switch (pageMode) {
-              case 'issues':
-              case 'pullRequests':
-                return (
-                  element.classList.contains('comment-body') ||
-                  element.classList.contains('timeline-comment') ||
-                  element.classList.contains('js-issue-title')
-                );
-              case 'wiki':
-                return (
-                  element.classList.contains('markdown-body') || /^H[1-6]$/.test(element.tagName)
-                );
-              case 'codespaces':
-                if (
-                  element.classList.contains('terminal') ||
-                  element.classList.contains('command-input')
-                ) {
-                  return false;
-                }
-                break;
-              case 'search':
-                return (
-                  element.classList.contains('search-result') ||
-                  element.classList.contains('search-match')
-                );
-              default:
-                // profile / dashboard / settings / explore 等：内容常按需展开
-                // （更多仓库、折叠的编辑资料表单），只要新增节点里有可翻译文本就放行
-                return containsTranslatableText(
-                  element,
-                  pageAnalyzer.getMinTextLengthByPageMode(pageMode),
-                );
-            }
-          }
-          return true;
-        }
-        return node.nodeType === Node.TEXT_NODE;
-      });
-    }
-
-    return false;
-  } catch (_error) {
-    return false;
-  }
-}
-
-function calculateMutationWeights(mutation, pageMode, elementCheckCaches) {
-  const config = PAGE_MODE_THRESHOLDS[pageMode] || PAGE_MODE_THRESHOLDS.search;
-  const caches = elementCheckCaches || {};
-  let contentChanges = 0;
-  let importantChanges = 0;
-  let shouldTrigger = false;
-
-  if (mutation.target) {
-    const isIgnored = isElementIgnored(mutation.target, caches.ignoredCache, pageMode);
-
-    if (!isIgnored) {
-      const isImportant = isElementImportant(mutation.target, caches.importantCache, pageMode);
-
-      if (isImportant) {
-        shouldTrigger = true;
-      }
-    }
-
-    if (mutation.type === 'attributes') {
-      const importantAttributes = CONFIG.performance?.importantAttributes || ['title'];
-      if (importantAttributes.includes(mutation.attributeName)) {
-        importantChanges++;
-        if (importantChanges >= 3) {
-          shouldTrigger = true;
-        }
-      }
-    }
-
-    if (isMutationContentRelated(mutation, pageMode)) {
-      contentChanges++;
-      if (contentChanges >= Math.max(5, config.minContent)) {
-        shouldTrigger = true;
-      }
-    }
-  }
-
-  return { shouldTrigger, contentChanges, importantChanges };
-}
-
-function processMutationBatch(mutations, maxCheckCount, pageMode) {
-  // ignored / important 是两个独立的布尔判定，不能共用同一个 WeakMap：
-  // 否则先写入的 ignored=false 会让 isElementImportant 直接命中，重要元素永远无法触发翻译
-  const ignoredCache = new WeakMap();
-  const importantCache = new WeakMap();
-  let totalContentChanges = 0;
-  let totalImportantChanges = 0;
-
-  for (let i = 0; i < maxCheckCount; i++) {
-    const mutation = mutations[i];
-
-    if (mutation.type === 'characterData' && CONFIG.performance?.ignoreCharacterDataMutations) {
-      continue;
-    }
-    if (mutation.type === 'attributes' && CONFIG.performance?.ignoreAttributeMutations) {
+function enqueueMutations(records) {
+  for (const record of records) {
+    const target = record.target;
+    if (!connected(target)) continue;
+
+    if (record.type === 'characterData') {
+      texts.add(target);
+      if (target.parentElement) elements.add(target.parentElement);
       continue;
     }
 
-    const result = calculateMutationWeights(mutation, pageMode, {
-      ignoredCache,
-      importantCache,
-    });
-    totalContentChanges += result.contentChanges;
-    totalImportantChanges += result.importantChanges;
+    if (record.type === 'childList') {
+      if (target.nodeType === 1) elements.add(target);
+      record.addedNodes.forEach((node) => {
+        if (node.nodeType === 1) subtrees.add(node);
+        else if (node.nodeType === 3) texts.add(node);
+      });
+      continue;
+    }
 
-    if (result.shouldTrigger) {
-      return {
-        shouldTrigger: true,
-        contentChanges: totalContentChanges,
-        importantChanges: totalImportantChanges,
-      };
+    if (record.type === 'attributes' && target.nodeType === 1) {
+      elements.add(target);
     }
   }
+}
 
-  return {
-    shouldTrigger: false,
-    contentChanges: totalContentChanges,
-    importantChanges: totalImportantChanges,
+/**
+ * 取出一批待处理节点
+ * @param {number} [limit=150] - 每类节点单批上限
+ * @returns {{elements: Element[], texts: Text[], subtrees: Element[]}} 变更集
+ */
+function takeMutations(limit = 150) {
+  const take = (set) => {
+    const out = Array.from(set).slice(0, limit);
+    out.forEach((node) => set.delete(node));
+    return out;
   };
+  return { elements: take(elements), texts: take(texts), subtrees: take(subtrees) };
 }
 
-function checkWeightedThreshold(contentChanges, importantChanges, maxCheckCount, pageMode) {
-  const config = PAGE_MODE_THRESHOLDS[pageMode] || PAGE_MODE_THRESHOLDS.search;
-  const minContentChanges = config.minContent;
-
-  if (contentChanges < minContentChanges) {
-    return false;
-  }
-
-  const weightedChanges =
-    contentChanges * config.contentWeight + importantChanges * config.importantWeight;
-  const threshold = pageAnalyzer.getModeSpecificThreshold(pageMode) || 0.3;
-
-  return weightedChanges / maxCheckCount > threshold;
+/** 队列中待处理节点总数 */
+function pendingCount() {
+  return elements.size + texts.size + subtrees.size;
 }
 
-/**
- * DOM观察器触发逻辑模块
- * @file src/userscript/page-monitor/domObserver/trigger.js
- */
-
-function shouldTriggerTranslation(mutations, inputPageMode) {
-  const pageMode = inputPageMode || pageModeDetector.detectPageMode();
-  try {
-    if (!mutations || mutations.length === 0) {
-      return false;
-    }
-
-    const { mutationThreshold = 30, maxMutationProcessing = 50 } = CONFIG.performance || {};
-
-    const quickPathThreshold = pageAnalyzer.getQuickPathThresholdByPageMode(pageMode);
-    if (mutations.length <= quickPathThreshold) {
-      return detectImportantChanges(mutations, pageMode);
-    }
-
-    const maxCheckCount = Math.min(
-      mutations.length,
-      Math.max(mutationThreshold, maxMutationProcessing),
-    );
-
-    const batchResult = processMutationBatch(
-      mutations.slice(0, maxCheckCount),
-      maxCheckCount,
-      pageMode,
-    );
-
-    if (batchResult.shouldTrigger) {
-      return true;
-    }
-
-    return checkWeightedThreshold(
-      batchResult.contentChanges,
-      batchResult.importantChanges,
-      maxCheckCount,
-      pageMode,
-    );
-  } catch (error) {
-    console.error('[GitHub 中文翻译] 判断翻译触发条件时出错:', error);
-    return false;
-  }
-}
-
-function detectImportantChanges(mutations, pageMode) {
-  const importantCache = new WeakMap();
-  for (const mutation of mutations) {
-    if (mutation.target && mutation.target.nodeType === Node.ELEMENT_NODE) {
-      if (isElementImportant(mutation.target, importantCache, pageMode)) {
-        return true;
-      }
-    }
-    if (isMutationContentRelated(mutation, pageMode)) {
-      return true;
-    }
-  }
-  return false;
+/** 清空队列（停止监控时调用） */
+function clearQueue() {
+  elements.clear();
+  texts.clear();
+  subtrees.clear();
 }
 
 /**
- * DOM变化观察器模块
- * @file src/userscript/page-monitor/domObserver/index.js
+ * DOM 观察器
+ * @file src/userscript/page-monitor/domObserver.js
+ * @description 单观察器覆盖整棵文档：childList / characterData / attributes 全量捕获，
+ *   队列化后按时间片对账。旧版只在 main 与少数关键区域内观察，并把低权重变更丢掉，
+ *   React 回写正文、导航或弹层时没有任何后续补翻机会。
  */
+
+/** 观察配置：整棵文档、文本内容与可翻译属性 */
+const OBSERVER_OPTIONS = {
+  childList: true,
+  subtree: true,
+  characterData: true,
+  characterDataOldValue: true,
+  attributes: true,
+  attributeFilter: ['placeholder', 'title', 'aria-label'],
+};
+
+/** 单批处理后的让出间隔（毫秒） */
+const DRAIN_DELAY_MS = 16;
+/** 每批每类节点上限 */
+const BATCH_LIMIT = 150;
+
+/** 页面级容器整体更换时改走全量时间片翻译，避免同步遍历整页 */
+const PAGE_ROOT_SELECTOR = 'body, .application-main, #js-repo-pjax-container';
 
 const domObserver = {
   observer: null,
-  onTranslationTrigger: null,
-  errorCount: 0,
+  actions: null,
+  scheduled: false,
 
-  init(translationTriggerCallback) {
-    this.onTranslationTrigger = translationTriggerCallback;
-    setupDomObserver(this, translationTriggerCallback);
+  /**
+   * 启动观察
+   * @param {{reconcileBatch?: Function, translate?: Function}} actions - 翻译动作
+   * @returns {void}
+   */
+  init(actions) {
+    this.actions = actions || {};
+    this.start();
   },
 
-  shouldTriggerTranslation(mutations, inputPageMode) {
-    return shouldTriggerTranslation(mutations, inputPageMode);
+  start() {
+    if (this.observer || typeof MutationObserver === 'undefined') return;
+    const root = document.documentElement;
+    if (!root) return;
+    this.observer = new MutationObserver((records) => this.handle(records));
+    this.observer.observe(root, OBSERVER_OPTIONS);
   },
 
-  handleError(operation, error) {
-    const errorMessage = `[GitHub 中文翻译] ${operation}时出错: ${error.message}`;
-    if (CONFIG.debugMode) {
-      console.error(errorMessage, error);
-    } else {
-      console.error(errorMessage);
-    }
+  /**
+   * 观察器回调：入队并调度，不做任何过滤
+   * @param {MutationRecord[]} records - 变更记录
+   */
+  handle(records) {
+    if (!records || records.length === 0) return;
+    enqueueMutations(records);
+    this.schedule();
+  },
 
-    this.errorCount++;
+  schedule() {
+    if (this.scheduled) return;
+    this.scheduled = true;
+    setTimeout(() => this.drain(), DRAIN_DELAY_MS);
+  },
 
-    if (this.errorCount > (CONFIG.performance?.maxErrorCount || 5)) {
-      if (CONFIG.debugMode) {
-        console.log('[GitHub 中文翻译] 错误次数过多，尝试重启监控');
+  /** 取一批变更交给引擎；剩余节点继续下一片 */
+  drain() {
+    this.scheduled = false;
+    if (!this.actions?.reconcileBatch) return;
+
+    const batch = takeMutations(BATCH_LIMIT);
+    const pageRoots = batch.subtrees.filter((node) => {
+      try {
+        return node.matches(PAGE_ROOT_SELECTOR);
+      } catch (_error) {
+        return false;
       }
-      setTimeout(() => {
-        setupDomObserver(this, this.onTranslationTrigger);
-      }, 1000);
-      this.errorCount = 0;
+    });
+
+    if (pageRoots.length > 0) {
+      // 整页容器被替换：走全量翻译（内部时间片），其余变更下一轮继续
+      this.actions.translate?.();
+      batch.subtrees = batch.subtrees.filter((node) => !pageRoots.includes(node));
     }
+
+    try {
+      this.actions.reconcileBatch(batch);
+    } catch (error) {
+      if (CONFIG.debugMode) {
+        console.error('[GitHub 中文翻译] 变更对账失败:', error);
+      }
+    }
+
+    if (pendingCount() > 0) this.schedule();
   },
 
   stop() {
@@ -7858,184 +6432,45 @@ const domObserver = {
       this.observer.disconnect();
       this.observer = null;
     }
-  },
-};
-
-/**
- * 翻译触发模块
- * @file src\userscript\page-monitor\translationTrigger.js
- * @version 1.13.35
- * @date 2026-06-10
- * @author Sut
- * @description 管理翻译触发和节流
- */
-
-const translationTrigger = {
-  lastTranslateTimestamp: 0,
-  scheduledTranslate: null,
-  /**
-   * @type {null | { translate: Function, translateCriticalElementsOnly: Function }}
-   * 翻译动作：由装配根注入，页面监控不直接依赖翻译核心门面
-   */
-  translateActions: null,
-
-  /**
-   * 注入翻译动作
-   * @param {null | { translate: Function, translateCriticalElementsOnly: Function }} actions - 动作集合
-   */
-  setTranslateActions(actions) {
-    this.translateActions = actions || null;
-  },
-
-  /**
-   * 执行全页或指定元素翻译（动作未注入时静默跳过）
-   * @param {HTMLElement[] | null} [elements] - 待翻译元素，省略则整页
-   * @returns {Promise<void>}
-   */
-  async runTranslate(elements = null) {
-    if (!this.translateActions) {
-      if (CONFIG.debugMode) {
-        console.warn('[GitHub 中文翻译] 翻译动作未注入，跳过本次翻译触发');
-      }
-      return;
-    }
-    await this.translateActions.translate(elements);
-  },
-
-  /**
-   * 执行关键元素最小化翻译（错误恢复用）
-   * @returns {Promise<void>}
-   */
-  async runTranslateCritical() {
-    if (!this.translateActions) return;
-    await this.translateActions.translateCriticalElementsOnly();
-  },
-
-  translateWithThrottle() {
-    try {
-      const now = Date.now();
-      const minInterval = CONFIG.performance?.minTranslateInterval || 500;
-      const useSmartThrottling = CONFIG.performance?.useSmartThrottling !== false;
-
-      if (useSmartThrottling) {
-        const complexityFactor = pageAnalyzer.isComplexPage() ? 2 : 1;
-        const adjustedInterval = minInterval * complexityFactor;
-
-        if (now - this.lastTranslateTimestamp >= adjustedInterval) {
-          return this.delayedTranslate(0);
-        }
-
-        if (!this.scheduledTranslate) {
-          this.scheduledTranslate = setTimeout(() => {
-            this.scheduledTranslate = null;
-            this.delayedTranslate(0);
-          }, minInterval);
-        }
-
-        return null;
-      }
-
-      if (now - this.lastTranslateTimestamp >= minInterval) {
-        return this.delayedTranslate(0);
-      } else if (CONFIG.debugMode) {
-        console.log(
-          `[GitHub 中文翻译] 翻译请求被节流，距离上次翻译${now - this.lastTranslateTimestamp}ms`,
-        );
-      }
-    } catch (error) {
-      console.error('[GitHub 中文翻译] 翻译触发失败:', error);
-    }
-
-    return null;
-  },
-
-  async delayedTranslate() {
-    try {
-      this.lastTranslateTimestamp = Date.now();
-
-      const keyAreas = pageAnalyzer.identifyKeyTranslationAreas();
-
-      let startTime;
-
-      if (CONFIG.debugMode && CONFIG.performance?.logTiming) {
-        startTime = Date.now();
-      }
-
-      if (keyAreas.length > 0) {
-        await this.processElementsInBatches(keyAreas);
-        if (CONFIG.debugMode) {
-          console.log(`[GitHub 中文翻译] 已翻译关键区域: ${keyAreas.length} 个`);
-        }
-      } else {
-        await this.runTranslate();
-        if (CONFIG.debugMode) {
-          console.log('[GitHub 中文翻译] 已翻译整个页面');
-        }
-      }
-
-      if (CONFIG.debugMode && CONFIG.performance?.logTiming) {
-        console.log(`[GitHub 中文翻译] 翻译耗时: ${Date.now() - startTime}ms`);
-      }
-    } catch (error) {
-      this.handleTranslationError(error);
-    }
-  },
-
-  async processElementsInBatches(elements) {
-    const batchSize = CONFIG.performance?.batchSize || 100;
-
-    for (let i = 0; i < elements.length; i += batchSize) {
-      const batch = elements.slice(i, i + batchSize);
-      await this.runTranslate(batch);
-    }
-  },
-
-  async handleTranslationError(error) {
-    console.error('[GitHub 中文翻译] 翻译过程出错:', error);
-
-    if (CONFIG.performance?.enableErrorRecovery !== false) {
-      try {
-        await this.runTranslateCritical();
-        if (CONFIG.debugMode) {
-          console.log('[GitHub 中文翻译] 已尝试最小化翻译恢复');
-        }
-      } catch (recoverError) {
-        console.error('[GitHub 中文翻译] 错误恢复失败:', recoverError);
-      }
-    }
+    this.scheduled = false;
+    clearQueue();
   },
 };
 
 /**
  * 页面监控主模块
- * @file src\userscript\page-monitor\index.js
- * @version 1.13.35
- * @date 2026-06-10
- * @author Sut
- * @description 页面监控主入口，整合所有子模块
+ * @file src/userscript/page-monitor/index.js
+ * @description v2：单观察器 + 队列 + 路由全量对账。页面监控只负责「何时翻」，
+ *   翻什么、翻没翻由翻译引擎的注册表决定。
  */
 
 const pageMonitor = {
+  actions: {},
+
   init() {
     try {
       this.setupPageUnloadHandler();
 
       pathListener.init(() => {
-        translationTrigger.translateWithThrottle();
+        this.translateWithThrottle();
       });
 
-      domObserver.init(() => {
-        translationTrigger.translateWithThrottle();
-      });
-
-      pageMonitorState.startCacheCleanupTimer();
+      domObserver.init(this.buildObserverActions());
 
       if (CONFIG.debugMode) {
-        console.log('[GitHub 中文翻译] 页面监控初始化完成');
+        console.log('[GitHub 中文翻译] 页面监控初始化完成（全量观察）');
       }
     } catch (error) {
       console.error('[GitHub 中文翻译] 页面监控初始化失败:', error);
     }
+  },
+
+  /** 观察器只拿到两个动作，不直连翻译核心 */
+  buildObserverActions() {
+    return {
+      reconcileBatch: (batch) => this.actions.reconcileBatch?.(batch),
+      translate: () => this.actions.translate?.(),
+    };
   },
 
   setupPageUnloadHandler() {
@@ -8044,30 +6479,29 @@ const pageMonitor = {
       this.cleanup();
     };
 
-    // 保留 pageMonitorState 的监听器登记，便于 stop() 时统一移除
     registerPageUnloadHandler(unloadHandler, (type, handler) => {
       pageMonitorState.addEventListener({ target: window, type, handler });
     });
   },
 
+  /** 路由变化：整页重新对账（内部按时间片推进） */
   translateWithThrottle() {
-    return translationTrigger.translateWithThrottle();
+    return this.actions.translate?.();
   },
 
   /**
-   * 注入翻译动作（由装配根调用），页面监控只负责触发时机
-   * @param {{ translate: Function, translateCriticalElementsOnly: Function }} actions - 动作集合
+   * 注入翻译动作（由装配根调用）
+   * @param {{ translate: Function, translateCriticalElementsOnly?: Function, reconcileBatch?: Function }} actions - 动作集合
    */
   setTranslateActions(actions) {
-    translationTrigger.setTranslateActions(actions);
+    this.actions = actions || {};
+    if (domObserver.observer) domObserver.actions = this.buildObserverActions();
   },
 
   stop() {
     try {
       domObserver.stop();
       pathListener.stop();
-      pageMonitorState.stopCacheCleanupTimer();
-
       if (CONFIG.debugMode) {
         console.log('[GitHub 中文翻译] 页面监控已停止');
       }
@@ -8081,12 +6515,7 @@ const pageMonitor = {
   cleanup() {
     try {
       this.stop();
-      pageMonitorState.cleanupNodeCheckCache();
       pageMonitorState.cleanupEventListeners();
-
-      if (CONFIG.debugMode) {
-        console.log('[GitHub 中文翻译] 页面监控资源已完全清理');
-      }
     } catch (error) {
       if (CONFIG.debugMode) {
         console.error('[GitHub 中文翻译] 清理页面监控资源失败:', error);
@@ -8096,9 +6525,7 @@ const pageMonitor = {
 
   restart() {
     this.stop();
-    setTimeout(() => {
-      this.init();
-    }, 100);
+    setTimeout(() => this.init(), 100);
   },
 };
 
@@ -8169,21 +6596,22 @@ const lifecycleManager = {
         pageMonitor.setTranslateActions({
           translate: (elements) => translationCore.translate(elements),
           translateCriticalElementsOnly: () => translationCore.translateCriticalElementsOnly(),
+          reconcileBatch: (batch) => translationCore.reconcileBatch(batch),
         });
+      }
+
+      // 先挂观察器再首轮翻译：初始翻译按时间片推进，期间 React 的改动不能被漏掉
+      if (typeof pageMonitor !== 'undefined' && typeof pageMonitor.init === 'function') {
+        pageMonitor.init();
       }
 
       if (
         typeof translationCore !== 'undefined' &&
         typeof translationCore.translate === 'function'
       ) {
-        // translate 内部在批处理恢复失败时可能 reject，必须显式捕获，避免未处理的 Promise rejection
         translationCore.translate().catch((error) => {
           console.error('[GitHub 中文翻译] 初始翻译失败:', error);
         });
-      }
-
-      if (typeof pageMonitor !== 'undefined' && typeof pageMonitor.init === 'function') {
-        pageMonitor.init();
       }
 
       // 装配根注入：UI 不直连核心门面，核心也不感知 UI

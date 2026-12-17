@@ -1,5 +1,15 @@
 # Changelog
-## [Unreleased]
+## [2.0.0] - 2026-12-17
+
+### Changed（翻译引擎 MAJOR 重构：根治已译文案闪回英文）
+- **单一状态源取代四套不同步状态**：旧实现把「已翻译」拆成元素文本快照 `elementCache`、VirtualNode 内容指纹、`data-github-zh-translated` DOM 标记与 `processedNodes` WeakMap。任一状态与真实 DOM 脱节，译文被 React / turbo 回写后就会被误判为「已处理」而永不恢复。v2 在 `translation-core/engine/registry.js` 用 WeakMap 按文本节点记录 `{source, target, applied, groupOwner}`，元素属性与整句组同样登记；是否重翻只由「当前值 vs 上次写入值」比对决定，不再依赖任何永久标记。
+- **对账式增量取代一次性判定**：新增 `engine/textPlan.js`（单节点幂等对账，`current===applied` 直接返回、`current===source` 复用译文恢复并计入 `revertsRecovered`、否则重新查词典）、`engine/groupPlan.js`（整句组合并 / 模板句按当前节点值重建原文后重译，单节点被回写可恢复整句；句子被改成无词条内容时解散组并还原原文）、`engine/attributePlan.js`（placeholder / title / aria-label 同规则）、`engine/elementReconcile.js`（`reconcileElement` / `reconcileSubtree` / `reconcileBatch`）。
+- **整句翻译不再丢半句**：旧实现把整句合并翻译后把其余子文本节点置空却不登记原文，React 只回写其中一个节点时另一半永久丢失。v2 由 `groupPlan` 记录 `nodes/sources/applied/target`，任意节点被回写都按当前节点值重建逻辑原文再翻译。
+- **页面监控改为不丢事件的单观察器**：`document.documentElement` 单一 MutationObserver（childList / characterData / characterDataOldValue / attributes[placeholder,title,aria-label]），`mutationQueue.js` 用 Set 去重且不再按阈值 / 权重丢弃记录，16ms 批次 150 条，页面级容器整体替换走全量时间片；路由变化整页对账。删除按「整批变更加权」判定的 `pageAnalyzer`、`translationTrigger` 与只观察 main 的旧观察器，从根上消除「回写排在窗口末尾就被丢弃」。
+- **删除虚拟 DOM 与四套旁路模块**：移除 `core/virtualDom/`、`page-monitor/domObserver/`、`pageAnalyzer.js`、`translationTrigger.js`、`batchProcessor.js`、`elementSelector.js`、`contentTranslator.js`、`placeholderTranslator.js`、`elementTranslator/stats.js`；`elementTranslator/index.js` 降为引擎适配层，`performanceMonitor` / `cacheController` 改为读注册表统计。配置面板删除「启用虚拟 DOM 优化」开关。
+- **工作台与脚本共用词条口径**：新增 `src/i18n/entry-rules.js`（`UNTRANSLATED_PREFIX` / `isTranslatedValue` / `isTranslatableEntry` / `normalizeEntryKey`），接入 `dictionaryManager`、`dictionaryStats`、`lib/coverage-report.ts`、`lib/dictionary-io.js`；导入校验不再把对象值强转 `[object Object]`，改为跳过并回报跳过条数，`MergePatchPanel` 展示该数字。
+- **测试与门禁**：重写 `element-translator` / `content-translator` / `menu-structure` / `global-nav-scope` / `global-nav-hidden-copy` / `userscript-core-guards` / `userscript-integration` / `pattern-translations`，新增 `observer-queue` 与 `translation-revert`（覆盖首轮翻译、单节点回写恢复、整句组单节点回写、模板日期更新、属性回写、隐藏导航副本、局部改写还原原文、不自激回环）。全量 261 用例通过，产物 202.12 KB / 80 模块，`lint:length` 全绿。
+
 
 ### Fixed（仓库页顶部导航翻译回退）
 - **仓库页顶部 tab 译文被回写英文后长期不恢复**：现象是仓库页顶部（代码 / 问题 / 拉取请求 / 操作 / 项目 / 维基 / 安全与质量 / 洞察 / 设置）首轮翻译正常，跟随一次整块重渲染后变回英文并停在那里不再补译。三条根因：① 触发判定按「整批变更」加权，且只检查前 `maxMutationProcessing`（50）条记录——React 重渲染一次常产生数百条属性 / 骨架节点记录，tab 文本回写排在末尾，被挤出检查窗口后 `contentChanges` 记为 0，整批被判「不值得翻译」；② `debounce` 只把最后一次回调的参数交给处理函数，而 MutationObserver 按微任务分批投递，前面几批记录（tab 回写常在其中）被整批丢弃；③ 未登录态仓库页顶部换成营销头 `header.HeaderMktg`，既不在 `main` 内也不匹配既有全局导航选择器，既不观察也不进入增量作用域。处置：新增导航专用触发通道 `isGlobalNavContentMutation`（只在导航容器内出现「含拉丁字母且不含中文」的文本变更时放行，脚本自身写入的译文都含中文、天然不触发，无自激回环）；变更记录改为跨回调累计（拆出 `domObserver/mutationBacklog.js`），回调消费后清空，上限 2000 条兜底；`GLOBAL_NAVIGATION_SELECTORS` 补 `header[data-marketing-header]`、`header[class*="HeaderMktg"]` 与 `nav[aria-label="Repository"]`（仓库 tab 栏显式锚定 aria-label，不再只依赖随 Primer 版本变动的类名）；Portal 观察根拆出 `domObserver/portalRoot.js`，`setup.js` 由 218 行降到 134 行以守住 200 行门禁。新增 `tests/global-nav-trigger.test.mjs`（5 例）与 `global-nav-scope` 追加 1 例，锁定「大批量噪音把导航回写挤出阈值窗口时仍触发」「自身中文写入不自激」「跨批投递累积后仍识别」「营销头与仓库 tab 进入选择器与关键区域」。真机复验（注入本版本产物）：同一构造场景修复前导航停在英文，修复后 3 秒内恢复中文；静置 20 秒与顶栏搜索输入期间均无额外翻译触发（无自激）。

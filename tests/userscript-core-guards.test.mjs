@@ -2,7 +2,7 @@
  * 用户脚本核心边界条件与降级策略回归测试
  * @file tests/userscript-core-guards.test.mjs
  * @version 1.17.3
- * @description 覆盖标识符守卫、日期模板、选择器匹配、虚拟节点清理、错误降级与恢复重试。
+ * @description 覆盖标识符守卫、日期模板、选择器匹配、错误降级与恢复重试。
  */
 /* global document */
 import test, { after } from 'node:test';
@@ -28,9 +28,6 @@ const {
   getDirectText,
   isNumericOrSpecialOnly,
 } = await import('../src/userscript/translation-core/selectorUtils/matchers.js');
-const { collectStaleNodeIds, pickOldestNodeIds, removeNodes } =
-  await import('../src/userscript/core/virtualDom/cleanup.js');
-const { MAX_AGE_MS } = await import('../src/userscript/core/virtualDom/constants.js');
 const { ERROR_TYPES, DEFAULT_THRESHOLD } =
   await import('../src/userscript/core/errorHandler/constants.js');
 const { resolveErrorThreshold, applyEmergencyMeasure } =
@@ -90,29 +87,6 @@ test('直接文本统计忽略子元素文本并过滤纯数字特殊字符', ()
   assert.equal(getDirectText(host), 'Settings  now');
   assert.equal(isNumericOrSpecialOnly('123, 4'), true);
   assert.equal(isNumericOrSpecialOnly('Sign in'), false);
-});
-
-test('虚拟节点清理识别脱离文档与过期节点并按时间淘汰', () => {
-  const fresh = document.createElement('div');
-  const stale = document.createElement('div');
-  const detached = document.createElement('div');
-  document.body.append(fresh, stale);
-  const now = 1_000_000;
-  const nodes = new Map([
-    ['fresh', { element: fresh, lastUpdated: now }],
-    ['stale', { element: stale, lastUpdated: now - MAX_AGE_MS - 1 }],
-    ['detached', { element: detached, lastUpdated: now }],
-  ]);
-
-  assert.deepEqual(collectStaleNodeIds(nodes, now).sort(), ['detached', 'stale']);
-  assert.deepEqual(pickOldestNodeIds(nodes, 2), ['stale', 'fresh']);
-
-  const manager = { nodes, nodeCache: new Map(nodes) };
-  assert.equal(removeNodes(manager, ['stale', 'detached']), 2);
-  assert.equal(manager.nodes.has('stale'), false);
-  assert.equal(manager.nodeCache.has('detached'), false);
-  fresh.remove();
-  stale.remove();
 });
 
 test('错误阈值与紧急降级按类型生效', () => {

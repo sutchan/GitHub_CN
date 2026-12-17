@@ -7,11 +7,11 @@ import { ErrorHandler } from '../core/errorHandler/index.js';
 import { isPageUnloading } from '../core/pageLifecycle.js';
 import { pageModeDetector } from '../core/pageModeDetector.js';
 import { dictionaryManager } from './dictionaryManager.js';
-import { elementTranslator } from './elementTranslator/index.js';
 import { performanceMonitor } from './performanceMonitor.js';
 import { cacheController } from './cacheController.js';
 import { translate, translateCriticalElementsOnly } from './translator.js';
 import { setupPageUnloadHandler, startCacheCleanupTimer } from './lifecycle.js';
+import { reconcileChanged } from './engine/index.js';
 
 export const translationCore = {
   /** 页面是否正在卸载（只读，单一来源为 core/pageLifecycle） */
@@ -80,8 +80,17 @@ export const translationCore = {
     return translateCriticalElementsOnly();
   },
 
+  /**
+   * 对页面监控送来的 DOM 变更批次做幂等对账
+   * @param {{texts?: Iterable<Text>, elements?: Iterable<Element>, subtrees?: Iterable<Element>}} batch - 变更集
+   * @returns {number} 改写次数
+   */
+  reconcileBatch(batch) {
+    return reconcileChanged(batch);
+  },
+
   cleanCache() {
-    cacheController.cleanCache(elementTranslator.performanceData);
+    cacheController.cleanCache();
   },
 
   clearCache() {

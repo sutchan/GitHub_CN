@@ -2,8 +2,8 @@
  * GitHub 菜单链接结构回归测试
  * @file tests/menu-structure.test.mjs
  * @description 覆盖汉堡菜单 / 头像下拉 / 仓库 tab 的真实 DOM 结构：
- *   `<a><span><svg/></span><span>Issues</span></a>` —— 图标 span 不得进入候选、
- *   文本 span 命中词典，且图标节点不被摘除或替换。
+ *   `<a><span><svg/></span><span>Issues</span></a>` —— 图标节点不得被改写或摘除，
+ *   文本节点命中词典；React 复用节点回写英文后能恢复。
  */
 /* global document */
 import test, { after } from 'node:test';
@@ -16,102 +16,75 @@ globalThis.document = dom.window.document;
 globalThis.HTMLElement = dom.window.HTMLElement;
 globalThis.Node = dom.window.Node;
 
-// jsdom 未实现 checkVisibility，桩成「除 hidden 外均可见」，与浏览器语义对齐
 dom.window.HTMLElement.prototype.checkVisibility = function checkVisibility() {
   return !this.hasAttribute('hidden');
 };
 
 const { dictionaryManager } =
   await import('../src/userscript/translation-core/dictionaryManager.js');
-const { elementTranslator } =
-  await import('../src/userscript/translation-core/elementTranslator/index.js');
-const { elementSelector } = await import('../src/userscript/translation-core/elementSelector.js');
-const { processElementsInBatches } =
-  await import('../src/userscript/translation-core/batchProcessor.js');
-const { default: virtualDomManager } = await import('../src/userscript/core/virtualDom/index.js');
+const { reconcileElement, reconcileSubtree } =
+  await import('../src/userscript/translation-core/engine/index.js');
 
 dictionaryManager.init();
+after(() => dom.window.close());
 
-// 虚拟 DOM 管理器在构造时启动了 60s 自动清理定时器，会阻止测试进程退出
-after(() => {
-  virtualDomManager.stopAutoCleanup();
-  virtualDomManager.clear();
-  dom.window.close();
-});
-
-test('GitHub 菜单链接：图标 span 不被改写，文本 span 命中词典', () => {
-  const link = document.createElement('a');
-  link.className = 'prc-components-UnderlineItem-7fP-n';
-
-  const iconSpan = document.createElement('span');
-  const svg = document.createElement('svg');
-  iconSpan.appendChild(svg);
-
-  const textSpan = document.createElement('span');
-  textSpan.textContent = 'Issues';
-
-  link.appendChild(iconSpan);
-  link.appendChild(textSpan);
-  document.body.appendChild(link);
-
-  const candidates = elementSelector.getElementsToTranslate(link);
-  assert.ok(candidates.includes(textSpan), '菜单文本 span 应进入候选');
-  assert.ok(!candidates.includes(iconSpan), '图标 span 不得进入候选');
-  assert.ok(!candidates.includes(link), '直接文本为空的链接容器不得进入候选');
-
-  elementTranslator.translateElement(textSpan);
-
-  assert.equal(textSpan.textContent, '问题');
-  assert.equal(iconSpan.firstChild, svg, '图标节点不得被摘除或替换');
-});
-
-test('下拉菜单词条照常命中：Profile / Pull requests', () => {
-  const dropdown = document.createElement('div');
-  dropdown.className = 'dropdown-menu';
-
-  const profile = document.createElement('a');
-  const profileLabel = document.createElement('span');
-  profileLabel.textContent = 'Profile';
-  profile.appendChild(profileLabel);
-
-  const pr = document.createElement('a');
-  const prLabel = document.createElement('span');
-  prLabel.textContent = 'Pull requests';
-  pr.appendChild(prLabel);
-
-  dropdown.appendChild(profile);
-  dropdown.appendChild(pr);
-  document.body.appendChild(dropdown);
-
-  elementTranslator.translateElement(profileLabel);
-  elementTranslator.translateElement(prLabel);
-
-  assert.equal(profileLabel.textContent, '个人资料');
-  assert.equal(prLabel.textContent, '拉取请求');
-});
-
-test('React 复用节点回写英文后，增量翻译能恢复中文（菜单闪退回归）', async () => {
+/** 构造菜单链接：图标 span + 文本 span */
+function buildMenuLink(label) {
   const link = document.createElement('a');
   link.className = 'prc-components-UnderlineItem-7fP-n';
   const iconSpan = document.createElement('span');
   iconSpan.appendChild(document.createElement('svg'));
   const textSpan = document.createElement('span');
-  textSpan.textContent = 'Issues';
+  textSpan.textContent = label;
   link.appendChild(iconSpan);
   link.appendChild(textSpan);
   document.body.appendChild(link);
+  return { link, iconSpan, textSpan };
+}
 
-  // 首轮翻译
-  let candidates = elementSelector.getElementsToTranslate(link);
-  await processElementsInBatches(candidates, () => ({}));
+test('GitHub 菜单链接：图标 span 不被改写，文本 span 命中词典', () => {
+  const { link, iconSpan, textSpan } = buildMenuLink('Issues');
+
+  reconcileSubtree(link);
+
+  assert.equal(textSpan.textContent, '问题');
+  assert.equal(iconSpan.firstChild.tagName.toLowerCase(), 'svg', '图标节点不得被摘除或替换');
+  assert.equal(link.childElementCount, 2);
+});
+
+test('下拉菜单词条照常命中：Profile / Pull requests', () => {
+  const dropdown = document.createElement('div');
+  dropdown.className = 'dropdown-menu';
+  dropdown.innerHTML = '<a><span>Profile</span></a><a><span>Pull requests</span></a>';
+  document.body.appendChild(dropdown);
+
+  reconcileSubtree(dropdown);
+
+  const labels = Array.from(dropdown.querySelectorAll('span')).map((el) => el.textContent);
+  assert.deepEqual(labels, ['个人资料', '拉取请求']);
+});
+
+test('React 复用节点回写英文后，对账能恢复中文（菜单闪退回归）', () => {
+  const { textSpan } = buildMenuLink('Issues');
+
+  reconcileSubtree(textSpan.parentElement);
   assert.equal(textSpan.textContent, '问题');
 
   // 模拟 React/turbo 复用同一 DOM 节点、把文本回写为英文原文
-  textSpan.textContent = 'Issues';
-
-  // 二轮增量翻译：已译标记不得把元素永久排除，应重新纳入并恢复中文
-  candidates = elementSelector.getElementsToTranslate(link);
-  assert.ok(candidates.includes(textSpan), '回写英文后文本 span 应重新进入候选');
-  await processElementsInBatches(candidates, () => ({}));
+  textSpan.firstChild.nodeValue = 'Issues';
+  assert.equal(reconcileElement(textSpan), true);
   assert.equal(textSpan.textContent, '问题');
+  assert.equal(reconcileElement(textSpan), false, '恢复后不得反复写入');
+});
+
+test('整条菜单被替换为新节点时，新增子树对账仍能翻译', () => {
+  document.body.innerHTML = '';
+  const { link } = buildMenuLink('Issues');
+  const replacement = document.createElement('a');
+  replacement.className = 'prc-components-UnderlineItem-7fP-n';
+  replacement.innerHTML = '<span><svg></svg></span><span>Pull requests</span>';
+  link.replaceWith(replacement);
+
+  reconcileSubtree(replacement);
+  assert.equal(replacement.lastElementChild.textContent, '拉取请求');
 });

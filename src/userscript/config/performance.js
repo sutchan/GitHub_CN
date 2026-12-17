@@ -36,12 +36,8 @@ export const performanceConfig = {
   mutationThreshold: 30,
   maxMutationProcessing: 50,
 
-  // 虚拟 DOM
-  enableVirtualDom: true,
-
   // 页面监控状态
   cacheCleanupInterval: 30000,
-  maxNodeCacheSize: 1000,
 
   // 网络与错误阈值
   networkRequestInterval: 1000,

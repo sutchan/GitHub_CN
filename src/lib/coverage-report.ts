@@ -9,9 +9,7 @@ import fs from 'fs';
 import path from 'path';
 import { mergeAllDictionaries } from '@/dictionaries/index';
 import { DICTIONARY_PARTS } from '@/dictionaries/registry';
-
-/** 待翻译占位前缀：值为「待翻译: x」的条目视作词典缺口 */
-const UNTRANSLATED_PREFIX = '待翻译: ';
+import { isTranslatedValue, normalizeEntryKey } from '@/i18n/entry-rules';
 /** 最近一次采集的未翻译词条语料（由 collect-dict.cjs 的 generateReport 写出） */
 const TERMS_FILE = path.join(process.cwd(), 'docs', 'untranslated-terms.txt');
 
@@ -66,19 +64,11 @@ function statsOf(dict: Record<string, string>): Omit<FileCoverage, 'name'> {
   let translated = 0;
   let untranslated = 0;
   for (const [, value] of entries) {
-    if (value.startsWith(UNTRANSLATED_PREFIX)) untranslated += 1;
-    else translated += 1;
+    // 与脚本运行时 / 导入校验共用口径：空值、非字符串、「待翻译: 」占位都算缺口
+    if (isTranslatedValue(value)) translated += 1;
+    else untranslated += 1;
   }
   return { total, translated, untranslated, rate: total > 0 ? translated / total : 0 };
-}
-
-/** 轻量键归一化（与 collect-dict.cjs normalizeText 思路一致，用于近似键聚类） */
-function normKey(key: string): string {
-  return key
-    .trim()
-    .toLowerCase()
-    .replace(/^[\s\p{P}]+|[\s\p{P}]+$/gu, '')
-    .replace(/\s+/g, ' ');
 }
 
 /**
@@ -122,7 +112,7 @@ export function getCoverageReport(): CoverageReport {
   // 近似键检测：归一化后相同但字面不同的键（大小写/空白/标点差异）
   const normGroups = new Map<string, string[]>();
   for (const key of Object.keys(merged)) {
-    const nk = normKey(key);
+    const nk = normalizeEntryKey(key);
     if (!normGroups.has(nk)) normGroups.set(nk, []);
     normGroups.get(nk)!.push(key);
   }

@@ -25,6 +25,7 @@ export default function MergePatchPanel({ dictionary }: MergePatchPanelProps) {
   const [importResult, setImportResult] = useState<{
     ok: boolean;
     count?: number;
+    skipped?: number;
     error?: string;
   } | null>(null);
   const [patch, setPatch] = useState<{
@@ -37,7 +38,11 @@ export default function MergePatchPanel({ dictionary }: MergePatchPanelProps) {
 
   function handleImport() {
     const res = parseImportedDictionary(importText);
-    setImportResult(res.ok ? { ok: true, count: res.count } : { ok: false, error: res.error });
+    setImportResult(
+      res.ok
+        ? { ok: true, count: res.count, skipped: res.skipped }
+        : { ok: false, error: res.error },
+    );
     setPatch(null);
   }
   function downloadMerge() {
@@ -48,7 +53,11 @@ export default function MergePatchPanel({ dictionary }: MergePatchPanelProps) {
   function generatePatch() {
     const res = parseImportedDictionary(importText);
     if (!res.ok || !res.data) {
-      setImportResult(res.ok ? { ok: true, count: res.count } : { ok: false, error: res.error });
+      setImportResult(
+        res.ok
+          ? { ok: true, count: res.count, skipped: res.skipped }
+          : { ok: false, error: res.error },
+      );
       return;
     }
     const p = buildDictionaryPatch(dictionary, res.data);
@@ -142,7 +151,9 @@ export default function MergePatchPanel({ dictionary }: MergePatchPanelProps) {
       {importResult &&
         (importResult.ok ? (
           <p className='dict-import-ok'>
-            已解析 {importResult.count} 条，可下载合并结果或生成入库补丁。
+            已解析 {importResult.count} 条
+            {importResult.skipped ? `（已跳过 ${importResult.skipped} 条空值/占位值）` : ''}
+            ，可下载合并结果或生成入库补丁。
           </p>
         ) : (
           <p className='dict-error'>{importResult.error}</p>

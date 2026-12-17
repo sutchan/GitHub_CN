@@ -27,7 +27,6 @@ const { configUI, ConfigUI } = await import('../src/userscript/ui/configUI/index
 const { configStore } = await import('../src/userscript/ui/configUI/store.js');
 const { configBootstrap, FLOATING_BUTTON_ID } =
   await import('../src/userscript/ui/configUI/bootstrap.js');
-const { default: virtualDomManager } = await import('../src/userscript/core/virtualDom/index.js');
 
 const originalUpdateCheck = CONFIG.updateCheck.enabled;
 const originalMethods = {
@@ -60,8 +59,6 @@ after(() => {
   configUI.setTranslateAction = originalMethods.setTranslateAction;
   lifecycleManager.init = originalMethods.lifecycleInit;
   CONFIG.updateCheck.enabled = originalUpdateCheck;
-  virtualDomManager.stopAutoCleanup();
-  virtualDomManager.clear();
   delete globalThis.GM_registerMenuCommand;
   dom.window.close();
 });
@@ -118,7 +115,9 @@ test('init 注入翻译动作并在 beforeunload 时清理资源', async () => {
   lifecycleManager.init();
 
   assert.ok(actions, '页面监控应收到翻译动作');
+  assert.equal(typeof actions.reconcileBatch, 'function', '页面监控应收到变更对账动作');
   await actions.translate([document.body]);
+  actions.reconcileBatch({ texts: [], elements: [], subtrees: [] });
   actions.translateCriticalElementsOnly();
   assert.ok(uiAction, '配置面板应收到翻译动作');
   await uiAction();
@@ -140,7 +139,6 @@ test('配置保存落到嵌套结构且可回读、合并、重置', () => {
     enablePartialMatch: true,
     enableContentTranslation: false,
     enableTranslationCache: true,
-    enableVirtualDom: false,
   };
   const payload = configStore.saveUserSettings(settings);
 
@@ -151,7 +149,6 @@ test('配置保存落到嵌套结构且可回读、合并、重置', () => {
       enablePartialMatch: true,
       enableContentTranslation: false,
       enableTranslationCache: true,
-      enableVirtualDom: false,
     },
   });
   assert.deepEqual(configStore.loadUserSettings(), payload);

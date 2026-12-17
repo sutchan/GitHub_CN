@@ -5,6 +5,7 @@
  * @description 供「词库管理台」使用的无副作用工具：扁平对象 ↔ 条目数组转换、
  *   关键字筛选、排序、浅合并与容错解析。下载（依赖 DOM）由调用方负责。
  */
+import { isTranslatableEntry } from '../i18n/entry-rules.js';
 
 /**
  * 将词典对象转为有序条目数组
@@ -55,8 +56,10 @@ export function mergeDictionaries(base, incoming) {
 
 /**
  * 容错解析导入文本，支持：扁平对象 { en: zh } / 条目数组 [{ key, value }]。
+ *   只有键非空、值为非空字符串且不是「待翻译: 」占位才会入库；对象值不再被
+ *   String() 强转成 "[object Object]"，跳过条数通过 skipped 返回给界面提示。
  * @param {string} text
- * @returns {{ ok: true, data: Record<string, string>, count: number }
+ * @returns {{ ok: true, data: Record<string, string>, count: number, skipped: number }
  *   | { ok: false, error: string }}
  */
 export function parseImportedDictionary(text) {
@@ -71,22 +74,28 @@ export function parseImportedDictionary(text) {
   // 防御原型键：普通对象 {} 写入 k === '__proto__' 时会被 Object.prototype 的 setter
   // 吞掉，词条静默丢失。用无原型对象承载，返回时展开为普通对象以保持对外行为不变。
   const safe = Object.create(null);
+  let skipped = 0;
+  const accept = (key, value) => {
+    if (isTranslatableEntry(key, value)) safe[String(key)] = String(value);
+    else skipped += 1;
+  };
+
   if (Array.isArray(parsed)) {
     for (const item of parsed) {
       if (item && typeof item === 'object' && 'key' in item && 'value' in item) {
-        safe[String(item.key)] = String(item.value);
+        accept(item.key, item.value);
+      } else {
+        skipped += 1;
       }
     }
   } else if (parsed && typeof parsed === 'object') {
-    for (const k of Object.keys(parsed)) {
-      safe[k] = String(parsed[k]);
-    }
+    for (const k of Object.keys(parsed)) accept(k, parsed[k]);
   } else {
     return { ok: false, error: '不支持的词典格式' };
   }
   const count = Object.keys(safe).length;
-  if (count === 0) return { ok: false, error: '未解析到任何词条' };
-  return { ok: true, data: { ...safe }, count };
+  if (count === 0) return { ok: false, error: '未解析到有效词条' };
+  return { ok: true, data: { ...safe }, count, skipped };
 }
 
 /**

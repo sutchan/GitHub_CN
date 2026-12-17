@@ -1,10 +1,16 @@
 # 全面重构方案（REF）
 
-> 版本：**v1.17.3** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**v2.0.0** ｜ 版本权威源：`src/userscript/version.js`
 
 本文件是本次**结构性重构**的唯一方案正文，记录诊断证据、目标结构、阶段任务与验收基线。
 任务执行状态以 [tasks.md](./tasks.md) 为准；编码与流程约束仍以 [coding-style.md](./coding-style.md)、
 [development.md](./development.md) 为唯一权威，本文不复制其正文。
+
+> **状态（2026-12-17）**：本 REF 计划已被 **v2.0.0 翻译引擎重构**取代。其「不重写翻译算法、不引入虚拟 DOM」
+> 的边界已不再成立——虚拟 DOM 层被整体删除，翻译改为 `translation-core/engine/` 的注册表对账模型，
+> 目标是根治「已译文案被 React / turbo 回写英文后不再恢复」。REF-1~REF-8 中仍有效的结果
+> （死代码清理、桶导出拆解、构建白名单化）保留，其余条目以本文第 1 节之后的描述为历史记录。
+> 现行结构以 [architecture.md](./architecture.md) 为准。
 
 ## 1. 结论
 

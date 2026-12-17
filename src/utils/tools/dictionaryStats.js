@@ -8,9 +8,7 @@
  *   旧实现的未翻译数依赖浏览器端字符串扫描，服务端恒为 0，完成率永远是 100%。
  */
 import { mergeAllDictionaries } from '../../dictionaries/index.js';
-
-/** 待翻译占位前缀（与 collect-dict.cjs / coverage-report.ts 同一口径） */
-const UNTRANSLATED_PREFIX = '待翻译: ';
+import { isTranslatedValue } from '../../i18n/entry-rules.js';
 
 export class DictionaryStats {
   static mergeDictionaries() {
@@ -21,10 +19,7 @@ export class DictionaryStats {
     const dictionary = DictionaryStats.mergeDictionaries();
     const entries = Object.entries(dictionary);
     const total = entries.length;
-    const untranslated = entries.filter(
-      ([, value]) =>
-        typeof value !== 'string' || !value.trim() || value.startsWith(UNTRANSLATED_PREFIX),
-    ).length;
+    const untranslated = entries.filter(([, value]) => !isTranslatedValue(value)).length;
     const translated = total - untranslated;
     return {
       totalEntries: total,

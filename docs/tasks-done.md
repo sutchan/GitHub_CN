@@ -1,6 +1,6 @@
 # 已交付任务归档（Task Archive）
 
-> 版本：**v1.17.3** ｜ 更新日期：2026-12-16 11:37
+> 版本：**v2.0.0** ｜ 更新日期：2026-12-17
 > 本文件归档 `docs/tasks.md` 中**已交付**的任务，便于追溯。
 > 活跃任务清单见 [`docs/tasks.md`](./tasks.md)（唯一权威来源）。
 
@@ -52,10 +52,13 @@
 | SEO-4 | Pages 自定义域名解析恢复：站点已迁 Vercel，`github.appti.cn` DNS 正常、HTTPS 200，sitemap/robots/canonical 统一为该域名；仓库 About 的 `homepage` 由不可达的 `github.appi.cn` 经 REST `PATCH /repos/{owner}/{repo}` 修正为 `https://github.appti.cn` 并复核持久化；验收「站点可达 + 爬虫文件一致」达成 | 未切版本（平台侧配置） |
 | SEO-1 | 仓库社交预览图上传：借登录态浏览器向隐藏文件输入注入 `docs/assets/social-preview.jpg`，触发 GitHub 官方 `POST /upload/policies/repository-images` + `PUT` 上传链路；无登录态公开视图 `og:image` / `twitter:image` 均指向自定义图，验收「分享链接显示自定义卡片」达成 | 未切版本（平台侧配置） |
 | SEO-2 | Wiki 首建与四页推送：网页端首建 `Home` 初始化 `.wiki.git`，再 clone 仓库批量推送 `Home` / `Installation` / `FAQ` / `Dictionary-Contribution` 四页；远程 master 更新、四页就位，验收「Wiki 可访问且四页齐全」达成 | 未切版本（平台侧配置） |
+| T73 | 翻译引擎 MAJOR 重构（v2 对账模型）：删除虚拟 DOM 与四套「已翻译」旁路状态，改为单观察器 + 注册表对账，根治译文被 React/turbo 回写后不恢复；工作台与脚本统一词条口径 | v2.0.0 |
 
 ---
 
 ## 2. 重点验收要点（留痕）
+
+- **T73（v2.0.0）**：`npm run test:unit` 261 用例（260 pass / 1 skipped，新增回写恢复与观察器回归覆盖）、`lint:length` 全绿、`build:userscript` 202.12 KB / 80 模块；`check-version-consistency` 七个槽位一致。真机症状复验口径：已译文案被回写后 3 秒内恢复中文，静置与输入期间无自激翻译。
 
 - **T39（v1.13.18）**：`src/userscript/version.js` 新增 `BUILD_DATE` 单一来源（与 `VERSION` 同步），`src/components/Shell.tsx` 页脚「更新时间」改用 `BUILD_DATE`，消除此前硬编码 `2026-10-03` 的漂移（版本号早已取自 `VERSION`，符合 `docs/coding-style.md` §5.12）。
 - **T18（v1.13.10）**：

@@ -13,7 +13,7 @@ const path = require('path');
  * 允许进入用户脚本依赖图的 src 根级域（白名单）。
  * 新增用户脚本域必须在此登记；未登记目录一律不打包，并在构建时告警，避免误入产物。
  */
-const USERSCRIPT_ROOT_SEGMENTS = ['userscript', 'dictionaries', 'utils'];
+const USERSCRIPT_ROOT_SEGMENTS = ['userscript', 'dictionaries', 'utils', 'i18n'];
 
 /** 已知的非用户脚本域（Next.js 工作台 / Node 服务端 / 类型声明），用于区分「有意排除」与「未知新增」 */
 const NON_USERSCRIPT_SEGMENTS = ['app', 'components', 'lib', 'hooks', 'server', 'types'];

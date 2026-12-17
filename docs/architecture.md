@@ -59,21 +59,20 @@ GitHub Chinese 简体中文是一个浏览器用户脚本，旨在为 GitHub 提
 - 核心特性：预检查翻译匹配，无匹配时不修改 DOM。
 
 #### 2.1.2 子模块组成
+- **engine/**：v2 对账式翻译引擎（单一状态源，2026-12-17 起取代虚拟 DOM 与多套旁路标记）
+  - `registry.js`：WeakMap 按文本节点记录 `{source, target, applied, groupOwner}`，并登记元素属性与整句组
+  - `policy.js`：无状态作用域判定（UI 宿主、正文 `.markdown-body`、跳过标签 / class / id / 用户 Label / itemprop、
+    链接地址保护、属性白名单 `placeholder` / `title` / `aria-label`、全局导航隐藏例外）
+  - `textPlan.js`：单节点幂等对账——`current===applied` 直接返回，`current===source` 复用译文恢复，否则重新查词典
+  - `groupPlan.js`：整句组（合并句 / 模板句）按当前节点值重建原文再翻译，单节点被回写可恢复整句
+  - `attributePlan.js`：`placeholder` / `title` / `aria-label` 对账
+  - `elementReconcile.js`：`reconcileElement` / `reconcileSubtree` / `reconcileBatch`
+  - `index.js`：`translateDocument()` 12ms 时间片全量对账（runToken 作废旧轮次）并导出上面三个对账入口
 - **dictionaryManager.js**：管理翻译词典的加载、查询和更新
-- **elementSelector.js**：选择需要翻译的 DOM 元素
-- **contentTranslator.js**：正文补译（`README` / 文件页 / Wiki 的 `.markdown-body`），只改文本节点，
-  跳过 `pre` / `code` / 高亮片段与链接地址，单次最多 800 节点，已处理节点记入 `WeakSet`
-- **elementTranslator/**：执行元素翻译的核心实现（`index.js` 门面 + `stats.js` / `critical.js` 分片）
-  - 预检查翻译匹配优化
-  - 无匹配时返回 false，不修改 DOM
-- **partialTranslator.js**：使用 Trie 树进行部分匹配翻译
-  - 查询上下文（`dictionary` / `dictionaryTrie` / `regexCache`）由 `dictionaryManager` 在调用时注入，
-    本模块**不反向依赖** `dictionaryManager`，以避免循环引用
-- **batchProcessor.js / cacheController.js / lifecycle.js**：分批执行、缓存治理与卸载清理
-- **performanceMonitor.js**：监控翻译性能数据
-- **index.js**：组合根门面，只保留生命周期、翻译执行、缓存治理与性能快照；
-  页面模式探测（`core/pageModeDetector.js`）与词典恢复钩子（`core/errorHandler`）都下沉到 core，
-  本模块不再被下层反向依赖
+- **partialTranslator.js**：使用 Trie 树进行部分匹配翻译（词条口径统一走 `src/i18n/entry-rules.js`）
+- **elementTranslator/index.js**：引擎适配层（保留 `translateElement` 等对外签名，内部委托 `engine`）
+- **translator.js / cacheController.js / performanceMonitor.js**：翻译门面、缓存治理与性能快照（统计读注册表）
+- **index.js**：组合根门面，只保留生命周期、翻译执行、缓存治理与性能快照
 
 #### 2.1.3 核心功能
 ```javascript
@@ -93,10 +92,11 @@ GitHub Chinese 简体中文是一个浏览器用户脚本，旨在为 GitHub 提
 - 监控页面变化，包括 URL 路径变化和 DOM 变化，触发翻译更新。
 
 #### 2.2.2 子模块组成
-- **domObserver/**：观察 DOM 变化并触发翻译（`index.js` + `config.js` 观察器配置 / `trigger.js` 阈值判定 / `setup.js` 订阅）
-- **pathListener.js**：监听 URL 路径变化
-- **translationTrigger.js**：管理翻译触发和节流；翻译动作由装配根注入（`pageMonitor.setTranslateActions`），不直连翻译核心门面
-- **pageAnalyzer.js**：分析页面类型和关键区域
+- **domObserver.js**：`document.documentElement` 单一 MutationObserver，观察 childList / characterData /
+  characterDataOldValue / attributes[placeholder,title,aria-label]，16ms 批次 150 条，不按权重丢弃记录
+- **mutationQueue.js**：Set 去重的变更队列（文本节点、元素、子树三类），回调消费后清空
+- **pathListener.js**：监听 URL 路径变化（路由切换整页对账）
+- **index.js**：装配观察器与对账动作；翻译 / 对账动作由装配根注入（`pageMonitor.setTranslateActions`），不直连门面
 - **state.js**：页面监控运行状态（节点检查缓存、事件监听登记）；页面卸载标记统一读 `core/pageLifecycle`
 - **index.js**：页面监控主入口
 
@@ -160,7 +160,6 @@ GitHub Chinese 简体中文是一个浏览器用户脚本，旨在为 GitHub 提
 - **errorHandler/**：统一错误处理（`index.js` 计数与调度 + `constants.js` 类型常量 + `overflow.js` 阈值与降级策略 + `recovery.js` 重试）
   - 词典恢复通过 `registerDictionaryRecovery(fn)` 钩子注入，core 层不感知词典实现
 - **trie.js**：Trie 树数据结构
-- **virtualDom/**：虚拟 DOM 优化（`manager.js` / `node.js` / `nodes.js` / `constants.js` / `cleanup.js` / `lifecycle.js`）
 - **pageLifecycle.js**：页面卸载事件统一注册，并充当全脚本唯一「页面是否正在卸载」状态源（`markPageUnloading` / `isPageUnloading`）
 - **pageModeDetector.js**：页面模式探测（translation-core 与 page-monitor 共用，故下沉到 core）
 
@@ -181,7 +180,8 @@ GitHub Chinese 简体中文是一个浏览器用户脚本，旨在为 GitHub 提
 
 `src/userscript/main/index.js` 仅作为薄入口，实际编排收敛在 `main/lifecycle.js` 的 `lifecycleManager`：
 
-- `init()`：版本检查 → 翻译核心初始化 → **注入翻译动作与性能数据源** → 首次翻译 → 页面监控 → 配置界面初始化
+- `init()`：版本检查 → 翻译核心初始化 → **注入翻译动作与性能数据源** → 启动页面监控 → 首次整页翻译 → 配置界面初始化
+  （先挂观察器再首轮翻译，避免首轮期间的回写无人接收）
 - `startScript()`：根据 `document.readyState` 决定立即初始化或等待 `DOMContentLoaded`
 - `cleanup()`：停止页面监控、清理翻译缓存、销毁配置界面、移除事件监听
 
@@ -190,7 +190,7 @@ translationCore 的能力以回调形式注入下游，避免下游反向依赖�
 
 | 下游 | 注入方法 | 注入内容 |
 |------|----------|----------|
-| page-monitor | `pageMonitor.setTranslateActions()` | `translate(elements)` / `translateCriticalElementsOnly()` |
+| page-monitor | `pageMonitor.setTranslateActions()` | `translate(elements)` / `translateCriticalElementsOnly()` / `reconcileBatch(batch)` |
 | ui/configUI | `configUI.setTranslateAction()` | 菜单「立即翻译页面」的动作 |
 | ui/components/perfPanel | `setPerformanceSource()` | 性能快照数据源（`getPerformanceStats`） |
 
@@ -240,28 +240,23 @@ lifecycleManager.init()
 
 ### 3.2 翻译流程
 ```
-1. 翻译触发 (页面加载/DOM变化/URL变化)
+1. 翻译触发（页面加载 / DOM 变化 / URL 变化）
    ↓
-2. translationCore.translate()
+2. engine/index.js 全量对账 translateDocument()（12ms 时间片，runToken 作废旧轮次）
    ├─ 检测页面模式 (pageModeDetector)
-   ├─ 获取需要翻译的元素
-   │  └─ elementSelector.getElementsToTranslate()
-   ├─ 批量处理元素
-   │  └─ processElementsInBatches()
-   │     ├─ 虚拟 DOM 优化
-   │     └─ 逐元素翻译
-   │        └─ elementTranslator.translateElement()
-   │           ├─ 预检查翻译匹配 ⭐
-   │           ├─ 无匹配? 直接返回 false, 不修改 DOM ⭐
-   │           ├─ 有匹配? 继续翻译
-   │           ├─ 词典查询
-   │           ├─ 缓存查找
-   │           └─ 原地改写直接文本节点的 nodeValue
-   │              （只动文本、不摘除/回插元素节点：元素节点搬迁会打断
-   │               React 渲染并产生海量 MutationRecord，导致页面停在骨架屏）
-   └─ 记录性能数据
+   ├─ 遍历候选元素（UI 宿主 / 正文 .markdown-body / 带 placeholder|aria-label 的元素）
+   ├─ 逐元素 reconcileElement()
+   │  ├─ 按 policy 做无状态作用域判定（跳过/隐藏/链接地址/用户 Label）
+   │  ├─ textPlan：当前值 === 上次写入值 → 跳过；=== 原文 → 复用译文恢复；
+   │  │            否则查词典（含缓存）后原地改写 nodeValue
+   │  ├─ groupPlan：整句组按当前节点值重建原文再翻译
+   │  └─ attributePlan：placeholder / title / aria-label 对账
+   └─ 记录性能与恢复计数（revertsRecovered）
    ↓
 3. 翻译完成
+
+> 任一节点被 React / turbo 回写为英文后，下一批 reconcile 会因「当前值 ≠ 上次写入值」
+> 重新写入译文；不再依赖任何“已处理”永久标记。
 ```
 
 ### 3.3 页面监控流程
@@ -272,29 +267,30 @@ lifecycleManager.init()
    ↓
 2. 变化检测到变化
    ↓
-3. translationTrigger.translateWithThrottle()
-   └─ 节流控制
-   └─ 触发翻译
+3. mutationQueue + 16ms 批次（150 条）
+   └─ 文本节点 → reconcileBatch.texts
+   └─ 属性变更 / 新增元素 → reconcileBatch.elements
+   └─ 子树整体替换 → reconcileBatch.subtrees（或退回全量时间片）
+   └─ 路由变化 → 整页对账
 ```
 
 ### 3.4 模块间交互
 ```
 main/index.js
 ├── translationCore
+│   ├── engine (registry / policy / textPlan / groupPlan / attributePlan / elementReconcile)
 │   ├── dictionaryManager
-│   ├── elementSelector
-│   ├── elementTranslator (⭐ 预检查优化)
+│   ├── elementTranslator（引擎适配层）
 │   ├── pageModeDetector
 │   └── performanceMonitor
 ├── pageMonitor
 │   ├── pathListener
-│   ├── domObserver
-│   ├── translationTrigger
-│   ├── pageAnalyzer
+│   ├── domObserver（单观察器）
+│   ├── mutationQueue（不丢记录）
 │   └── state
 ├── configUI (ui/)
 └── dictionaries
-└── core (cache, trie, virtualDom, etc)
+└── core (cache, trie, errorHandler, pageLifecycle)
 ```
 
 ---
@@ -351,17 +347,17 @@ main/index.js
 - **用途**：减少重复翻译计算
 - **应用**：core/cacheManager.js 中缓存翻译结果
 
-#### 4.3.3 虚拟 DOM 优化
-- **用途**：减少真实 DOM 操作
-- **应用**：core/virtualDom.js 中优化元素处理
+#### 4.3.3 对账式状态恢复
+- **用途**：消除「译文被回写英文后不再恢复」的闪回，减少无效重复翻译
+- **应用**：`translation-core/engine/registry.js` 单一状态源 + `textPlan/groupPlan/attributePlan` 比对决定是否重写
 
-#### 4.3.4 智能节流机制
-- **用途**：避免过度翻译
-- **应用**：page-monitor/translationTrigger.js 中控制翻译触发频率
+#### 4.3.4 批次调度
+- **用途**：避免过度翻译与主线程长时间占用
+- **应用**：page-monitor/domObserver.js 16ms 批次 150 条；engine/index.js 全量对账按 12ms 时间片切片
 
-#### 4.3.5 批量处理
+#### 4.3.5 批量对账
 - **用途**：优化大数据量场景
-- **应用**：processElementsInBatches() 中实现
+- **应用**：engine/elementReconcile.js 的 `reconcileBatch` 一次处理多节点/多子树
 
 #### 4.3.6 预检查翻译匹配 ⭐
 - **用途**：避免对无匹配内容进行不必要的 DOM 操作
@@ -380,16 +376,16 @@ GitHub_Chinese/
 ├── src/                              # 源码根目录
 │   ├── userscript/                   # 用户脚本引擎
 │   │   ├── main/                     # index.js 薄入口 + lifecycle.js 生命周期编排
-│   │   ├── core/                     # cacheManager / errorHandler(+/*) / trie / virtualDom(+/*) / pageLifecycle
+│   │   ├── core/                     # cacheManager / errorHandler(+/*) / trie / pageLifecycle
 │   │   ├── translation-core/         # 翻译核心引擎
 │   │   │   ├── dictionaryManager.js  # 词典加载、哈希索引、Trie 与缓存查询
-│   │   │   ├── elementTranslator/    # 门面 index.js + stats / critical 分片（单元素翻译）
-│   │   │   ├── contentTranslator.js  # README / 文件正文的术语级补译（只改文本节点）
+│   │   │   ├── engine/               # registry / policy / textPlan / groupPlan / attributePlan / elementReconcile（对账引擎）
+│   │   │   ├── elementTranslator/    # 引擎适配层 index.js + critical 分片
 │   │   │   ├── partialTranslator.js  # Trie 部分匹配
 │   │   │   ├── selectorUtils/        # patterns / matchers
-│   │   │   ├── batchProcessor.js / cacheController.js / translator.js / lifecycle.js
+│   │   │   ├── cacheController.js / translator.js / performanceMonitor.js / stats.js
 │   │   │   └── index.js              # translationCore 对象
-│   │   ├── page-monitor/             # domObserver(+/*) / pageAnalyzer / pathListener / translationTrigger
+│   │   ├── page-monitor/             # domObserver / mutationQueue / pathListener / state / index
 │   │   ├── ui/                       # configUI(+store,renderer,bootstrap) / components / styles/configUI
 │   │   ├── config/                   # 全局配置与配置分片
 │   │   ├── version.js                # 单一版本源

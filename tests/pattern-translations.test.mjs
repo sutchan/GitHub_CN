@@ -108,9 +108,8 @@ test('许可证整串命中，不再残留 Public', () => {
   );
 });
 
-test('占位提示按词典改写 placeholder 属性', async () => {
-  const { translatePlaceholders } =
-    await import('../src/userscript/translation-core/placeholderTranslator.js');
+test('占位提示按词典改写 placeholder 属性，回写后能恢复', async () => {
+  const { reconcileElement } = await import('../src/userscript/translation-core/engine/index.js');
   const body = dom.window.document.body;
   const input = dom.window.document.createElement('input');
   input.setAttribute('placeholder', 'Find a repository…');
@@ -119,9 +118,15 @@ test('占位提示按词典改写 placeholder 属性', async () => {
   body.appendChild(input);
   body.appendChild(other);
 
-  assert.equal(translatePlaceholders(body), 1);
+  assert.equal(reconcileElement(input), true);
   assert.equal(input.getAttribute('placeholder'), '查找仓库…');
+  assert.equal(reconcileElement(other), false);
   assert.equal(other.getAttribute('placeholder'), 'user/repo name');
+
+  // React 重渲染把 placeholder 写回英文，不能残留任何“已处理”标记挡住恢复
+  input.setAttribute('placeholder', 'Find a repository…');
+  assert.equal(reconcileElement(input), true);
+  assert.equal(input.getAttribute('placeholder'), '查找仓库…');
 });
 
 test('Starred 精确命中，不再被拆成「星标red」', () => {

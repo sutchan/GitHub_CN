@@ -121,12 +121,6 @@ export const configRenderer = {
         label: '启用翻译缓存',
         checked: config.performance.enableTranslationCache,
       },
-      {
-        type: 'checkbox',
-        id: 'github-i18n-virtual-dom',
-        label: '启用虚拟DOM优化',
-        checked: config.performance.enableVirtualDom,
-      },
     ]);
 
     const monitoringSection = createPerformanceMonitoringSection();

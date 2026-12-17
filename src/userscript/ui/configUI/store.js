@@ -49,7 +49,6 @@ export const configStore = {
         enablePartialMatch: settings.enablePartialMatch,
         enableContentTranslation: settings.enableContentTranslation,
         enableTranslationCache: settings.enableTranslationCache,
-        enableVirtualDom: settings.enableVirtualDom,
       },
     };
     try {

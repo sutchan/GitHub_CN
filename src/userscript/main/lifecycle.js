@@ -71,21 +71,22 @@ export const lifecycleManager = {
         pageMonitor.setTranslateActions({
           translate: (elements) => translationCore.translate(elements),
           translateCriticalElementsOnly: () => translationCore.translateCriticalElementsOnly(),
+          reconcileBatch: (batch) => translationCore.reconcileBatch(batch),
         });
+      }
+
+      // 先挂观察器再首轮翻译：初始翻译按时间片推进，期间 React 的改动不能被漏掉
+      if (typeof pageMonitor !== 'undefined' && typeof pageMonitor.init === 'function') {
+        pageMonitor.init();
       }
 
       if (
         typeof translationCore !== 'undefined' &&
         typeof translationCore.translate === 'function'
       ) {
-        // translate 内部在批处理恢复失败时可能 reject，必须显式捕获，避免未处理的 Promise rejection
         translationCore.translate().catch((error) => {
           console.error('[GitHub 中文翻译] 初始翻译失败:', error);
         });
-      }
-
-      if (typeof pageMonitor !== 'undefined' && typeof pageMonitor.init === 'function') {
-        pageMonitor.init();
       }
 
       // 装配根注入：UI 不直连核心门面，核心也不感知 UI

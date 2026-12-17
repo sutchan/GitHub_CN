@@ -163,7 +163,6 @@ class ConfigUI {
       autoUpdate: document.getElementById('github-i18n-auto-update')?.checked || false,
       enableTranslationCache:
         document.getElementById('github-i18n-translation-cache')?.checked || false,
-      enableVirtualDom: document.getElementById('github-i18n-virtual-dom')?.checked || false,
     };
 
     // 写入消费方实际读取的路径（此前写成 CONFIG 顶层键，4 个开关均为空操作）
@@ -171,7 +170,6 @@ class ConfigUI {
     CONFIG.performance.enablePartialMatch = settings.enablePartialMatch;
     CONFIG.performance.enableContentTranslation = settings.enableContentTranslation;
     CONFIG.performance.enableTranslationCache = settings.enableTranslationCache;
-    CONFIG.performance.enableVirtualDom = settings.enableVirtualDom;
     CONFIG.updateCheck.enabled = settings.autoUpdate;
 
     this.saveUserSettings(settings);

@@ -7,22 +7,21 @@
  * @description 管理翻译词典的加载和查询
  */
 
-// 词典管理常量
-const DEFAULT_MAX_DICT_SIZE = 2000; // 默认最大词典大小
-const MAX_KEY_LENGTH_FOR_CASE_VARIANTS = 100; // 生成大小写变体的最大键长度
-/**
- * 部分匹配的最长文本长度。Trie 扫描是 O(文本长度 × 最长键长度)，
- * 对 README 段落、提交说明这类长文本属于纯浪费；超过上限只做精确匹配。
- */
-const MAX_PARTIAL_MATCH_TEXT_LENGTH = 120;
-
 import { CONFIG } from '../config/index.js';
+import {
+  isTranslatableEntry,
+  MAX_KEY_LENGTH_FOR_CASE_VARIANTS,
+  MAX_PARTIAL_MATCH_TEXT_LENGTH,
+} from '../../i18n/entry-rules.js';
 import { mergeAllDictionaries } from '../../dictionaries/index.js';
 import { CacheManager } from '../core/cacheManager.js';
 import { Trie } from '../core/trie.js';
 import { partialTranslator } from './partialTranslator.js';
 import { translateByPattern } from './patternTranslations.js';
 import { isIdentifierLikeText } from './identifierGuard.js';
+
+/** 默认最大词典大小 */
+const DEFAULT_MAX_DICT_SIZE = 2000;
 
 export const dictionaryManager = {
   dictionary: {},
@@ -49,9 +48,9 @@ export const dictionaryManager = {
       // 构建哈希表与 Trie 树：哈希用于精确查询，Trie 用于部分匹配
       Object.keys(this.dictionary).forEach((key) => {
         const value = this.dictionary[key];
-        // 非字符串值（如外部 updateDictionary 注入的数字/对象）必须跳过，
-        // 否则 startsWith 抛错会让整个 catch 分支清空词典，全站翻译失效
-        if (typeof value === 'string' && value && !value.startsWith('待翻译: ')) {
+        // 有效词条口径与工作台看板、导入校验共用 entry-rules：数字/对象值、
+        // 空值与「待翻译: 」占位一律跳过，避免 startsWith 抛错清空整份词典
+        if (isTranslatableEntry(key, value)) {
           // 原始键
           this.dictionaryHash.set(key, value);
           // 小写键（用于大小写不敏感匹配）
@@ -170,9 +169,8 @@ export const dictionaryManager = {
 
       Object.keys(newDictionary).forEach((key) => {
         const value = newDictionary[key];
-        // 与 init() 的同类守卫保持一致：外部注入的数字/对象等非字符串值会让 startsWith
-        // 抛错，被外层 catch 静默吞掉后，本次更新剩余词条既进不了哈希表也进不了 Trie。
-        if (typeof value === 'string' && value && !value.startsWith('待翻译: ')) {
+        // 与 init() 共用同一口径：非法值不得中断本批剩余词条的写入
+        if (isTranslatableEntry(key, value)) {
           this.dictionaryHash.set(key, value);
           if (key.length <= MAX_KEY_LENGTH_FOR_CASE_VARIANTS) {
             this.dictionaryHash.set(key.toLowerCase(), value);

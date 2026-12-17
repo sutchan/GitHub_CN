@@ -1,66 +1,11 @@
 /**
  * 页面监控状态模块
  * @file src/userscript/page-monitor/state.js
- * @description 承载节点检查缓存与事件监听登记（供 stop() 统一注销）；
- *   与 core/cacheManager.js（翻译结果 LRU 缓存）职责不同，故独立命名。
+ * @description 只登记需要统一注销的事件监听。节点检查缓存已随 v2 引擎删除
+ *   （引擎按当前 DOM 对账，不再缓存「检查过哪些节点」）。
  */
-import { CONFIG } from '../config/index.js';
-import { isPageUnloading } from '../core/pageLifecycle.js';
-
 export const pageMonitorState = {
-  nodeCheckCache: new Map(),
-  lastCacheCleanupTime: Date.now(),
-  cacheCleanupTimerId: null,
   eventListeners: [],
-
-  /** 页面是否正在卸载（只读，单一来源为 core/pageLifecycle） */
-  get isPageUnloading() {
-    return isPageUnloading();
-  },
-
-  startCacheCleanupTimer() {
-    this.stopCacheCleanupTimer();
-    this.cacheCleanupTimerId = setInterval(() => {
-      if (!this.isPageUnloading) {
-        this.cleanupNodeCheckCache();
-      }
-    }, CONFIG.performance?.cacheCleanupInterval || 30000);
-  },
-
-  stopCacheCleanupTimer() {
-    if (this.cacheCleanupTimerId) {
-      clearInterval(this.cacheCleanupTimerId);
-      this.cacheCleanupTimerId = null;
-    }
-  },
-
-  cleanupNodeCheckCache() {
-    try {
-      const maxCacheSize = CONFIG.performance?.maxNodeCacheSize || 1000;
-      if (this.nodeCheckCache.size > maxCacheSize) {
-        const entriesToRemove = Math.floor(this.nodeCheckCache.size * 0.3);
-        const keysToRemove = Array.from(this.nodeCheckCache.keys()).slice(0, entriesToRemove);
-
-        keysToRemove.forEach((key) => {
-          this.nodeCheckCache.delete(key);
-        });
-
-        if (CONFIG.debugMode) {
-          console.log(`[GitHub 中文翻译] 清理了${keysToRemove.length}个节点检查缓存条目`);
-        }
-      }
-
-      this.lastCacheCleanupTime = Date.now();
-    } catch (error) {
-      if (CONFIG.debugMode) {
-        console.error('[GitHub 中文翻译] 清理节点检查缓存失败:', error);
-      }
-    }
-  },
-
-  clearCache() {
-    this.nodeCheckCache.clear();
-  },
 
   addEventListener(listener) {
     this.eventListeners.push(listener);
