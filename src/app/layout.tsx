@@ -26,6 +26,7 @@ import './styles/showcase.css';
 import './styles/coverage.css';
 import './styles/dictionary.css';
 import './styles/dictionary-manage.css';
+import GoogleAnalytics from '@/components/google-analytics';
 
 /** 站点基础地址（可由 NEXT_PUBLIC_SITE_URL 覆盖，用于生成绝对 OG URL） */
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://github.appti.cn';
@@ -55,7 +56,8 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang='zh-CN' id='app-root'>
-      <body id='app-body'>{children}</body>
+      <body id='app-body'>
+        <GoogleAnalytics />{children}</body>
     </html>
   );
 }
