@@ -9,7 +9,7 @@
 
 > 优先级：P0 / P1 / P2 / P3；工作量：S（<0.5d）/ M（0.5–2d）/ L（>2d）。
 
-- [ ] **T74** 同步 GreasyFork #610968 到 v2.0.0：GitHub Release v2.0.0 已闭环（产物 `build/GitHub_zh-cn.user.js`，202.12 KB / 80 模块，raw 指向 `main`），GF 侧仍停在 1.17.2；按 [`发布流程.md`](./发布流程.md) §4.2 在可访问 GF 且登录 SutCN 的环境上传产物，更新日志取 CHANGELOG 2.0.0 小节，落地后核对版本号 / 大小 / 安装直链 ｜ P1 ｜ 状态：挂起（blocked）——2026-12-21 复核时 vm 与 WIN11-LTSC 均不可达 greasyfork.org，唯一已确认登录态的 T5820 离线；待网络或该环境恢复后继续。
+- [ ] **T74** 同步 GreasyFork #610968 到 v2.0.0：GitHub Release v2.0.0 已闭环（产物 `build/GitHub_zh-cn.user.js`，202.12 KB / 80 模块，raw 指向 `main`），GF 侧仍停在 1.17.2。环境恢复后两条路径：① 优先按 [`发布流程.md`](./发布流程.md) §4.3 配置 GF 自动同步 GitHub raw（前置：`main` 产物与 Release 版本一致、仓库匿名可访问）；② 自动同步不可用时按 §4.2 手动上传产物，更新日志取 CHANGELOG 2.0.0 小节，落地后核对版本号 / 大小 / 安装直链 ｜ P1 ｜ 状态：挂起（blocked）——2026-12-21 复核时 vm 与 WIN11-LTSC 均不可达 greasyfork.org，唯一已确认登录态的 T5820 离线；已挂周期探测，可达后提醒继续。
 
 > 历史归档：SEO-1（社交预览图上传）与 SEO-2（Wiki 首建及四页推送）已于 2026-12-16 借登录态浏览器代劳完成，连同 SEO-4 一并归档至 [`tasks-done.md`](./tasks-done.md) §1/§2。
 
