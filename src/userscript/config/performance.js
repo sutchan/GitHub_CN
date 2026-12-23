@@ -17,27 +17,6 @@ export const performanceConfig = {
   batchSize: 50,
   batchDelay: 0,
   logTiming: false,
-  minTranslateInterval: 500,
-  useSmartThrottling: true,
-
-  // DOM 观察
-  observeAttributes: true,
-  observeSubtree: true,
-  ignoreCharacterDataMutations: false,
-  ignoreAttributeMutations: false,
-  importantAttributes: [
-    'title',
-    'alt',
-    'aria-label',
-    'placeholder',
-    'data-hovercard-url',
-    'data-hovercard-type',
-  ],
-  mutationThreshold: 30,
-  maxMutationProcessing: 50,
-
-  // 页面监控状态
-  cacheCleanupInterval: 30000,
 
   // 网络与错误阈值
   networkRequestInterval: 1000,

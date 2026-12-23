@@ -15,12 +15,12 @@ export default async function GoogleAnalytics() {
   return (
     <>
       <Script
-        id="ga4-src"
+        id='ga4-src'
         nonce={nonce}
         src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
-        strategy="afterInteractive"
+        strategy='afterInteractive'
       />
-      <Script id="ga4-init" nonce={nonce} strategy="afterInteractive">
+      <Script id='ga4-init' nonce={nonce} strategy='afterInteractive'>
         {`window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag('js', new Date());gtag('config', '${GA_MEASUREMENT_ID}', { anonymize_ip: true });`}
       </Script>
     </>

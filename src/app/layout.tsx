@@ -57,7 +57,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang='zh-CN' id='app-root'>
       <body id='app-body'>
-        <GoogleAnalytics />{children}</body>
+        <GoogleAnalytics />
+        {children}
+      </body>
     </html>
   );
 }

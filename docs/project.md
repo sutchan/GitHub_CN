@@ -1,6 +1,6 @@
 # 项目规范
 
-> 版本：**v1.17.3** ｜ 版本权威源：`src/userscript/version.js` ｜ 指标快照：2026-12-09
+> 版本：**2.0.0** ｜ 版本权威源：`src/userscript/version.js` ｜ 指标快照：2026-12-09
 
 ## 项目概述
 
@@ -11,7 +11,7 @@ GitHub Chinese 简体中文是一个浏览器用户脚本项目，为 GitHub 网
 - **静态文本翻译**：将 GitHub 界面的英文文本翻译为中文
 - **动态内容监控**：监听 DOM 变化，自动翻译新增内容
 - **多模式支持**：支持 Issue、PR、Code、Explore、Codespaces 等页面的智能翻译
-- **性能优化**：Trie 树部分匹配、LRU 缓存、虚拟 DOM、批量处理
+- **性能优化**：Trie 树部分匹配、LRU 缓存、注册表对账、时间片批处理
 - **词典采集工作台**：从 GitHub 页面抓取 UI 词条，清洗后沉淀为本地词典
 - **配置与更新**：内置配置面板、性能监控面板与自动更新检查
 
@@ -34,7 +34,7 @@ GitHub_Chinese/
 ├── src/                              # 源码根目录（用户脚本 + 采集工作台）
 │   ├── userscript/                   # 用户脚本引擎
 │   │   ├── main/                     # 入口 index.js + 生命周期编排 lifecycle.js
-│   │   ├── core/                     # 基础设施（缓存 / 错误 / Trie / 虚拟 DOM）
+│   │   ├── core/                     # 基础设施（缓存 / 错误 / Trie / 页面生命周期）
 │   │   ├── translation-core/         # 翻译核心引擎（elementTranslator/ 为目录门面 index.js + critical/stats 分片）
 │   │   ├── page-monitor/             # DOM 与路由监听（domObserver/ 为目录门面 index.js + config/constants/setup/trigger/elementChecker/mutationAnalyzer）
 │   │   ├── ui/                       # 配置界面（configUI/ 门面 index.js）与样式分片（styles/configUI/ 门面 index.js）
@@ -117,7 +117,7 @@ GitHub_Chinese/
 - `cacheManager.js`：LRU 缓存，减少重复翻译
 - `trie.js`：Trie 树结构，加速部分匹配查询
 - `errorHandler/`：分级错误处理与恢复（`index.js` / `constants.js`）
-- `virtualDom/`：虚拟 DOM 优化（`index.js` / `manager.js` / `node.js` / `nodes.js` / `constants.js`）
+- `pageModeDetector.js`：页面模式探测（translation-core 与 page-monitor 共用，下沉到 core）
 - `pageLifecycle.js`：页面卸载事件统一注册
 
 ### 4. ui（用户界面，`src/userscript/ui/`）
@@ -240,7 +240,7 @@ npm test                  # lint → lint:length → build → test:unit
 
 ### 已完成能力
 
-- **用户脚本引擎**：静态/动态翻译、Trie 部分匹配、LRU 缓存/虚拟 DOM/批处理、配置面板 + 性能监控、浮动入口 + 菜单命令、自动更新、输入净化。
+- **用户脚本引擎**：静态/动态翻译、Trie 部分匹配、LRU 缓存/注册表对账/时间片批处理、配置面板 + 性能监控、浮动入口 + 菜单命令、自动更新、输入净化。
 - **采集工作台**：探针一键复制、文本粘贴/批量 URL 采集（Headless）、词条预览表、实时处理中心（进度/终端日志）、智能清洗/导出 JSON、五页互通与响应式顶部导航、项目概览（实时指标）、**覆盖率/缺口看板（/coverage，T22）**、词典助手与管理台（/dictionary、/dictionary/manage）。（设计系统展示保留于原型 `prototype/app.html` 的 /design 页，应用路由已裁撤。）
 - **工程化**：依赖图构建 + 循环/孤立检测、产物校验（`npm run validate`）、ESLint（Flat）/Prettier/Husky/lint-staged、CI/CD（lint→build/integration/security→release/deploy-pages/notify）、GitHub Pages 部署、TS 严格模式、`middleware`→`proxy` 迁移、语义化 `id`、单文件 ≤200 行、Node 内置 test runner（186 用例）、a11y 自动化检查。
 

@@ -79,7 +79,7 @@ docs/                       规范文档唯一权威正文
 ```
 userscript/
 ├── main/                   入口与生命周期编排（index.js、lifecycle.js）
-├── core/                   基础设施（LRU 缓存、错误处理、Trie、虚拟 DOM）
+├── core/                   基础设施（LRU 缓存、错误处理、Trie、页面生命周期）
 ├── translation-core/       翻译核心（词典管理、元素翻译、部分匹配、性能监控）
 ├── page-monitor/           页面监控（DOM / 路径监听）
 ├── ui/                     配置面板（configUI/ 门面 index.js + store/renderer/bootstrap 分片）
@@ -506,7 +506,7 @@ CI 发布链路已按本规范对齐：`scripts/extract-release-notes.cjs` 写 `
 
 | 层 | 目录 | 允许依赖 |
 |----|------|----------|
-| 底座 | `core/`（`cacheManager` / `trie` / `errorHandler` / `virtualDom` / `pageLifecycle` / `pageModeDetector`）、`config/`、`version.js` | 仅同层与 `src/utils`、`src/dictionaries` |
+| 底座 | `core/`（`cacheManager` / `trie` / `errorHandler` / `pageLifecycle` / `pageModeDetector`）、`config/`、`version.js` | 仅同层与 `src/utils`、`src/dictionaries` |
 | 业务 | `translation-core/` | 底座 + `src/dictionaries` |
 | 适配 | `page-monitor/`、`ui/`、`updateNotification/`、`versionChecker/` | 底座 + 业务（仅限注入后的回调） |
 | 装配 | `main/` | 全部 |
