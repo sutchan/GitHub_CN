@@ -153,6 +153,8 @@ export function canTranslateAttribute(element, name, value) {
   if (name === 'placeholder') {
     return element.tagName === 'INPUT' || element.tagName === 'TEXTAREA';
   }
-  if (!isUiHost(element)) return false;
-  return !isSkippedElement(element);
+  if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') return true;
+  if (isUiHost(element)) return !isSkippedElement(element);
+  // aria-label / title 常挂在 nav、svg 图标等非 UI 宿主上；调用方只做精确查询，不会部分误伤
+  return !element.closest('code, pre, script, style');
 }

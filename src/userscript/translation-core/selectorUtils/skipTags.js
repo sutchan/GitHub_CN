@@ -56,4 +56,5 @@ export const SKIP_CLASS_PATTERNS = [
   /token/,
   /user-name/,
   /repo-name/,
+  /topic-tag/,
 ];

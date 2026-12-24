@@ -44,7 +44,9 @@ export function enqueueMutations(records) {
     }
 
     if (record.type === 'attributes' && target.nodeType === 1) {
-      elements.add(target);
+      // details[open] 展开的弹层没有子节点变更，必须按子树重新对账
+      if (record.attributeName === 'open') subtrees.add(target);
+      else elements.add(target);
     }
   }
 }

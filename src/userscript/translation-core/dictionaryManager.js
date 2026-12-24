@@ -1,7 +1,7 @@
 /**
  * 翻译词典管理模块
  * @file src/userscript/translation-core/dictionaryManager.js
- * @version 1.13.34
+ * @version 2.0.1
  * @date 2026-09-30
  * @author Sut
  * @description 管理翻译词典的加载和查询
@@ -74,7 +74,7 @@ export const dictionaryManager = {
     }
   },
 
-  getTranslatedText(text) {
+  getTranslatedText(text, exactOnly = false) {
     if (!text || typeof text !== 'string' || text.trim() === '') {
       return text;
     }
@@ -86,8 +86,8 @@ export const dictionaryManager = {
       return null;
     }
 
-    // 检查缓存
-    if (CONFIG.performance?.enableTranslationCache) {
+    // 检查缓存（属性精确查询不读写共享缓存，避免与部分匹配结果互相污染）
+    if (!exactOnly && CONFIG.performance?.enableTranslationCache) {
       const cachedResult = this.cacheManager.getFromCache(normalizedText);
       if (cachedResult !== null) {
         return cachedResult;
@@ -114,6 +114,7 @@ export const dictionaryManager = {
     // 但 owner/repo、连字符标识符与驼峰标识符只认整串精确匹配，避免把仓库名里的单词拆开翻
     if (
       result == null &&
+      !exactOnly &&
       !isIdentifierLikeText(normalizedText) &&
       CONFIG.performance?.enablePartialMatch &&
       normalizedText.length <= MAX_PARTIAL_MATCH_TEXT_LENGTH
@@ -132,6 +133,7 @@ export const dictionaryManager = {
 
     // 缓存结果（仅缓存有效字符串，避免写入 undefined/null）
     if (
+      !exactOnly &&
       CONFIG.performance?.enableTranslationCache &&
       normalizedText.length <= (CONFIG.performance?.maxCachedTextLength || 100)
     ) {

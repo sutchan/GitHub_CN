@@ -41,7 +41,8 @@ export function reconcileAttributes(element) {
 
     if (!canTranslateAttribute(element, name, current)) continue;
     const trimmed = current.trim();
-    const translated = dictionaryManager.getTranslatedText(trimmed);
+    // 属性只接受整串精确命中/模板命中，禁止 Trie 部分替换（避免「上一页 page」这类半翻）
+    const translated = dictionaryManager.getTranslatedText(trimmed, true);
     if (!translated || translated === trimmed) continue;
     const safeText = toSafeText(translated);
     if (!safeText) continue;

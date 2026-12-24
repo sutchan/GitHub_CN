@@ -10,12 +10,29 @@ import { reconcileAttributes } from './attributePlan.js';
 import { reconcileTextNode } from './textPlan.js';
 import { isInsideContent, isUiHost } from './policy.js';
 
-/** 元素是否是本引擎关心的候选（UI 文案宿主、正文容器、带可翻译属性） */
+/** 元素是否是本引擎关心的候选（UI 文案宿主、正文容器、带可翻译属性、相对时间组件） */
 export function isCandidateElement(element) {
   if (!element || element.nodeType !== 1) return false;
+  if (element.tagName === 'RELATIVE-TIME') return true;
   if (isUiHost(element)) return true;
   if (isInsideContent(element)) return true;
-  return element.hasAttribute('placeholder') || element.hasAttribute('aria-label');
+  return (
+    element.hasAttribute('placeholder') ||
+    element.hasAttribute('aria-label') ||
+    element.hasAttribute('title')
+  );
+}
+
+/**
+ * 让 GitHub <relative-time> 组件按中文渲染 Shadow DOM 文案（如「4 minutes ago」→「4分钟前」）
+ * @param {Element} element - 目标元素
+ * @returns {boolean} 是否改写了 lang 属性
+ */
+function reconcileRelativeTimeLocale(element) {
+  if (element.tagName !== 'RELATIVE-TIME') return false;
+  if (element.getAttribute('lang') === 'zh-CN') return false;
+  element.setAttribute('lang', 'zh-CN');
+  return true;
 }
 
 /**
@@ -26,7 +43,8 @@ export function isCandidateElement(element) {
 export function reconcileElement(element) {
   if (!element || element.nodeType !== 1 || !element.isConnected) return false;
   performanceData.elementsProcessed++;
-  let changed = reconcileElementText(element);
+  let changed = reconcileRelativeTimeLocale(element);
+  if (reconcileElementText(element)) changed = true;
   if (reconcileAttributes(element)) changed = true;
   return changed;
 }

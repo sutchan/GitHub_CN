@@ -15,7 +15,8 @@ const OBSERVER_OPTIONS = {
   characterData: true,
   characterDataOldValue: true,
   attributes: true,
-  attributeFilter: ['placeholder', 'title', 'aria-label'],
+  // open：details 弹层展开时触发子树补翻；lang：相对时间组件被回写后恢复中文 locale
+  attributeFilter: ['placeholder', 'title', 'aria-label', 'open', 'lang'],
 };
 
 /** 单批处理后的让出间隔（毫秒） */

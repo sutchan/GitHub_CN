@@ -17,7 +17,15 @@ export const selectorsConfig = {
     '.link, .text',
     '.nav-item, .menu-item',
   ],
-  popupMenus: ['.dropdown-menu', '.menu-dropdown', '.context-menu', '.notification-popover'],
+  popupMenus: [
+    '.dropdown-menu',
+    '.menu-dropdown',
+    '.context-menu',
+    '.notification-popover',
+    '.SelectMenu',
+    'details-menu',
+    '[role="menu"]',
+  ],
 };
 
 /**
