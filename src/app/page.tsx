@@ -1,7 +1,7 @@
 /**
  * 词典采集工作台首页（采集工具）
  * @file src/app/page.tsx
- * @version 1.13.17
+ * @version 1.13.18
  * @date 2026-12-24
  * @description 服务端页面：真实功能应用（探针 / 采集 / 预览 / 实时中心），并声明首页级 SEO 元数据。
  */
@@ -10,6 +10,9 @@ import type { Metadata } from 'next';
 import Shell from '@/components/Shell';
 import CollectorConsole from '@/components/CollectorConsole';
 import { createPageMetadata } from '@/lib/seo/page-metadata';
+
+// 首页需按请求注入 CSP nonce（x-nonce），静态预渲染无法注入，故改为动态渲染
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = createPageMetadata({
   title: '词典采集工作台 · GitHub 中文',

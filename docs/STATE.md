@@ -7,16 +7,18 @@
 ## 上轮完成
 
 - 2026-12-24：P0 采集接口修复（`/api/collect` 进程内词典分析、`/api/batch-collect` 无浏览器 fetch 回退、错误文案脱敏）与 P1 SEO / 静态资源（页面级 canonical / Open Graph / Twitter、站点图标 `icon.svg`、`manifest.webmanifest`、关闭导航预取），版本升至 `2.0.3`；283 单测、10 集成测试、Next 构建与门禁通过，版本与文档同步由 `3299182` 发布并与 `origin/main` 一致。
-- 2026-12-24：校准根目录 `PROMPT.md` 的实测基线并新建本状态文件，同步 `docs/README.md` 索引（纯文档变更，记入 `CHANGELOG.md [Unreleased]`，不升版本号）。
+- 2026-12-24：校准根目录 `PROMPT.md` 的实测基线并新建本状态文件，同步 `docs/README.md` 索引；清理 47 个历史文件使 `npm run format:check` 全量转绿；新增 `scripts/check-handoff-state.cjs` 并纳入 CI。
+- 2026-12-24：修复 P1/P2 响应式溢出与无障碍（320–414px 探针代码块、历史控件、对比度、触控目标、landmark、水合 `#418`）以及 CSP nonce 拦截客户端脚本问题（首页改 `force-dynamic` + `proxy.ts` 移除 `strict-dynamic`）；浏览器实测 CSP / 水合 / axe 违规均为 0，客户端交互恢复。复核 T74：GF 经代理可达但仍为 1.17.2。
 
 ## 下一步
 
-1. 按 `docs/tasks.md` 取第一条「未完成且未被阻塞」的任务；当前仅剩 **T74**（GreasyFork #610968 同步，GF 仍为 1.17.2，仓库已 2.0.3），2026-12-24 复核确认经代理可达，**待用户选择执行路径**（手动上传 / 配置自动同步 / 暂不推进），不擅自发布。
-2. 只剩待拍板项时停下如实汇报，不自行造任务；需用户拍板（技术选型、范围取舍、是否发布等）时用弹窗选项给出 2~4 个互斥方案，等待明确选择。
+1. **T74 自动同步前置条件**：用户已选择「配置自动同步」，但 §4.3 要求 raw 产物版本与 GitHub Release 一致；当前 main raw 为 2.0.3，GitHub Release / tag 最新为 v2.0.0。需用户决定先对齐 Release 还是直接配置，再由用户在 GF 网页端「管理 → 源代码同步」填写 `https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js`（`GitHub_Chinese` 同内容）。
+2. 按 `docs/tasks.md` 取第一条「未完成且未被阻塞」的任务；只剩待拍板项时停下如实汇报，不自行造任务；需用户拍板时用弹窗选项给出 2~4 个互斥方案，等待明确选择。
 
 ## 已知坑
 
 - `npm run format:check` 已全量转绿（2026-12-24 清理 47 个历史文件）；后续提交须保持通过，不要回退为局部格式化基线。
+- 首页为 `force-dynamic` 以注入 CSP nonce（`x-nonce`）；`script-src` 为 `'self' 'nonce-…'`，不能恢复 `'strict-dynamic'`，否则静态资源/内联脚本会被拦截。
 - `docs/tasks.md` 只保留未完成任务；完成项与进度日志须完整移入 `docs/tasks-done.md`，禁止两处并存。
 - 本机无法直连 `github.com:443` 与 `greasyfork.org`，经本地代理可达（不改 git config）；GF 发布仍需账号登录态与 reCAPTCHA，缺凭据时停下报告，不绕过、不伪造。
 - 会话间隙常有外部/并行会话提交或推送；每轮开始必须实查 `git log`、`git status` 与 `package.json` 版本，不依赖旧快照。

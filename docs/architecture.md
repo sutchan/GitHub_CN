@@ -453,7 +453,7 @@ GitHub_Chinese/
 
 | 路由 | 类型 | 说明 |
 |------|------|------|
-| `/` | 静态 | 采集控制台；仅 `CollectorConsole` 及其叶组件为客户端组件 |
+| `/` | 动态(force-dynamic) | 采集控制台；仅 `CollectorConsole` 及其叶组件为客户端组件；按请求注入 CSP nonce（`x-nonce`），保证客户端脚本在 `script-src 'self' 'nonce-…'` 下正常加载 |
 | `/overview` | 静态 | 项目概览；由 `src/lib/dictionary/project-metrics.ts` 在模块加载时一次性统计磁盘指标 |
 | `/coverage` | 静态(force-dynamic) | 覆盖率看板（T22）；服务端实时统计 |
 | `/dictionary` | 静态 | 词典助手（翻译建议 + 采纳导出） |

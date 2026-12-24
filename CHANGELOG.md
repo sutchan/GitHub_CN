@@ -7,6 +7,10 @@
 - **数据与配置**：`docs/collect-history.json` 运行期数据迁至 `data/collect-history.json`，同步 `collect-history.cjs`、`project-metrics.ts`、词典管理页与文档；`eslint.config.js` 忽略列表补 `.tmp/**`；删除空文件 `docs/untranslated-terms.txt`；`package.json` 的 `validate` 改指 `tests/smoke.test.mjs`。
 - **文档校准**：清理 `moduleGraph` / `entry-rules` / `docs/collect-history.json` 等过期路径与注释，同步 `docs/*.md`、`README.md`、`llms.txt`、`prototype/app.html`、`docs/openapi.yaml`、`server/collect-service` 注释；统一各规范文档头版本为 v2.0.0（以当前已发布的 2.0.0 为准，未切版本）。
 - **接力执行指引与格式基线**：校准根目录 `PROMPT.md` 的实测基线，新增 `docs/STATE.md` 记录每轮状态 / 下一步 / 已知坑并同步 `docs/README.md` 索引；对 47 个历史文件执行 Prettier 格式化，`npm run format:check` 全量转绿，重建用户脚本产物（纯格式与文档变更，不升版本号）。
+- **接力状态门禁**：新增 `scripts/check-handoff-state.cjs` 校验 `docs/STATE.md` 版本行、必需小节、相对链接及「不重复任务清单」，纳入 `.github/workflows/ci-cd.yml` lint 作业与 `PROMPT.md` 验收命令。
+- **P1/P2 响应式与无障碍修复**：给 `.grid-2 > *` / `.card` / `.code-block` 补 `min-width: 0` 消除首页 320–414px 探针代码块 724px 撑开；`.hist-label` / `.dict-select` 限宽修复 320px 管理页溢出；`--faint` 与 `.footer-link.active` 调深至 WCAG AA；`.footer-link` / `.term-clear` / 管理台复选框触控目标 ≥24px；`TopNav` 品牌 aria-label 匹配可见文本、`PreviewTable` 移除重复 region landmark、`ScriptInjector` 可滚动代码块可聚焦；`HistoryCompare.fmtTime` 改固定 UTC 消除 React 水合 `#418`。浏览器实测 320/375/414px 仅剩顶栏设计内横向滚动、axe 违规 0、触控目标 0、水合错误 0。
+- **CSP 阻断客户端脚本修复**：`proxy.ts` 的 `script-src` 移除 `'strict-dynamic'`（保留 `'self'` + `nonce`），首页 `page.tsx` 改 `force-dynamic` 以支持 `x-nonce` 注入；浏览器实测 CSP 违规 0，客户端标签切换恢复正常。
+- **T74 阻塞复核**：本机经代理可达 `greasyfork.org`，GF #610968 当前仍为 1.17.2（仓库 raw 已 2.0.3、GitHub Release 最新 v2.0.0），已同步任务清单状态，待用户决定自动同步前置条件处理。
 - **工作台文案与死分支清理（P3）**：预览表移除永不触发的「已翻译」状态分支（`TermStatus` 收窄为 `untranslated`，删除未使用的 `.badge.translated` 样式）；更正 Dashboard「自动备份」误导文案为纯内存会话口径；修正历史对比与概览趋势文案，明确历史快照来自命令行采集轮次、工作台在线采集不落 `data/collect-history.json`。纯文案 / 类型 / 样式清理，不影响 userscript 行为，不升版本号。
 
 ## [2.0.3] - 2026-12-24
