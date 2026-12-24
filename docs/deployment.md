@@ -1,6 +1,6 @@
 # 安装部署指南
 
-> 版本：**v2.0.0** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**v2.0.2** ｜ 版本权威源：`src/userscript/version.js`
 > 本文件是**安装与多环境部署的唯一权威正文**。环境变量全表见 [development.md §1.1](./development.md)；npm 命令以 `package.json` 的 `scripts` 为准（镜像见 [development.md §2](./development.md)）；自托管采集服务的专属部署见 [collect-service.md](./collect-service.md)；API 验证方法见 [api.md](./api.md)。
 
 ## 目录
@@ -24,7 +24,7 @@
 |------|---------|------|--------|
 | Node.js | **26.x**（`>=26 <27`，`package.json` `engines`；与 CI 一致，Active LTS） | 工作台 / 构建工具链 / 采集服务 | 部署工作台或采集服务时必需 |
 | npm | 随 Node 26 分发 | 依赖安装与脚本 | 必需 |
-| Chrome / Edge | 现代版本（系统安装即可） | 批量 URL 采集的 Headless 内核（`puppeteer-core` 不自带） | 仅采集功能需要 |
+| Chrome / Edge | 现代版本（系统安装即可） | 批量 URL 采集的 Headless 内核（`puppeteer-core` 不自带）；未安装时自动回退服务端 fetch 抓取 | 可选（推荐） |
 | Git | 现代版本 | 源码获取 | 必需 |
 | Tampermonkey / Greasemonkey | — | 用户脚本运行环境 | 仅安装用户脚本的用户需要 |
 
@@ -45,13 +45,13 @@ npm test        # 质量流水线：lint → 行数门禁 → 构建 → 单测
 
 | 部署形态 | 工作台页面 | 词典建议 API | 批量采集 API | 适用场景 |
 |---------|-----------|-------------|-------------|---------|
-| 本地开发（`npm run dev`） | ✅ | ✅ | ✅（需本机浏览器） | 日常开发 / 自用 |
-| 生产自托管（`npm run start`） | ✅ | ✅ | ✅（需宿主机浏览器） | 团队 / 个人服务器完整功能 |
-| serverless（EdgeOne / Vercel） | ✅ | ✅ | ❌（无浏览器）→ 配置 `COLLECT_SERVICE_URL` 代理后 ✅ | 免运维托管 |
+| 本地开发（`npm run dev`） | ✅ | ✅ | ✅（优先本机浏览器，无浏览器自动回退 fetch） | 日常开发 / 自用 |
+| 生产自托管（`npm run start`） | ✅ | ✅ | ✅（优先宿主机浏览器，无浏览器自动回退 fetch） | 团队 / 个人服务器完整功能 |
+| serverless（EdgeOne / Vercel） | ✅ | ✅ | ✅（自动回退服务端 fetch；需真实浏览器渲染时可配置 `COLLECT_SERVICE_URL` 代理） | 免运维托管 |
 | GitHub Pages | ❌（仅静态仓库文件） | ❌ | ❌ | 文档 / 原型静态预览 |
 | 用户脚本（Release 资产） | — | — | — | GitHub 界面汉化（无需部署） |
 
-> 核心约束：**批量 URL 采集必须运行在有 Chrome / Edge 内核的环境**。serverless 运行时无法启动浏览器，必须按 §6 把采集计算代理到自托管采集服务（W5 决议，见 [collect-service.md](./collect-service.md)）。
+> 核心约束：**批量 URL 采集不再强制要求本地浏览器**——无浏览器（含 serverless）自动回退服务端 fetch 抓取（SSRF 校验逐跳重定向，限制超时与响应体大小）；文本采集与词典分析在进程内完成。需要真实浏览器渲染页面或集中分流时，再按 §6 配置自托管采集服务（见 [collect-service.md](./collect-service.md)）。
 
 ## 4. 本地开发环境
 
@@ -115,7 +115,7 @@ CI 的 `deploy-pages` 作业在 push `main` 后把**整个仓库作为静态站�
 | 1 | 页面可达 | 浏览器打开工作台首页 | 五页导航均可渲染 |
 | 2 | 词典建议 | `curl '<host>/api/dictionary/suggest?term=Pull%20request'` | `200` 且 `suggestion` 非空或明确 `null` |
 | 3 | 文本采集 | §3 的 curl SSE 示例 | 收到 `log/progress/done` 帧 |
-| 4 | 批量采集 | §4 的 curl SSE 示例（公网 URL） | 逐 URL `progress` + `done`；无浏览器环境应报 `1001` 或已配置代理后成功 |
+| 4 | 批量采集 | §4 的 curl SSE 示例（公网 URL） | 逐 URL `progress` + `done`；无浏览器环境自动回退服务端 fetch 成功 |
 | 5 | 鉴权（如配置令牌） | 不带 / 带错 Bearer 请求 | `401`；带正确令牌 `200` |
 | 6 | 限流（如调整配置） | 短时间连发超出 `COLLECT_RATE_LIMIT` | `429` + `Retry-After` |
 | 7 | 自托管服务（如部署） | `curl https://your-collect-host:8787/health` | `{"ok":true}` |

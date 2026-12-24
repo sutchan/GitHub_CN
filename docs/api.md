@@ -1,6 +1,6 @@
 # API 接口文档
 
-> 版本：**v2.0.0** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**v2.0.2** ｜ 版本权威源：`src/userscript/version.js`
 > 本文件是工作台与自托管采集服务 **HTTP API 契约的唯一权威正文**；机器可读契约见 [openapi.yaml](./openapi.yaml)（OpenAPI 3.1）。鉴权 / 限流的环境变量见 [development.md §1.1](./development.md)，自托管服务部署见 [collect-service.md](./collect-service.md)。
 
 ## 目录
@@ -21,7 +21,7 @@
 
 | 项 | 约定 |
 |----|------|
-| 运行时 | 全部路由声明 `runtime = 'nodejs'`（依赖 `child_process` / 文件系统 / 可选浏览器） |
+| 运行时 | 全部路由声明 `runtime = 'nodejs'`（词典分析进程内执行；批量抓取优先可选浏览器，无浏览器自动回退服务端 fetch） |
 | 请求体 | `application/json`；上限 **1 MiB**（`MAX_COLLECT_BODY_BYTES`），超限返回 `413` |
 | 成功响应（采集类） | `text/event-stream`（SSE 流式，见 §2） |
 | 成功响应（词典建议） | `application/json` |
@@ -59,24 +59,24 @@
 | `log` | 过程日志（清洗进度、单页抓取结果等） | `message` |
 | `term` | 结构化词条事件（前后端解耦，T27） | `data`（词条对象） |
 | `progress` | 进度 | `data.type`: `fetch`（含 `current` / `total` / `url`）或 `analyze`；`data.percent` |
-| `error` | 错误（单页失败不中断整批） | `message` + `code`（见 §7）；子进程类错误由前端渲染 `E<code>` 徽标 |
-| `done` | 流结束 | `code` 为清洗子进程**退出码**（语义与错误码不同） |
+| `error` | 错误（单页失败不中断整批） | `message` + `code`（见 §7）；前端渲染 `E<code>` 徽标 |
+| `done` | 流结束 | `code` 为完成码（成功为 `0`，语义与错误码不同） |
 
 - **心跳**：每 15s 发送注释帧 `: ping\n\n`，防止代理缓冲超时断连（客户端可忽略）。
-- **取消**：客户端断开（`AbortController.abort()` 或关闭连接）即取消采集，服务端释放浏览器槽位并删除临时文件。
-- **异常兜底**：流异常时下发一条 `{type:'error', message:'采集过程发生错误，请稍后重试'}` 后关闭，不暴露内部路径与堆栈。
+- **取消**：客户端断开（`AbortController.abort()` 或关闭连接）即取消采集，服务端释放浏览器槽位并停止后续抓取。
+- **异常兜底**：流异常时下发一条 `{type:'error', message:'采集过程发生错误，请稍后重试'}` 后关闭，不暴露内部路径与堆栈；面向用户的错误文案不含开发者指令或环境变量名。
 
 ---
 
 ## 3. POST /api/collect
 
-文本粘贴采集通道：将用户归集的原始文本交由词典清洗子进程。
+文本粘贴采集通道：将用户归集的原始文本在服务端进程内完成词典分析。
 
 | 项 | 值 |
 |----|-----|
 | 请求体 | `{ "data": "<粘贴文本>" }`，`data` 必须为非空字符串 |
 | 成功响应 | `200` SSE 流（§2） |
-| 处理链 | `processRawData`（`src/lib/collect/collector-core.js`）→ 临时文件 → `spawn scripts/collect-dict.cjs`（清洗）→ SSE 回传 |
+| 处理链 | `processRawData`（`src/lib/collect/collector-core.js`）→ 按行切分 → `runTextAnalysis`（`src/lib/collect/text-analysis.js`，合并 `src/dictionaries` 词典做纯内存匹配）→ SSE 回传；不 spawn 子进程、不写临时文件 |
 
 **错误示例**：
 
@@ -91,7 +91,7 @@
 
 ## 4. POST /api/batch-collect
 
-批量 URL 采集通道：Headless 抓取每个页面的可见 UI 文本后清洗。
+批量 URL 采集通道：抓取每个页面的可见 UI 文本后在进程内清洗。
 
 | 项 | 值 |
 |----|-----|
@@ -99,9 +99,9 @@
 | URL 上限 | **20 个**（`MAX_COLLECT_URLS`，校验与执行共用同一上限，T27） |
 | cookies（T18） | 可选登录态 cookie 数组，抓取需鉴权的私有页；非数组则忽略 |
 | 成功响应 | `200` SSE 流（§2） |
-| 处理链 | `extractUrls` 校验 → `guardUrl` SSRF 校验（逐 URL，非法发 `INVALID_URL` 事件）→ 浏览器信号量（并发 2）→ `collectBatch`（组内页并发 ≤ 3）→ 清洗 → SSE |
+| 处理链 | `extractUrls` 校验 → `guardUrl` SSRF 校验（逐 URL，非法发 `INVALID_URL` 事件）→ 浏览器信号量（并发 2）→ 浏览器可用时 `collectBatch`（组内页并发 ≤ 3）；不可用时自动回退 `collectFetchBatch`（服务端 fetch + 逐跳重定向 `guardUrl` 校验 + 轻量 HTML 提取）→ `runTextAnalysis` → SSE |
 
-约束：仅 `http(s)` 协议；拒绝本机 / 内网 / 链路本地 / 云元数据地址（SSRF 防御）。依赖 `puppeteer-core` + 系统 Chrome / Edge——**serverless 无浏览器环境必须配置 `COLLECT_SERVICE_URL`** 代理到自托管服务，否则返回 `MISSING_DEPENDENCY`。
+约束：仅 `http(s)` 协议；拒绝本机 / 内网 / 链路本地 / 云元数据地址（SSRF 防御）。**无浏览器环境（如 Vercel serverless）默认自动回退服务端 fetch 抓取，无需额外配置即可用**；需要真实浏览器渲染（依赖 `puppeteer-core` + 系统 Chrome / Edge）或集中分流时，可配置 `COLLECT_SERVICE_URL` 代理到自托管服务。
 
 ---
 
@@ -155,10 +155,10 @@ SSE `error` 事件的 `code` 取值（`CollectErrorCode`，定义于 `src/lib/co
 
 | 错误码 | 名称 | 含义 | 典型处理 |
 |--------|------|------|---------|
-| `1001` | `MISSING_DEPENDENCY` | `puppeteer-core` 未安装或系统无 Chrome / Edge | 本地 `npm i`；serverless 配置采集服务 |
+| `1001` | `MISSING_DEPENDENCY` | 可选浏览器依赖缺失（现会自动回退服务端 fetch，不再直接返回） | 通常无需处理 |
 | `2001` | `FETCH_FAILED` | 单个 URL 抓取失败 | 查看日志；单页失败不中断整批 |
-| `2002` | `SUBPROCESS_FAILED` | 词典清洗子进程失败 | 检查临时文件目录与 Node 版本 |
-| `2003` | `BROWSER_LAUNCH_FAILED` | 浏览器进程启动异常（依赖齐全） | 核对浏览器版本 / `PUPPETEER_EXECUTABLE_PATH` |
+| `2002` | `SUBPROCESS_FAILED` | 历史子进程清洗失败（现为进程内分析，保留错误码契约） | 查看服务端日志 |
+| `2003` | `BROWSER_LAUNCH_FAILED` | 无头浏览器启动异常（现会自动回退服务端 fetch） | 查看服务端日志 |
 | `3001` | `INPUT_INVALID` | 输入非法（空文本 / 无有效 URL） | 检查请求体 |
 | `3002` | `INVALID_URL` | URL 被安全策略拒绝（非 http(s) / 内网 / 元数据地址） | 改用合法公网 URL |
 | `9000` | `UNKNOWN` | 未分类错误 | 查看服务端日志 |

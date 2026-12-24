@@ -1,6 +1,6 @@
 # GitHub Chinese 简体中文架构文档
 
-> 版本：**2.0.0** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**2.0.2** ｜ 版本权威源：`src/userscript/version.js`
 
 ## 1. 系统整体架构概述
 
@@ -443,10 +443,10 @@ GitHub_Chinese/
       └─ POST /api/batch-collect  → collectFromUrls(urls)
             └─ src/lib/collect/collector-logic.ts（类型门面）
                 └─ src/lib/collect/collector-core.js（抓取与编排，链路唯一实现）
-                    ├─ puppeteer-core（可选依赖）+ 系统浏览器抓取页面文本
-                    └─ src/lib/dictionary/dictionary-processor.js
-                          └─ spawn(scripts/collect-dict.cjs) ← 与用户脚本共享同一份词典
-                                └─ SSE(text/event-stream) 实时回传日志 / 进度 / 完成
+                    ├─ 浏览器可用：puppeteer-core（可选依赖）+ 系统浏览器抓取页面文本
+                    ├─ 浏览器不可用：collectFetchBatch（服务端 fetch 抓取 + 轻量 HTML 文本提取）
+                    └─ runTextAnalysis（进程内合并 src/dictionaries 词典并分析，不 spawn 子进程）
+                          └─ SSE(text/event-stream) 实时回传日志 / 进度 / 完成
 ```
 
 页面结构（服务端渲染外壳 + 最小客户端岛）：
@@ -475,16 +475,18 @@ GitHub_Chinese/
 
 要点：
 
-- 两条 API 路由均声明 `runtime = 'nodejs'`（需要 `child_process` 与文件系统）
-- 采集原始文本写入统一临时目录 `.tmp/`（自动创建、git 忽略、可 `npm run clean:tmp` 一键清理），不污染仓库根目录
+- 两条 API 路由均声明 `runtime = 'nodejs'`（Node 运行时；词典分析进程内完成，不依赖子进程或临时文件）
+- 采集流程不再写临时文件（`scripts/` 命令行工具与测试仍可使用统一临时目录 `.tmp/`）
 - `puppeteer-core` 为**可选运行时依赖**（配合系统已安装的 Chrome / Edge）：由 `browser-resolver.js` 以
   动态 `import()`（`turbopackIgnore`）在运行期解析；不声明 `serverExternalPackages`（该包为 ESM，显式外部化会触发
-  Turbopack 告警）；未安装依赖或未找到可用浏览器时批量采集返回明确错误提示，而非崩溃
+  Turbopack 告警）；未安装依赖、未找到浏览器或启动失败时自动回退服务端 fetch 抓取，不返回开发者指令错误
 - `src/proxy.ts` 为所有响应附加 `X-Content-Type-Options` 等基础安全头（`X-Frame-Options` 已由 CSP `frame-ancestors` 取代，不再下发）
 - **采集错误码约定（P2-7）**：`src/lib/collect/collect-codes.js` 定义服务端与前端共用的 `CollectErrorCode`
   （纯数据模块，不含 `fs`/`child_process`，可安全被客户端导入）；服务端 `error` 事件均携带 `code`，
   前端 `useCollector` 与终端日志据此渲染 `E<code>` 徽标，便于按类型分流处理
-- **无浏览器采集（W5 决议：自托管路径）**：serverless 运行时无浏览器，采集计算下沉到自托管
+- **无浏览器采集（v2.0.2 起默认可用，自托管为可选增强）**：serverless 运行时无浏览器，批量 URL 采集
+  自动回退 `collectFetchBatch`（服务端 fetch + 逐跳重定向 SSRF 校验 + 轻量 HTML 文本提取），文本采集用
+  进程内 `runTextAnalysis`，无需额外配置即可工作。需要真实浏览器渲染页面时，可将采集计算下沉到自托管
   `server/collect-service/`（Express + SSE，直接复用 `collector-core`）；Next 路由配置 `COLLECT_SERVICE_URL`
   后将请求代理至该服务并透传其 SSE 流，上游不可用 / 401 / 中断时自动回退本地采集（默认行为不变）。
   部署、接口、鉴权契约与排查的唯一权威文档见 [collect-service.md](./collect-service.md)

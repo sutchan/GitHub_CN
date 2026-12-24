@@ -7,6 +7,14 @@
 - **数据与配置**：`docs/collect-history.json` 运行期数据迁至 `data/collect-history.json`，同步 `collect-history.cjs`、`project-metrics.ts`、词典管理页与文档；`eslint.config.js` 忽略列表补 `.tmp/**`；删除空文件 `docs/untranslated-terms.txt`；`package.json` 的 `validate` 改指 `tests/smoke.test.mjs`。
 - **文档校准**：清理 `moduleGraph` / `entry-rules` / `docs/collect-history.json` 等过期路径与注释，同步 `docs/*.md`、`README.md`、`llms.txt`、`prototype/app.html`、`docs/openapi.yaml`、`server/collect-service` 注释；统一各规范文档头版本为 v2.0.0（以当前已发布的 2.0.0 为准，未切版本）。
 
+## [2.0.2] - 2026-12-24
+
+### Fixed（采集工作台 P0：线上采集接口不可用与错误文案暴露开发者指令）
+- **`/api/collect` 线上必败**：原实现每次请求写入临时文件并 `spawn(scripts/collect-dict.cjs)`，在 Vercel serverless 中脚本未随包、仓库文件系统只读且子进程不可用，导致任何输入都只返回「采集过程发生错误，请稍后重试」。改为进程内纯内存分析：`src/lib/collect/text-match.js`（归一化 / 占位符剥离 / 词典匹配，与 `scripts/collect-dict.cjs` 同口径并由单测锁定一致）与 `src/lib/collect/text-analysis.js`（`analyzeTexts` / `computeCoverage` / `runTextAnalysis`），通过打包进服务端的 `src/dictionaries` 直接合并词典，产出兼容的 `log` / `progress` / `term` / `done` SSE 事件流；不再 spawn 子进程、不写临时文件、不写只读仓库内的报告与历史。
+- **`/api/batch-collect` 无浏览器即完全不可用**：原实现强依赖 `puppeteer-core` + 系统 Chrome / Edge，线上返回「未检测到 puppeteer-core 依赖…请先执行 npm install」。现保留浏览器可用时的 Headless 路径，浏览器缺失或启动失败时自动回退服务端 `fetch`：`fetch-collector.js`（并发 ≤ 3、进度/日志/单页错误隔离与浏览器路径一致）、`fetch-transport.js`（手动逐跳跟随重定向并每跳经 `guardUrl` 校验防止 SSRF、15s 超时、响应体 2MB 上限、Cookie 域名边界匹配）、`html-text-extractor.js`（零依赖 HTML 可见文本提取，跳过 script/style/markdown-body 等噪声与 hidden / aria-hidden 子树）。
+- **错误文案泄露开发者指令与过泛**：移除 `未检测到 puppeteer-core 依赖…npm install`、`Chrome / Edge`、`PUPPETEER_EXECUTABLE_PATH` 等面向用户的开发者提示及子进程/绝对路径日志；`/api/collect` 正常返回结构化词条，错误分支使用按阶段（`文本清洗失败` / `页面抓取失败`）的脱敏文案；删除不再使用的 `src/lib/dictionary/dictionary-processor.js`（服务端版与 `server/collect-service` 共用新内核）。
+- **测试与文档同步**：新增 `tests/text-analysis.test.mjs`（与 CLI 分析口径 parity、事件流、取消、条数上限）、`tests/html-text-extractor.test.mjs`、`tests/fetch-collector.test.mjs`（本机临时 HTTP 服务验证提取 / Cookie / 失败隔离 / 重定向 SSRF 拦截 / 取消）；更新 `collector-core` / `collector-process-edges` 与集成测试（`/api/collect` 断言 `term` + `done`，`/api/batch-collect` 断言无开发者指令）；同步 `docs/api.md`、`architecture.md`、`collect-service.md`、`development.md`、`deployment.md`、`prototype.md`、`project.md`、`openapi.yaml`、`README.md` 与版本 2.0.2。
+
 ## [2.0.1] - 2026-12-24
 
 ### Fixed（个人主页仓库列表页漏译/误译与更新检查 CORS）

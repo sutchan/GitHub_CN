@@ -1,15 +1,15 @@
 # 独立采集服务（自托管部署与接入）
 
-> 版本：**v2.0.0** ｜ 版本权威源：`src/userscript/version.js`
-> 本文件是「无浏览器 / serverless 采集」的**唯一权威文档**（对应任务 **W5** 决议：采用自托管 `server/collect-service` 作为无浏览器采集的替代路径）。分支 / 提交 / 编码 / 审查规范见 `docs/README.md` 索引，本文不重复。
+> 版本：**v2.0.2** ｜ 版本权威源：`src/userscript/version.js`
+> 本文件是「无浏览器 / serverless 采集」的**唯一权威文档**。自 v2.0.2 起，Next 侧在无浏览器环境自动回退服务端 fetch 抓取（文本分析进程内完成），本自托管服务为**可选增强**（需要真实浏览器渲染页面或集中分流时使用）。分支 / 提交 / 编码 / 审查规范见 `docs/README.md` 索引，本文不重复。
 
 ---
 
 ## 1. 背景与定位（为什么需要它）
 
-- Next.js 词典采集工作台部署在 serverless（EdgeOne / Vercel）等**无浏览器**运行时，而「批量 URL 采集 / 文本采集」依赖 `puppeteer-core`（需 Chrome / Edge 内核），无法在运行环境内启动浏览器。
-- 解决方式：**将采集计算下沉到你自托管的、具备浏览器的机器上**，对外暴露为独立 HTTP 服务；Next 路由在配置 `COLLECT_SERVICE_URL` 后把采集请求代理给它，上游不可用 / 鉴权失败时**自动回退本地采集**（默认行为不变）。
-- 该服务直接复用 `src/lib/collect/collector-core` 的全部采集实现，**零额外核心开发**，仅作网络边界封装（Express + SSE）。这是 W5 决议中成本最低、风险最小的路径。
+- Next.js 词典采集工作台常部署在 serverless（EdgeOne / Vercel）等**无浏览器**运行时。v2.0.2 起：文本采集与词典分析在进程内完成，批量 URL 采集在无浏览器时**自动回退服务端 fetch 抓取**（`collectFetchBatch`），无需额外部署即可使用（抓取的是服务端返回的 HTML，不等同于浏览器渲染结果）。
+- 当需要真实浏览器渲染（依赖 `puppeteer-core` + Chrome / Edge 内核）或希望把采集流量集中到独立机器时，可使用本自托管服务：**将采集计算下沉到具备浏览器的机器**，对外暴露为独立 HTTP 服务；Next 路由在配置 `COLLECT_SERVICE_URL` 后把采集请求代理给它，上游不可用 / 鉴权失败时**自动回退本地采集**（默认行为不变）。
+- 该服务直接复用 `src/lib/collect/collector-core` 的全部采集实现，**零额外核心开发**，仅作网络边界封装（Express + SSE）。
 
 ---
 
@@ -25,7 +25,7 @@
       │  读取并校验请求体一次（原始字符串供代理、解析结果供回退）
       │
       ├─ 未配置 COLLECT_SERVICE_URL ──► 本地 collectFromUrls / processRawData
-      │                                 （需运行环境有浏览器，serverless 下通常不可用）
+      │                                 （文本分析进程内完成；批量抓取无浏览器时自动回退 fetch）
       │
       └─ 已配置 COLLECT_SERVICE_URL ──► proxyCollectRequest
                                            │  POST ${COLLECT_SERVICE_URL}/api/{kind}

@@ -99,19 +99,31 @@ test('POST /api/collect 拒绝空数据（400）', async () => {
   assert.equal(r.status, 400);
 });
 
-test('POST /api/collect 对合法文本返回 SSE 流', async () => {
+test('POST /api/collect 对合法文本返回 SSE 流并完成进程内清洗', async () => {
   const r = await fetch(`${BASE}/api/collect`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ data: 'Sign in' }),
+    body: JSON.stringify({ data: 'Sign in\nZzz Unique Untranslated Phrase' }),
   });
   assert.equal(r.status, 200);
   const ct = r.headers.get('content-type') || '';
   assert.ok(ct.includes('text/event-stream'), `期望 SSE，实际 ${ct}`);
-  const reader = r.body.getReader();
-  const { value } = await reader.read();
-  assert.ok(value && value.length > 0, 'SSE 首帧不应为空');
-  await reader.cancel();
+  const raw = await r.text();
+  const events = raw
+    .split('\n')
+    .filter((line) => line.startsWith('data: '))
+    .map((line) => JSON.parse(line.slice(6)));
+  const terms = events.filter((event) => event.type === 'term');
+  assert.deepEqual(
+    terms.map((event) => event.data.text),
+    ['Zzz Unique Untranslated Phrase'],
+  );
+  assert.ok(events.some((event) => event.type === 'progress' && event.data?.type === 'analyze'));
+  assert.ok(events.some((event) => event.type === 'done' && event.code === 0));
+  assert.equal(
+    events.some((event) => event.type === 'error'),
+    false,
+  );
 });
 
 test('POST /api/batch-collect 拒绝非法请求体（400）', async () => {
@@ -123,7 +135,7 @@ test('POST /api/batch-collect 拒绝非法请求体（400）', async () => {
   assert.equal(r.status, 400);
 });
 
-test('POST /api/batch-collect 对合法 URL 返回 SSE 流（无浏览器则报错事件，但仍 200）', async () => {
+test('POST /api/batch-collect 对合法 URL 返回 SSE 流（无浏览器时回退服务端抓取）', async () => {
   const r = await fetch(`${BASE}/api/batch-collect`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -135,6 +147,8 @@ test('POST /api/batch-collect 对合法 URL 返回 SSE 流（无浏览器则报�
   const reader = r.body.getReader();
   const { value } = await reader.read();
   assert.ok(value && value.length > 0, 'SSE 首帧不应为空');
+  const firstChunk = new TextDecoder().decode(value);
+  assert.doesNotMatch(firstChunk, /puppeteer-core|npm install|PUPPETEER_EXECUTABLE_PATH/);
   await reader.cancel();
 });
 

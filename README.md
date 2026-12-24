@@ -9,7 +9,7 @@ GitHub Chinese Localizer —— 把 GitHub 全站界面一键变成简体中文�
 
 ![GitHub 汉化插件：GitHub 全站界面一键汉化，离线词典不动机翻](docs/assets/social-preview.jpg)
 
-> 当前版本：**v2.0.1**（版本单一来源：`src/userscript/version.js`）
+> 当前版本：**v2.0.2**（版本单一来源：`src/userscript/version.js`）
 
 ## 事实卡
 
@@ -95,10 +95,10 @@ npm ci
 npm run dev     # http://localhost:3000
 ```
 
-能力：探针脚本一键复制 → 文本粘贴 / 批量 URL 采集 → SSE 实时日志与进度 → 词条预览 → 导出 JSON。采集清洗由 `scripts/collect-dict.cjs` 完成，与用户脚本共享同一份词典数据。
+能力：探针脚本一键复制 → 文本粘贴 / 批量 URL 采集 → SSE 实时日志与进度 → 词条预览 → 导出 JSON。词典分析在服务端进程内完成（`src/lib/collect/text-analysis.js`），与用户脚本共享同一份词典数据；命令行工具 `scripts/collect-dict.cjs` 用于离线生成报告与历史。
 
-- **浏览器依赖**：批量 URL 采集依赖可选依赖 `puppeteer-core` 与系统已安装的 Chrome / Edge；未满足时返回明确提示，其余功能不受影响。
-- **独立采集服务（W5 解耦）**：生产环境（EdgeOne / Vercel 等 serverless）无法运行无头浏览器，可将采集引擎抽离为自托管 Node 服务（`npm run collect-service`，监听 `COLLECT_SERVICE_PORT`，默认 8787）；配置 `COLLECT_SERVICE_URL` 后由 `src/lib/collect/collect-service-client.js` 代理并透传 SSE，未配置时退回本地采集逻辑。
+- **浏览器依赖（可选 + 自动回退）**：批量 URL 采集优先使用可选依赖 `puppeteer-core` 与系统已安装的 Chrome / Edge；无浏览器环境（如 Vercel serverless）自动回退服务端 fetch 抓取（逐跳重定向 SSRF 校验、轻量 HTML 文本提取），批量采集开箱即用，不再向 UI 暴露开发者指令。
+- **独立采集服务（可选增强）**：需要真实浏览器渲染页面或集中分流时，可将采集引擎抽离为自托管 Node 服务（`npm run collect-service`，监听 `COLLECT_SERVICE_PORT`，默认 8787）；配置 `COLLECT_SERVICE_URL` 后由 `src/lib/collect/collect-service-client.js` 代理并透传 SSE，未配置或上游不可用时回退本地采集（fetch 回退兜底）。
 - **令牌鉴权（公网必配）**：采集服务默认无鉴权，仅适用本机 / 内网。公网部署须在**两端配置同一个密钥**——服务侧 `COLLECT_SERVICE_TOKEN` 对 `/api/*` 强制校验 `Authorization: Bearer <token>`（恒定时间比对，`/health` 放行），应用侧设同名变量；只配一边会导致 401 或鉴权形同虚设。
 - **API 限流与 IP 头信任**：接口默认按客户端 IP 限流（60s 30 次，`COLLECT_RATE_LIMIT` / `COLLECT_RATE_WINDOW_MS` 可调）。代理头在直达链路上可伪造，限流默认不读取任何代理头；部署在 Cloudflare / EdgeOne / Nginx 之后时，须显式设置 `COLLECT_TRUSTED_IP_HEADER` 为边缘保证覆写的头，才按真实 IP 分桶。
 

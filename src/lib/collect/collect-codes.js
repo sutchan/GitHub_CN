@@ -18,11 +18,11 @@
 export const CollectErrorCode = Object.freeze({
   /** 未分类错误 */
   UNKNOWN: 9000,
-  /** 缺少可选依赖（puppeteer-core 未安装或系统无 Chrome / Edge 浏览器） */
+  /** 历史保留：缺少可选 puppeteer-core 依赖（现默认回退服务端 fetch，不再下发该码） */
   MISSING_DEPENDENCY: 1001,
   /** 单个 URL 抓取失败 */
   FETCH_FAILED: 2001,
-  /** 词典清洗子进程失败 */
+  /** 历史子进程清洗失败（v1.18.0 起改为进程内分析，保留错误码契约） */
   SUBPROCESS_FAILED: 2002,
   /** 浏览器启动失败（依赖齐全但 Chromium 进程启动异常，区别于依赖缺失） */
   BROWSER_LAUNCH_FAILED: 2003,

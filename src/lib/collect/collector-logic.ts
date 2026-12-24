@@ -23,7 +23,7 @@ export interface CollectEvent {
   data?: Record<string, unknown>;
   /**
    * 错误码（`type === 'error'` 时有效），取值见 `CollectErrorCode`。
-   * `done` 事件携带的 `code` 为子进程退出码，语义不同。
+   * `done` 事件携带的 `code` 为清洗完成状态码（0 成功，非 0 失败），语义不同。
    */
   code?: number | null;
 }

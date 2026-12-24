@@ -1,6 +1,6 @@
 # 项目规范
 
-> 版本：**2.0.0** ｜ 版本权威源：`src/userscript/version.js` ｜ 指标快照：2026-12-09
+> 版本：**2.0.2** ｜ 版本权威源：`src/userscript/version.js` ｜ 指标快照：2026-12-09
 
 ## 项目概述
 
@@ -21,7 +21,7 @@ GitHub Chinese 简体中文是一个浏览器用户脚本项目，为 GitHub 网
 |------|------|
 | 用户脚本 | JavaScript (ES6+)、ES Modules、Tampermonkey / Greasemonkey API |
 | 采集工作台 | Next.js 16（App Router）、React 19、TypeScript、Tailwind CSS |
-| 采集内核 | puppeteer-core（可选依赖）+ 系统 Chrome / Edge（Headless 抓取） |
+| 采集内核 | 优先 puppeteer-core（可选依赖）+ 系统 Chrome / Edge；无浏览器自动回退服务端 fetch 抓取；词典分析进程内完成 |
 | 构建 | 自研 ESM 依赖图拼接（`build.cjs`）+ Next 构建 |
 | 质量 | ESLint（Flat Config）、Prettier、Husky + lint-staged |
 
@@ -134,13 +134,14 @@ GitHub_Chinese/
 - `src/components/Shell.tsx` / `TopNav.tsx`：服务端外壳与顶部导航；`navItems.ts` 为导航唯一数据源
 - `src/components/CollectorConsole.tsx` 叶组件：`ScriptInjector`（探针复制）、`DataCenter`（文本/批量归集 + JSON 导出）、`PreviewTable`（词条预览）、`Dashboard`（实时进度/终端/备份）
 - `src/hooks/useCollector.ts`：采集状态与 SSE 事件流解析；`collector-types.ts` / `collector-constants.ts` / `collector-sse.ts` 按职责拆分
-- `src/lib/collect/collector-core.js`：Headless 抓取与采集编排（链路唯一实现）
-- `src/lib/dictionary/dictionary-processor.js`：调用 `scripts/collect-dict.cjs` 的子进程桥接（`term` 结构化事件下发，解除前后端输出耦合）
+- `src/lib/collect/collector-core.js`：页面抓取与采集编排（链路唯一实现；浏览器可用走 Headless，否则回退 fetch）
+- `src/lib/collect/text-analysis.js` / `text-match.js`：进程内词典分析（`runTextAnalysis` / `analyzeTexts` / `computeCoverage`），不依赖子进程与临时文件
+- `src/lib/collect/fetch-collector.js` / `fetch-transport.js` / `html-text-extractor.js`：无浏览器环境回退抓取（服务端 fetch、逐跳重定向 SSRF 校验、零依赖 HTML 文本提取）
 - `src/lib/collect/extract-page-text.js`：浏览器端自包含文本提取（作用域根 + 噪声过滤），可经 `page.evaluate` 注入
 - `src/lib/collect/page-navigation.js`：导航超时降级、hydration 等待、滚动懒加载、指数退避重试
 - `src/lib/collect/collector-logic.ts` / `src/lib/http/request-body/` / `collect-codes.js`：类型门面、请求体校验、错误码契约
 - `src/lib/collect/url-guard.js`（SSRF）、`browser-resolver.js` / `browser-semaphore.js`（浏览器解析与并发限流）、`src/lib/http/sse-stream.ts`（SSE 工厂）、`api-guard.ts`（鉴权 + 限流）、`src/lib/dictionary/coverage-report.ts`（覆盖率统计）、`project-metrics.ts`（磁盘指标）、`batch-collector.js`
-- 根级采集工具脚本：`scripts/collect-dict.cjs`（清洗子进程）、`review-store.cjs`（审阅状态机，T19）、`merge-into-dictionary.cjs`（合并入库，T20）、`history-diff.cjs`（轮次对比/回滚，T23）、`io-dictionary.cjs`（导入导出，T24）、`term-operations.cjs`（搜索批量，T25）、`coverage.cjs`（覆盖率度量，T17）、`merge-dictionaries.cjs`；`scripts/`：`dict-report.cjs`、`collect-history.cjs`
+- 根级采集工具脚本：`scripts/collect-dict.cjs`（命令行清洗/分析工具，不再由采集接口 spawn）、`review-store.cjs`（审阅状态机，T19）、`merge-into-dictionary.cjs`（合并入库，T20）、`history-diff.cjs`（轮次对比/回滚，T23）、`io-dictionary.cjs`（导入导出，T24）、`term-operations.cjs`（搜索批量，T25）、`coverage.cjs`（覆盖率度量，T17）、`merge-dictionaries.cjs`；`scripts/`：`dict-report.cjs`、`collect-history.cjs`
 - `src/app/api/*/route.ts`：`text/event-stream` 流式接口（`createSseResponse` 统一心跳/取消）
 - `src/proxy.ts`：附加 nonce CSP 与安全响应头（Next 16 起取代 `middleware`）
 

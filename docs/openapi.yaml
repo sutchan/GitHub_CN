@@ -6,7 +6,7 @@ info:
     工作台（Next.js Route Handler）与自托管采集服务（server/collect-service）共用同一采集契约。
     人读版契约见 docs/api.md（唯一权威正文）；部署与环境变量见 docs/development.md、docs/collect-service.md。
     采集类接口成功响应为 text/event-stream：每帧 `data: <CollectEvent JSON>\n\n`，含 15s 心跳注释帧（`: ping`）。
-  version: 1.13.36
+  version: 1.18.0
   contact:
     name: Sut
     url: https://github.com/sutchan/GitHub_Chinese
@@ -41,7 +41,7 @@ paths:
       tags: [采集, 采集服务]
       summary: 文本粘贴采集
       description: |
-        将粘贴文本交由词典清洗子进程，SSE 流式回传日志 / 进度 / 词条 / 完成。
+        将粘贴文本在服务端进程内完成词典分析（不 spawn 子进程、不写临时文件），SSE 流式回传日志 / 进度 / 词条 / 完成。
         配置 COLLECT_SERVICE_URL 时由工作台代理至自托管服务，失败自动回退本地采集。
       requestBody:
         required: true
@@ -78,8 +78,9 @@ paths:
       tags: [采集, 采集服务]
       summary: 批量 URL 采集
       description: |
-        Headless 抓取每个 URL 页面的可见 UI 文本后清洗（URL ≤ 20，`MAX_COLLECT_URLS`）。
-        逐 URL SSRF 校验（仅公网 http(s)）；单页失败记 error 事件后继续，不中断整批。
+        抓取每个 URL 页面的可见 UI 文本后进程内清洗（URL ≤ 20，`MAX_COLLECT_URLS`）。
+        有浏览器时用 Headless 浏览器渲染抓取，无浏览器环境（如 serverless）自动回退服务端 fetch 抓取。
+        逐 URL SSRF 校验（仅公网 http(s)，fetch 回退逐跳校验重定向）；单页失败记 error 事件后继续，不中断整批。
         cookies（T18）用于登录态抓取私有页。需要浏览器内核——serverless 环境必须配置采集服务代理。
       requestBody:
         required: true

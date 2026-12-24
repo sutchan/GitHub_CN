@@ -1,6 +1,6 @@
 # 开发流程规范
 
-> 版本：**v2.0.0** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**v2.0.2** ｜ 版本权威源：`src/userscript/version.js`
 
 本文是**分支策略、提交信息、代码审查流程、质量门禁、测试与发布流程的唯一权威正文**。编码风格与命名见 [coding-style.md](./coding-style.md)，文档权威来源分工见 [docs/README.md](./README.md)。
 
@@ -28,7 +28,7 @@
 |----|------|------|
 | Node.js | `>=26 <27`（26 主版本，Active LTS） | `package.json` 的 `engines.node`；CI 各作业固定 `26` |
 | 包管理器 | npm（仓库提供 `package-lock.json`，用 `npm ci` 安装） | CI 各作业 |
-| 浏览器 | 系统已安装 Chrome / Edge（仅批量 URL 采集需要） | `puppeteer-core` 为可选运行时依赖 |
+| 浏览器 | 系统已安装 Chrome / Edge（可选：批量 URL 采集优先用浏览器渲染，无浏览器自动回退服务端 fetch） | `puppeteer-core` 为可选运行时依赖 |
 | Git 钩子 | `npm ci` 触发 `prepare: husky` 安装 `.husky/pre-commit` | 提交前自动执行 `lint-staged` |
 
 ```bash
@@ -43,7 +43,7 @@ npm run dev        # http://localhost:3000
 | 变量 | 用途 | 默认 |
 |------|------|------|
 | `COLLECT_SERVICE_PORT` | 独立采集服务监听端口 | `8787` |
-| `COLLECT_SERVICE_URL` | 配置后工作台把采集请求代理到自托管服务并透传 SSE | 未配置→本地采集 |
+| `COLLECT_SERVICE_URL` | 配置后工作台把采集请求代理到自托管服务并透传 SSE（可选；未配置时无浏览器自动回退服务端 fetch） | 未配置→本地采集 |
 | `COLLECT_SERVICE_TOKEN` | 采集服务鉴权密钥；**公网部署时两端必须配置同一个值** | 未配置→不鉴权（仅本机/内网） |
 | `COLLECT_RATE_LIMIT` / `COLLECT_RATE_WINDOW_MS` | 采集 / 词典接口每 IP 限流次数与窗口 | `30` 次 / `60000` ms |
 | `COLLECT_TRUSTED_IP_HEADER` | 仅在可信边缘（Cloudflare / EdgeOne / Nginx）之后设置，如 `cf-connecting-ip` | 未配置→不信任任何代理头 |

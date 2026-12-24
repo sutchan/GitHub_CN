@@ -1,6 +1,6 @@
 # GitHub Chinese 简体中文 · 词典采集工作台原型设计
 
-> 版本：**v2.0.0** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**v2.0.2** ｜ 版本权威源：`src/userscript/version.js`
 >
 > 说明：本文档描述「词典采集工作台」的原型规格与其真实实现映射。可交互高保真原型位于 [`prototype/`](../prototype/)：[高保真原型（采集流程）](../prototype/prototype.html) 与 [组件库规范 Wireframes](../prototype/wireframes.html)。
 >
@@ -15,7 +15,7 @@
 └─────────────────────────────────────────────────────────────────┘
         │
         ├── 探针注入：在 GitHub 页面控制台执行 PROBE_SCRIPT 提取可见 UI 文本
-        ├── 文本粘贴 / 批量 URL：人工归集或 puppeteer 自动抓取
+        ├── 文本粘贴 / 批量 URL：人工归集，或服务端抓取（有浏览器用 Headless，无浏览器回退 fetch）
         └── 解析入库：清洗 → 匹配现有词典 → 生成待翻译报告 + 历史趋势
 ```
 
@@ -54,23 +54,20 @@
                 │                                        │
                 ▼                                        ▼
         ┌────────────────┐                      ┌─────────────────────────┐
-        │ 写临时原始文件   │                      │ url-guard(SSRF)         │
-        │ createRawTerms  │                      │ browser-semaphore 限流   │
-        │ Path()          │                      │ puppeteer 抓取          │
-        └───────┬────────┘                      │  page.evaluate(         │
-                │                                │   extractPageText)      │
-                ▼                                └───────────┬─────────────┘
-        ┌─────────────────────────────────────────────────┐ │
-        │            dictionary-processor.js                │◄┘
-        │  spawn scripts/collect-dict.cjs（清洗子进程）              │
-        │   mergeDictionaries + normalizeText +             │
-        │   findUntranslated → SSE log/progress/done        │
-        └───────────────┬───────────────────────────────────┘
+        │ 文本按行收集     │                      │ url-guard(SSRF)         │
+        │ （不写临时文件）  │                      │ 浏览器可用→puppeteer    │
+        │ runTextAnalysis │                      │ 不可用→fetch 抓取        │
+        └───────┬────────┘                      └───────────┬─────────────┘
+                │                                          │ 可见 UI 文本
+                ▼                                          ▼
+        ┌─────────────────────────────────────────────────┐
+        │  text-analysis.js（进程内，无子进程）              │
+        │  analyzeTexts：合并词典 + normalizeText +         │
+        │  findUntranslated → SSE log/progress/done        │
+        └───────────────┬─────────────────────────────────┘
                         ▼
         ┌─────────────────────────────────────────────────┐
-        │  scripts/dict-report.cjs → docs/untranslated-terms.txt   │
-        │  scripts/collect-history.cjs → data/collect-history.json │
-        │  （/overview 展示趋势）                              │
+        │  SSE 实时回传（log / progress / term / done）       │
         └─────────────────────────────────────────────────┘
 ```
 
@@ -79,8 +76,9 @@
 - `collect/collector-logic.ts`：类型门面，导出 `CollectEvent`、`CollectErrorCode`。
 - `collect/extract-page-text.js`：`extractPageText(minLength,maxLength)` 自包含纯函数，可经 `page.evaluate` 注入。
 - `collect/batch-collector.js`、`collect/page-navigation.js`：批量抓取、超时回退与重试。
-- `dictionary/dictionary-processor.js`、`http/request-body/`、`collect/url-guard.js`、`collect/browser-resolver.js`、`collect/browser-semaphore.js`、`collect/collect-codes.js`、`dictionary/project-metrics.ts`。
-- 解析入库脚本（`scripts/`）：`scripts/collect-dict.cjs`、`scripts/dict-report.cjs`、`scripts/collect-history.cjs`。
+- `collect/fetch-collector.js` / `collect/fetch-transport.js` / `collect/html-text-extractor.js`：无浏览器时的服务端 fetch 抓取回退（逐跳重定向 SSRF 校验、零依赖 HTML 文本提取）。
+- `collect/text-analysis.js` / `collect/text-match.js`、`http/request-body/`、`collect/url-guard.js`、`collect/browser-resolver.js`、`collect/browser-semaphore.js`、`collect/collect-codes.js`、`dictionary/project-metrics.ts`。
+- 命令行工具脚本（`scripts/`）：`scripts/collect-dict.cjs`（CLI 清洗/报告）、`scripts/dict-report.cjs`、`scripts/collect-history.cjs`（采集接口不再 spawn 这些脚本）。
 
 ## 3. 采集流程：三步闭环
 
@@ -104,13 +102,13 @@
 - 入口 API：
   - `POST /api/collect`：`{ data: string }`（文本粘贴通道）。
   - `POST /api/batch-collect`：`{ urls: string[] }`（批量抓取通道，上限 `MAX_COLLECT_URLS = 20`）。
-- `collectFromUrls`：`guardUrl` SSRF 校验 → `acquireBrowserSlot` 信号量限流（`MAX_CONCURRENT_BROWSERS = 2`）→ `puppeteer.launch` → `collectBatch`（`MAX_CONCURRENT_PAGES = 3` 组内并发）→ 文本 `Set` → 写临时原始文件 → `runDictionaryProcessor`；`finally` 中 `browser.close()` + `releaseBrowserSlot()` + 删除临时文件。
+- `collectFromUrls`：`guardUrl` SSRF 校验 → `acquireBrowserSlot` 信号量限流（`MAX_CONCURRENT_BROWSERS = 2`）→ 浏览器可用时 `puppeteer.launch` → `collectBatch`（`MAX_CONCURRENT_PAGES = 3` 组内并发）；不可用时 `collectFetchBatch`（fetch 抓取 + `extractTextFromHtml`，并发 ≤ 3）→ 文本 `Set` → `runTextAnalysis`；`finally` 中释放浏览器与信号量槽。
 
 ### 3.3 解析入库
 
-- 实现：`dictionary-processor.js` `spawn(process.execPath, ['scripts/collect-dict.cjs', rawFile])`，stdout→`log` 事件；stderr 以 `[WARN]` 前缀视为 `log`，其余 → `error`（`SUBPROCESS_FAILED`）；`close` 补 `done` 事件（退出码≠0 且无错误行则补 error）。
-- `scripts/collect-dict.cjs`：`mergeDictionaries()`（babel 解析 `src/dictionaries/**/*.js` 提取 `{原文:译文}`）、`normalizeText()`（解码 HTML 实体 / 压缩空白 / 去首尾标点）、`findUntranslated(texts, dictionary)`（精确 + 归一化大小写不敏感匹配，返回 `{untranslated, translated}`）。
-- 报告：`scripts/dict-report.cjs` 写 `docs/untranslated-terms.txt` 并计算历史增量；`scripts/collect-history.cjs` 追加 `data/collect-history.json`（保留 `MAX_ENTRIES = 30`）。`/overview` 读取并展示趋势。
+- 实现：`text-analysis.js` `runTextAnalysis(texts, { signal, dictionary })` 在进程内调用 `analyzeTexts`（`mergeAllDictionaries` 合并 `src/dictionaries`），产出 `log` / `term` / `done` 事件；`done.code` 成功时为 `0`；取消时发 `error`（`INPUT_INVALID`）且不下发 `done`。
+- `text-match.js`：`normalizeText()`（解码 HTML 实体 / 压缩空白 / 去首尾标点）、`findUntranslated(texts, dictionary)`（精确 + 归一化大小写不敏感 + 占位符剥离匹配，返回 `{untranslated, translated}`），口径与 `scripts/collect-dict.cjs` 一致（单测锁定）。
+- 命令行工具（`scripts/collect-dict.cjs`、`scripts/dict-report.cjs`、`scripts/collect-history.cjs`）仍可用于离线分析、写 `docs/untranslated-terms.txt` 报告与 `data/collect-history.json` 历史；采集接口本身不再写文件。
 
 ## 4. API 契约与限流
 
@@ -124,7 +122,7 @@ SSE 事件（`CollectEvent`，见 `src/lib/collect/collector-logic.ts`）：
 { type: 'log' | 'error' | 'progress' | 'done' | 'term', message?, data?, code? }
 ```
 - `progress.data`：`{ type:'fetch', current, total, url }` 或 `{ type:'analyze' }`。
-- `code`：错误时取 `CollectErrorCode`；`done` 时携带子进程退出码。
+- `code`：错误时取 `CollectErrorCode`；`done` 时为完成码（成功 `0`）。
 
 限流与防护常量：
 | 常量 | 值 | 位置 |
@@ -141,7 +139,7 @@ SSE 事件（`CollectEvent`，见 `src/lib/collect/collector-logic.ts`）：
 
 - 数据中心：`DataCenter.tsx` —— 标签切换「文本粘贴 / 批量 URL」，导出 JSON（`downloadTermsAsJson`），触发「开始分析」调用对应 API。
 - 清洗结果预览：`PreviewTable.tsx` —— 表列「序号 / 采集词条 / 状态」，`STATUS_LABELS`（`untranslated → 待翻译`，`translated → 已翻译`）。
-- 说明：原型中「智能清洗」按钮与「待翻译/已翻译」两状态示例为静态展示；真实清洗与状态判定由后端 `scripts/collect-dict.cjs` 经 SSE 透传（当前前端以正则 `TERM_LINE_RE=/^\d+\. "(.+)"$/` 将 collect-dict 输出标为 `untranslated`）。
+- 说明：原型中「智能清洗」按钮与「待翻译/已翻译」两状态示例为静态展示；真实清洗与状态判定由后端 `text-analysis.js` 经 SSE 下发结构化 `term` 事件（前端直接消费 `term` 事件，不再解析文本输出）。
 
 ## 6. 引擎实时处理中心
 
@@ -158,7 +156,7 @@ SSE 事件（`CollectEvent`，见 `src/lib/collect/collector-logic.ts`）：
 
 | 原型区块 | 原型呈现 | 真实代码落点 |
 |----------|----------|--------------|
-| 三步闭环 | `ct-steps` | `CollectorConsole.tsx` `STEPS`；`ScriptInjector`→`DataCenter`→`collector-core`+`scripts/collect-dict.cjs` |
+| 三步闭环 | `ct-steps` | `CollectorConsole.tsx` `STEPS`；`ScriptInjector`→`DataCenter`→`collector-core`+`text-analysis` |
 | 探针脚本 | `ct-code` TreeWalker | `ScriptInjector.tsx` `PROBE_SCRIPT`；`extract-page-text.js` `extractPageText` |
 | 数据中心 | 文本粘贴 / 批量 URL | `DataCenter.tsx`；`/api/collect`、`/api/batch-collect` |
 | 清洗结果预览 | 8 条两状态表 | `PreviewTable.tsx` `STATUS_LABELS` |
@@ -189,8 +187,8 @@ CollectErrorCode = {
 
 - 输入校验：`/api/collect` 非字符串 / 空 → 400 `{error:'没有提供数据'}`；`/api/batch-collect` `urls` 超限 → 400 `{error}`。
 - SSRF 防护：`url-guard.js` `guardUrl` 仅允许 http/https，拒绝 localhost / 内网 / 链路本地 / 云元数据（`PRIVATE_IPV4_PATTERN`、`PRIVATE_IPV6_PATTERN`、`BLOCKED_HOSTNAMES`）；非法项发 `INVALID_URL` 事件。
-- 依赖缺失：`loadPuppeteerCore` / `resolveBrowserExecutable` 失败 → `MISSING_DEPENDENCY` 事件。
-- 子进程隔离：`dictionary-processor.js` 以独立子进程运行 `scripts/collect-dict.cjs`，区分 `[WARN]` 与错误（`SUBPROCESS_FAILED`）；`finally` 清理临时文件与浏览器槽位。
+- 无双头浏览器降级：`loadPuppeteerCore` / `resolveBrowserExecutable` 失败或启动异常 → 自动回退 `collectFetchBatch`（服务端 fetch），不向 UI 暴露开发者指令；fetch 路径逐跳校验重定向地址并限制超时 / 响应体大小。
+- 进程内分析：不再 spawn 子进程与写临时文件，`finally` 仅回收浏览器实例与信号量槽。
 - 重试与退避：见 §6 `navigateWithRetry` 指数退避。
 
 ## 10. 版本历史
