@@ -1,6 +1,6 @@
 # GitHub Chinese 简体中文架构文档
 
-> 版本：**2.0.2** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**2.0.3** ｜ 版本权威源：`src/userscript/version.js`
 
 ## 1. 系统整体架构概述
 
@@ -391,10 +391,10 @@ GitHub_Chinese/
 │   │   ├── version.js                # 单一版本源
 │   │   └── versionUtils.js / versionChecker/ / updateNotification/
 │   ├── dictionaries/                 # registry(分册清单) / common(+common/ 7 分册) / explore
-│   ├── app/                          # Next.js App Router：/ ·/overview ·/coverage ·/dictionary ·/dictionary/manage + api/* + styles/
+│   ├── app/                          # Next.js App Router：/ ·/overview ·/coverage ·/dictionary ·/dictionary/manage + api/* + styles/ + icon.svg / manifest.ts
 │   ├── components/                   # Shell / TopNav（服务端）、navItems（导航源）、CollectorConsole（客户端岛）、叶组件；dictionary/ 与 data-center/ 子模块
 │   ├── hooks/useCollector.ts         # 采集状态管理
-│   ├── lib/                          # 服务端逻辑按域分目录：collect/（采集内核）、dictionary/（词典与指标）、http/（守卫与 SSE）；共享 build-id / temp-paths / download-json
+│   ├── lib/                          # 服务端逻辑按域分目录：collect/（采集内核）、dictionary/（词典与指标）、http/（守卫与 SSE）、seo/（站点常量与页面元数据）；共享 build-id / temp-paths / download-json
 │   ├── utils/                        # functionUtils / securityUtils / string 分片（JSON / regex / security）；entryRules.js 词条口径；tools/ 仅工作台侧 dictionaryStats
 │   ├── types/                        # puppeteer-core.d.ts 等最小类型声明
 │   └── proxy.ts                      # 安全响应头（Next 16 起取代 middleware）
@@ -458,6 +458,8 @@ GitHub_Chinese/
 | `/coverage` | 静态(force-dynamic) | 覆盖率看板（T22）；服务端实时统计 |
 | `/dictionary` | 静态 | 词典助手（翻译建议 + 采纳导出） |
 | `/dictionary/manage` | 静态 | 词库管理台（审阅 / 合并 / 历史 / 导入导出） |
+
+> SEO 与静态资源：`/icon.svg`（站点图标，Next 自动注入 `<link rel="icon">`）、`/manifest.webmanifest`（`src/app/manifest.ts`）；首页与四个子页面经 `src/lib/seo/page-metadata.ts` 的 `createPageMetadata` 各自声明 title / description / canonical / Open Graph / Twitter Card，分享卡片不沿用首页文案；站点地址与名称统一取自 `src/lib/seo/site.ts`。顶栏与页脚 `Link` 统一 `prefetch={false}`，点击时按需加载，避免首屏发出多条 `?_rsc=` 预取请求。
 
 > 设计令牌与组件展示由 `prototype/wireframes.html` 与 `prototype/app.html` 承载，应用路由不设 `/design` 页。
 

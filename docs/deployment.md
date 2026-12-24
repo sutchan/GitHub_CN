@@ -1,6 +1,6 @@
 # 安装部署指南
 
-> 版本：**v2.0.2** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**v2.0.3** ｜ 版本权威源：`src/userscript/version.js`
 > 本文件是**安装与多环境部署的唯一权威正文**。环境变量全表见 [development.md §1.1](./development.md)；npm 命令以 `package.json` 的 `scripts` 为准（镜像见 [development.md §2](./development.md)）；自托管采集服务的专属部署见 [collect-service.md](./collect-service.md)；API 验证方法见 [api.md](./api.md)。
 
 ## 目录
@@ -120,6 +120,7 @@ CI 的 `deploy-pages` 作业在 push `main` 后把**整个仓库作为静态站�
 | 6 | 限流（如调整配置） | 短时间连发超出 `COLLECT_RATE_LIMIT` | `429` + `Retry-After` |
 | 7 | 自托管服务（如部署） | `curl https://your-collect-host:8787/health` | `{"ok":true}` |
 | 8 | 版本一致性 | 页脚展示 `V<版本>· build <10 位编号>`；产物 `@version` 与 Release 版本一致 | 三处一致 |
+| 9 | SEO 与静态资源 | 查看首页 HTML 的 `<link rel="icon">` / `<link rel="manifest">` / `og:title` / `canonical`；`curl '<host>/icon.svg'` 与 `curl '<host>/manifest.webmanifest'` | 两个静态路径均 `200`；各页 `og:title` / `canonical` 与页面标题、路径一致 |
 
 ## 10. 升级与回滚
 

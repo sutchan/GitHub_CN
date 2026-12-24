@@ -1,6 +1,6 @@
 # 项目规范
 
-> 版本：**2.0.2** ｜ 版本权威源：`src/userscript/version.js` ｜ 指标快照：2026-12-09
+> 版本：**2.0.3** ｜ 版本权威源：`src/userscript/version.js` ｜ 指标快照：2026-12-09
 
 ## 项目概述
 
@@ -53,11 +53,12 @@ GitHub_Chinese/
 │   │   ├── api/collect/route.ts      # 文本粘贴采集
 │   │   ├── api/batch-collect/route.ts# 批量 URL 采集
 │   │   ├── styles/                   # 模块化 CSS（17 个文件，layout.tsx 统一注册）
-│   │   ├── layout.tsx / globals.css  # 外壳布局与全局样式入口
-│   │   └── robots.ts / sitemap.ts    # SEO
+│   │   ├── layout.tsx / globals.css  # 外壳布局与全局样式入口（全站兜底元数据）
+│   │   ├── icon.svg / manifest.ts    # 站点图标与 Web App Manifest
+│   │   └── robots.ts / sitemap.ts    # SEO（站点地址统一取自 src/lib/seo/site.ts）
 │   ├── components/                   # Shell / TopNav（服务端）+ navItems（导航源）+ CollectorConsole（客户端岛）+ Dashboard / DataCenter / PreviewTable / ScriptInjector（叶组件）；dictionary/ 与 data-center/ 为页面子模块
 │   ├── hooks/                        # useCollector.ts（状态 Hook）+ collector-types / constants / sse.ts（拆分模块）
-│   ├── lib/                          # 服务端逻辑：collect/（采集内核 / 浏览器 / 提取 / url-guard）、dictionary/（词典 / 覆盖率 / 指标 / 建议）、http/（api-guard / sse-stream / request-body/）；共享 build-id / temp-paths / download-json 留根
+│   ├── lib/                          # 服务端逻辑：collect/（采集内核 / 浏览器 / 提取 / url-guard）、dictionary/（词典 / 覆盖率 / 指标 / 建议）、http/（api-guard / sse-stream / request-body/）、seo/（站点常量与页面元数据工厂）；共享 build-id / temp-paths / download-json 留根
 │   ├── utils/                        # 双端通用工具（functionUtils / securityUtils / string 分片 / tools/dictionaryStats；entryRules.js 词条口径）
 │   ├── types/puppeteer-core.d.ts     # 可选依赖类型声明
 │   └── proxy.ts                      # 安全响应头 + nonce CSP（Next 16 起取代 middleware）
@@ -131,7 +132,9 @@ GitHub_Chinese/
 
 - `src/app/page.tsx`：采集控制台服务端外壳；交互收敛在 `src/components/CollectorConsole.tsx` 客户端岛
 - `src/app/overview/page.tsx` / `src/app/coverage/page.tsx`：项目概览、覆盖率/缺口看板（T22）（`coverage` 为 `force-dynamic` 服务端实时统计）
-- `src/components/Shell.tsx` / `TopNav.tsx`：服务端外壳与顶部导航；`navItems.ts` 为导航唯一数据源
+- `src/components/Shell.tsx` / `TopNav.tsx`：服务端外壳与顶部导航；`navItems.ts` 为导航唯一数据源；顶栏与页脚导航链接统一 `prefetch={false}`，不主动预取路由（避免首屏多条 `?_rsc=` 请求）
+- `src/lib/seo/site.ts` / `page-metadata.ts`：站点地址 / 名称 / 标题 / 描述唯一来源（供 `layout.tsx`、`robots.ts`、`sitemap.ts`、`manifest.ts` 复用）与 `createPageMetadata` 页面元数据工厂；首页与四个子页面各自声明 title / description / canonical / Open Graph / Twitter Card
+- `src/app/icon.svg` / `src/app/manifest.ts`：站点图标（Next 自动输出 `<link rel="icon">`）与 `/manifest.webmanifest`（名称、主题色、图标）
 - `src/components/CollectorConsole.tsx` 叶组件：`ScriptInjector`（探针复制）、`DataCenter`（文本/批量归集 + JSON 导出）、`PreviewTable`（词条预览）、`Dashboard`（实时进度/终端/备份）
 - `src/hooks/useCollector.ts`：采集状态与 SSE 事件流解析；`collector-types.ts` / `collector-constants.ts` / `collector-sse.ts` 按职责拆分
 - `src/lib/collect/collector-core.js`：页面抓取与采集编排（链路唯一实现；浏览器可用走 Headless，否则回退 fetch）

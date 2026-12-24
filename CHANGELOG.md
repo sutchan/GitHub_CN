@@ -7,6 +7,14 @@
 - **数据与配置**：`docs/collect-history.json` 运行期数据迁至 `data/collect-history.json`，同步 `collect-history.cjs`、`project-metrics.ts`、词典管理页与文档；`eslint.config.js` 忽略列表补 `.tmp/**`；删除空文件 `docs/untranslated-terms.txt`；`package.json` 的 `validate` 改指 `tests/smoke.test.mjs`。
 - **文档校准**：清理 `moduleGraph` / `entry-rules` / `docs/collect-history.json` 等过期路径与注释，同步 `docs/*.md`、`README.md`、`llms.txt`、`prototype/app.html`、`docs/openapi.yaml`、`server/collect-service` 注释；统一各规范文档头版本为 v2.0.0（以当前已发布的 2.0.0 为准，未切版本）。
 
+## [2.0.3] - 2026-12-24
+
+### Fixed（工作台 P1：SEO 元数据、favicon / manifest 与首页预取收敛）
+- **补齐 favicon 与 Web App Manifest**：新增 `src/app/icon.svg`（零依赖 SVG「中」字站点图标，Next 自动输出 `<link rel="icon">`）与 `src/app/manifest.ts`（`/manifest.webmanifest`，声明名称、描述、主题色 `#2ea44f`、画布色 `#f6f8fa`、语言 `zh-CN` 与图标），解决浏览器标签页默认图标与站点安装信息缺失。
+- **按页面定制 Open Graph / Twitter / canonical**：新增 `src/lib/seo/site.ts`（站点地址、名称、标题、描述唯一来源，`layout.tsx` / `robots.ts` / `sitemap.ts` 复用，消除三处重复兜底地址）与 `src/lib/seo/page-metadata.ts`（`createPageMetadata` 工厂）；首页 `/` 与 `/overview`、`/coverage`、`/dictionary`、`/dictionary/manage` 各自声明 title / description / canonical / Open Graph / Twitter Card，分享卡片不再统一沿用首页文案与地址。
+- **收敛首页预取**：`TopNav` 与 `Shell` 页脚导航 `Link` 统一改为 `prefetch={false}`，避免首屏一次性发出多条 `?_rsc=` 预取请求；点击导航时按需加载。
+- **验证**：`next build` 新增 `/icon.svg` 与 `/manifest.webmanifest` 路由；临时启动 `next start` 实测 5 个路由均输出独立的 `og:title` / `og:url` / `twitter:title` / `description` / `canonical` / `icon` / `manifest`，构建产物中 8 处导航链接均为 `"prefetch":false`；全量 283 单测、集成测试与 lint / 行数 / 类型检查通过；版本 7 槽位同步 2.0.3 并重建用户脚本产物。
+
 ## [2.0.2] - 2026-12-24
 
 ### Fixed（采集工作台 P0：线上采集接口不可用与错误文案暴露开发者指令）
