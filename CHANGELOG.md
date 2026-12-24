@@ -13,6 +13,13 @@
 - **T74 阻塞复核**：本机经代理可达 `greasyfork.org`，GF #610968 当前仍为 1.17.2（仓库 raw 已 2.0.3、GitHub Release 最新 v2.0.0），已同步任务清单状态，待用户决定自动同步前置条件处理。
 - **工作台文案与死分支清理（P3）**：预览表移除永不触发的「已翻译」状态分支（`TermStatus` 收窄为 `untranslated`，删除未使用的 `.badge.translated` 样式）；更正 Dashboard「自动备份」误导文案为纯内存会话口径；修正历史对比与概览趋势文案，明确历史快照来自命令行采集轮次、工作台在线采集不落 `data/collect-history.json`。纯文案 / 类型 / 样式清理，不影响 userscript 行为，不升版本号。
 
+## [2.0.4] - 2026-12-24
+
+### Changed（仓库名收敛 GitHub_CN）
+- **旧仓库名 `GitHub_Chinese` 收敛为 `GitHub_CN`**：`package.json` 的 `repository` / `bugs` / `homepage`、`README.md`（版本徽章、一键安装、克隆与链接区）、`llms.txt`、`docs/architecture.md` / `project.md` / `development.md` / `deployment.md` / `releases/README.md` / `openapi.yaml`、`docs/wiki/*`、`.github/CONTRIBUTING.md` / `CODE_OF_CONDUCT.md`、集成与模板翻译测试样例统一改用新仓库名；历史归档（`CHANGELOG.md` 旧版本段、`docs/tasks-done.md`、`docs/releases/history.md` 与 `v1.13.35.md`、`docs/seo-geo.md` 审计快照）按「历史不追溯篡改」保持原样。
+- **产物头 `@homepage` 改指新仓库名**：`scripts/build/build.cjs` 的 `@homepage` 改为 `https://github.com/sutchan/GitHub_CN`；`@namespace` 按用户确认保留 `https://github.com/sutchan/GitHub_Chinese`，避免脚本管理器把已安装用户识别为新脚本而丢失配置与更新链（`@updateURL` / `@downloadURL` 自 2.0.1 起已指向 `GitHub_CN`）。
+- **验证**：重建 `build/GitHub_zh-cn.user.js`，版本 7 槽位同步 2.0.4；包含 2.0.3 之后已落地的 Unreleased 改动（接力状态门禁、P1/P2 响应式与无障碍修复、CSP 修复等）。
+
 ## [2.0.3] - 2026-12-24
 
 ### Fixed（工作台 P1：SEO 元数据、favicon / manifest 与首页预取收敛）

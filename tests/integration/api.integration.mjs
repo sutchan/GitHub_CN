@@ -1,7 +1,7 @@
 /**
  * 集成测试：真实启动 Next 服务，对 API 路由与页面做真实 HTTP 断言
  * @file tests/integration/api.integration.mjs
- * @version 1.13.21
+ * @version 1.13.22
  * @description 覆盖后端集成层与页面可访问性：
  *   - 启动 `next start`（需先 `next build`）暴露真实 /api/* 路由；
  *   - 对 /api/dictionary/suggest、/api/collect、/api/batch-collect 做真实请求断言；

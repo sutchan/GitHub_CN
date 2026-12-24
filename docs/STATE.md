@@ -1,6 +1,6 @@
 # 项目接力状态（Handoff State）
 
-> 版本：**v2.0.3** ｜ 更新日期：2026-12-24 ｜ 配套：[tasks.md](./tasks.md)（唯一活动任务清单）、[tasks-done.md](./tasks-done.md)（已交付归档）
+> 版本：**v2.0.4** ｜ 更新日期：2026-12-24 ｜ 配套：[tasks.md](./tasks.md)（唯一活动任务清单）、[tasks-done.md](./tasks-done.md)（已交付归档）
 
 > 本文件仅记录**当前状态**：上轮做了什么、下一步、已知坑。禁止在此维护任务清单、已完成项或历史进度日志；历史日志归入 `tasks-done.md`。接力执行规则见根目录 [`PROMPT.md`](../PROMPT.md)。
 
@@ -10,10 +10,11 @@
 - 2026-12-24：校准根目录 `PROMPT.md` 的实测基线并新建本状态文件，同步 `docs/README.md` 索引；清理 47 个历史文件使 `npm run format:check` 全量转绿；新增 `scripts/check-handoff-state.cjs` 并纳入 CI。
 - 2026-12-24：修复 P1/P2 响应式溢出与无障碍（320–414px 探针代码块、历史控件、对比度、触控目标、landmark、水合 `#418`）以及 CSP nonce 拦截客户端脚本问题（首页改 `force-dynamic` + `proxy.ts` 移除 `strict-dynamic`）；浏览器实测 CSP / 水合 / axe 违规均为 0，客户端交互恢复。复核 T74：GF 经代理可达但仍为 1.17.2。
 - 2026-12-24：取消跟踪 8 个误入库的 `~syncthing~*.tmp`（磁盘文件保留）并在 `.gitignore` 补忽略规则；推送 `main` 后 CI 自动发布 GitHub Release **v2.0.3**（含 `GitHub_zh-cn.user.js` 与 zip），raw 产物与 Release 版本已对齐 §4.3 前置条件。
+- 2026-12-24：旧仓库名 `GitHub_Chinese` 收敛为 `GitHub_CN`（package.json、README、llms.txt、docs/wiki、openapi、tests 与产物头 `@homepage`；`@namespace` 经用户确认保留旧名以免脚本管理器把已装用户识别为新脚本），版本升至 `2.0.4` 并重建用户脚本产物。
 
 ## 下一步
 
-1. **T74 剩余人工步骤**：Release v2.0.3 已与 `main` raw 产物对齐（前置条件满足），待用户在 GreasyFork 网页端「管理 → 源代码同步」填写 `https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js`（仓库已更名 `GitHub_CN`，旧名 `GitHub_Chinese` 会重定向）；配置后核对 GF 脚本页版本变为 2.0.3 与安装直链生效。
+1. **T74 剩余人工步骤**：Release v2.0.4 由本次推送触发 CI 发布，与 `main` raw 产物（2.0.4）对齐，§4.3 前置条件满足；待用户在 GreasyFork 网页端「管理 → 源代码同步」填写 `https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js`（旧名 `GitHub_Chinese` 会重定向），配置后核对 GF 脚本页版本变为 2.0.4 与安装直链生效。
 2. 按 `docs/tasks.md` 取第一条「未完成且未被阻塞」的任务；只剩待拍板项时停下如实汇报，不自行造任务；需用户拍板时用弹窗选项给出 2~4 个互斥方案，等待明确选择。
 
 ## 已知坑

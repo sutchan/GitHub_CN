@@ -1,7 +1,7 @@
 /**
  * GitHub Chinese 简体中文构建脚本
  * @file scripts/build/build.cjs
- * @version 2.0.1
+ * @version 2.0.2
  * @date 2026-09-19
  * @author Sut
  * @description 从入口自动解析模块依赖并拼接为单文件用户脚本（依赖 scripts/build/ 下的图谱与转换模块）
