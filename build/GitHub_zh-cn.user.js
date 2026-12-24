@@ -177,7 +177,8 @@ const CONFIG = {
   updateCheck: {
     enabled: true,
     intervalHours: 24,
-    scriptUrl: 'https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js',
+    scriptUrl:
+      'https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js',
     autoUpdateVersion: true,
   },
   performance: performanceConfig,
@@ -2445,10 +2446,7 @@ const dictionaryManager = {
     }
 
     // 缓存结果（仅缓存有效字符串，避免写入 undefined/null）
-    if (
-      useCache &&
-      normalizedText.length <= (CONFIG.performance?.maxCachedTextLength || 100)
-    ) {
+    if (useCache && normalizedText.length <= (CONFIG.performance?.maxCachedTextLength || 100)) {
       if (result != null) {
         this.cacheManager.setToCache(normalizedText, result, false);
       }

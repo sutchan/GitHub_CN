@@ -43,19 +43,22 @@ test('隐藏的导航副本仍翻译，隐藏的正文元素照旧跳过', () =>
     <main><div id="hidden-body" style="display:none"><span>Repositories</span></div></main>
   `;
 
-  const navSpan = document.querySelector('nav[aria-label="User profile"] span');
+  const nav = document.querySelector('nav.UnderlineNav-body');
+  const navSpan = nav.querySelector('span');
   const bodySpan = document.querySelector('#hidden-body span');
 
   reconcileSubtree(document.body);
 
   assert.equal(navSpan.textContent, '仓库', '隐藏导航副本应翻译（窄屏切换后才是中文）');
+  assert.equal(nav.getAttribute('aria-label'), '用户资料');
   assert.equal(bodySpan.textContent, 'Repositories', '普通隐藏区域不应被翻译');
 });
 
 test('隐藏导航被 React 回写后仍能恢复', () => {
-  const navSpan = document.querySelector('nav[aria-label="User profile"] span');
+  const nav = document.querySelector('nav.UnderlineNav-body');
+  const navSpan = nav.querySelector('span');
   navSpan.firstChild.nodeValue = 'Repositories';
-  reconcileSubtree(document.querySelector('nav'));
+  reconcileSubtree(nav);
 
   assert.equal(navSpan.textContent, '仓库');
 });

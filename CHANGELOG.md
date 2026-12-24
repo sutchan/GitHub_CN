@@ -7,6 +7,17 @@
 - **数据与配置**：`docs/collect-history.json` 运行期数据迁至 `data/collect-history.json`，同步 `collect-history.cjs`、`project-metrics.ts`、词典管理页与文档；`eslint.config.js` 忽略列表补 `.tmp/**`；删除空文件 `docs/untranslated-terms.txt`；`package.json` 的 `validate` 改指 `tests/smoke.test.mjs`。
 - **文档校准**：清理 `moduleGraph` / `entry-rules` / `docs/collect-history.json` 等过期路径与注释，同步 `docs/*.md`、`README.md`、`llms.txt`、`prototype/app.html`、`docs/openapi.yaml`、`server/collect-service` 注释；统一各规范文档头版本为 v2.0.0（以当前已发布的 2.0.0 为准，未切版本）。
 
+## [2.0.1] - 2026-12-24
+
+### Fixed（个人主页仓库列表页漏译/误译与更新检查 CORS）
+- **相对时间中英混杂**：仓库卡片显示「更新于 4 minutes ago」，`<relative-time>` 的可见文本在 Shadow DOM 内，文本遍历无法覆盖。现由翻译引擎识别 `relative-time` 并写入 `lang="zh-CN"`，组件按中文渲染为「4分钟前」；观察器纳入 `lang` 属性，React 回写后自动恢复。
+- **筛选下拉弹层打开后仍全英文**：`类型 / 语言 / 排序` 弹层为 `details > details-menu.SelectMenu`，展开只改 `open` 属性不产生子节点变更，且选择器未覆盖弹层；观察器纳入 `open` 属性（变更走子树对账），`popupMenus` 补 `.SelectMenu` / `details-menu` / `[role="menu"]`，展开即补翻「选择类型 / 全部 / 源仓库 / 复刻 / 已归档 / 镜像 / 模板」等选项。
+- **topic 标签被误翻**：`privacy → 隐私`、`security → 安全` 而相邻 topic 保持英文，且链接文字与 `/topics/*` 语义不一致；跳过规则新增 `topic-tag`，用户标签保持原文。
+- **界面漏译与无障碍属性**：词典补齐 `Follow` / `Block or report user` / `Block user` / `Products` / `Developers` / `Businesses` / `Resources` / `same time` / `Next` / `Previous page` 及 `Search or jump to, type / to search`、`User profile`、`Pagination`、`Close menu`、`(opens in a new tab)` 等 aria-label（词典 628 → 647 条）；属性翻译放行表单控件与导航/图标元素，`placeholder` 与 `aria-label` 同步翻译。
+- **属性翻译半翻**：`Previous page` 曾被 Trie 部分替换为「上一页 page」；属性查询改为整串精确匹配/模板命中（不读写部分匹配缓存），不再出现半截英文。
+- **更新检查 CORS 与旧仓库地址**：更新检查改用 `GM_xmlhttpRequest`（无 GM 时回退 `fetch`），不再在页面上下文触发 raw.githubusercontent.com 预检失败；`scriptUrl` 与脚本头更新地址由旧仓库 `GitHub_Chinese` 改指当前仓库 `GitHub_CN` direct raw，描述改为「翻译过程零网络请求」。
+- **测试与产物**：新增 `tests/repository-tab.test.mjs`（5 例）与 `tests/version-fetcher.test.mjs`（4 例），同步全局导航测试对 `aria-label` 译文与隐藏副本的新定位；全量 270 用例通过、词典 647 条、版本 7 槽位一致 2.0.1、产物重建 205.85 KB / 80 模块，三个静态原型页展示版本同步至 v2.0.1。
+
 ## [2.0.0] - 2026-12-17
 
 ### Changed（翻译引擎 MAJOR 重构：根治已译文案闪回英文）
