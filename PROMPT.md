@@ -63,7 +63,7 @@ npm run format:check          # Prettier（全量通过）
 
 ## 已知基线（2026-12-24 实测）
 
-- `npm run lint`、`lint:length`、`typecheck`、`build:userscript`、`validate`、`test:unit`（283 例）、`build`、`check-version-consistency`、`test:integration`（10 例）均通过（版本一致 `2.0.3`，7 槽位；实测 Node `v26.13.1`）。
+- `npm run lint`、`lint:length`、`typecheck`、`build:userscript`、`validate`、`test:unit`（283 例）、`build`、`check-version-consistency`、`test:integration`（10 例）均通过（版本一致 `2.0.4`，7 槽位；实测 Node `v26.13.1`）。
 - `npm run format:check` 已全量转绿（2026-12-24 清理 47 个历史文件）；后续改动须保持 `npm run format:check` 通过，实现文件与脚本文件均在检查范围内。
 - 工作区当前 clean（2026-12-24 实测，HEAD `3299182` 已与 `origin/main` 同步）；未经用户明确要求不 commit、不 push。
 - 外部代理/并行会话可能随时提交或推送（历史上代码重构曾被外部提交 `c7fa531` 收走），每轮务必重新核对 `git log`、`git status` 与 `package.json` 版本，不依赖旧快照。

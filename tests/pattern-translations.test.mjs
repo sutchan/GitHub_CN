@@ -63,7 +63,7 @@ test('贡献统计 tooltip 走模板', () => {
 
 test('普通文本与仓库名不被模板误伤', () => {
   assert.equal(translateByPattern('Repositories'), null);
-  assert.equal(translateByPattern('sutchan/GitHub_Chinese'), null);
+  assert.equal(translateByPattern('sutchan/GitHub_CN'), null);
   assert.equal(translateByPattern('Create new repository'), null);
 });
 

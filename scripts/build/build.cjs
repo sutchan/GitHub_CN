@@ -46,7 +46,7 @@ const USER_SCRIPT_HEADER = `// ==UserScript==
 // @updateURL    https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js
 // @downloadURL  https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js
 // @license      GPL-2.0
-// @homepage     https://github.com/sutchan/GitHub_Chinese
+// @homepage     https://github.com/sutchan/GitHub_CN
 // ==/UserScript==
 
 (function() {

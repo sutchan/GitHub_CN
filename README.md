@@ -2,14 +2,14 @@
 
 GitHub Chinese Localizer —— 把 GitHub 全站界面一键变成简体中文的浏览器用户脚本：**本地词典、离线翻译、不改动页面布局、不动机翻**。
 
-[![License: GPL-2.0](https://img.shields.io/github/license/sutchan/GitHub_Chinese?color=blue)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/sutchan/GitHub_Chinese?display_name=tag&color=green)](https://github.com/sutchan/GitHub_Chinese/releases)
-[![Stars](https://img.shields.io/github/stars/sutchan/GitHub_Chinese?color=yellow)](https://github.com/sutchan/GitHub_Chinese/stargazers)
-[![Last commit](https://img.shields.io/github/last-commit/sutchan/GitHub_Chinese)](https://github.com/sutchan/GitHub_Chinese/commits/main)
+[![License: GPL-2.0](https://img.shields.io/github/license/sutchan/GitHub_CN?color=blue)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/sutchan/GitHub_CN?display_name=tag&color=green)](https://github.com/sutchan/GitHub_CN/releases)
+[![Stars](https://img.shields.io/github/stars/sutchan/GitHub_CN?color=yellow)](https://github.com/sutchan/GitHub_CN/stargazers)
+[![Last commit](https://img.shields.io/github/last-commit/sutchan/GitHub_CN)](https://github.com/sutchan/GitHub_CN/commits/main)
 
 ![GitHub 汉化插件：GitHub 全站界面一键汉化，离线词典不动机翻](docs/assets/social-preview.jpg)
 
-> 当前版本：**v2.0.3**（版本单一来源：`src/userscript/version.js`）
+> 当前版本：**v2.0.4**（版本单一来源：`src/userscript/version.js`）
 
 ## 事实卡
 
@@ -52,7 +52,7 @@ GitHub Chinese Localizer —— 把 GitHub 全站界面一键变成简体中文�
 ## 安装
 
 1. **安装脚本管理器**：Chrome / Edge / Firefox / Safari 任选 [Tampermonkey](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo) 等管理器。
-2. **安装脚本**：点击 **[一键安装](https://github.com/sutchan/GitHub_Chinese/raw/refs/heads/main/build/GitHub_zh-cn.user.js)**，在管理器中确认「安装」。安装地址指向仓库内构建产物，因此 `build/GitHub_zh-cn.user.js` 必须纳入版本控制；只改 `src/` 需重新构建才会生效。也可从 [GreasyFork](https://greasyfork.org/zh-CN/scripts/610968) 安装（脚本页提供托管更新源）。
+2. **安装脚本**：点击 **[一键安装](https://github.com/sutchan/GitHub_CN/raw/refs/heads/main/build/GitHub_zh-cn.user.js)**，在管理器中确认「安装」。安装地址指向仓库内构建产物，因此 `build/GitHub_zh-cn.user.js` 必须纳入版本控制；只改 `src/` 需重新构建才会生效。也可从 [GreasyFork](https://greasyfork.org/zh-CN/scripts/610968) 安装（脚本页提供托管更新源）。
 3. **刷新 GitHub**：打开任意 GitHub 页面即为中文。右下角浮动按钮可打开配置面板，也可通过管理器菜单使用「打开配置面板」「立即翻译页面」。
 
 ## 使用示例
@@ -147,8 +147,8 @@ docs/                        # 项目规范文档（唯一权威正文，入口 
 | `npm run dict:collect -- <文件>` | 采集文本文件中的待翻译词条 |
 
 ```bash
-git clone https://github.com/sutchan/GitHub_Chinese.git
-cd GitHub_Chinese
+git clone https://github.com/sutchan/GitHub_CN.git
+cd GitHub_CN
 npm ci
 npm test
 ```
@@ -159,10 +159,10 @@ npm test
 
 | 资源 | 链接 |
 |------|------|
-| 安装（最新产物） | [build/GitHub_zh-cn.user.js](https://github.com/sutchan/GitHub_Chinese/raw/refs/heads/main/build/GitHub_zh-cn.user.js) · [GreasyFork](https://greasyfork.org/zh-CN/scripts/610968) |
-| 版本记录 | [CHANGELOG.md](CHANGELOG.md) · [Releases](https://github.com/sutchan/GitHub_Chinese/releases) |
+| 安装（最新产物） | [build/GitHub_zh-cn.user.js](https://github.com/sutchan/GitHub_CN/raw/refs/heads/main/build/GitHub_zh-cn.user.js) · [GreasyFork](https://greasyfork.org/zh-CN/scripts/610968) |
+| 版本记录 | [CHANGELOG.md](CHANGELOG.md) · [Releases](https://github.com/sutchan/GitHub_CN/releases) |
 | 发版与分发 | [docs/release-process.md](docs/release-process.md)（CI Release / GitHub Release / GreasyFork 同步步骤与检查清单） |
-| 问题反馈 | [Issues](https://github.com/sutchan/GitHub_Chinese/issues) · [Bug 模板](.github/ISSUE_TEMPLATE/bug_report.md) |
+| 问题反馈 | [Issues](https://github.com/sutchan/GitHub_CN/issues) · [Bug 模板](.github/ISSUE_TEMPLATE/bug_report.md) |
 | 功能建议 | [Feature 模板](.github/ISSUE_TEMPLATE/feature_request.md) |
 | 安全漏洞 | [.github/SECURITY.md](.github/SECURITY.md)（请勿公开提交） |
 | 支持与联系 | [.github/SUPPORT.md](.github/SUPPORT.md) |

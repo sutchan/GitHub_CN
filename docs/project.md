@@ -1,6 +1,6 @@
 # 项目规范
 
-> 版本：**2.0.3** ｜ 版本权威源：`src/userscript/version.js` ｜ 指标快照：2026-12-09
+> 版本：**2.0.4** ｜ 版本权威源：`src/userscript/version.js` ｜ 指标快照：2026-12-09
 
 ## 项目概述
 
@@ -30,7 +30,7 @@ GitHub Chinese 简体中文是一个浏览器用户脚本项目，为 GitHub 网
 ## 目录结构
 
 ```
-GitHub_Chinese/
+GitHub_CN/
 ├── src/                              # 源码根目录（用户脚本 + 采集工作台）
 │   ├── userscript/                   # 用户脚本引擎
 │   │   ├── main/                     # 入口 index.js + 生命周期编排 lifecycle.js
@@ -412,7 +412,7 @@ npm test                  # lint → lint:length → build → test:unit
 | 属性 | 值 |
 |------|------|
 | **项目名称** | GitHub Chinese 简体中文 |
-| **仓库** | https://github.com/sutchan/GitHub_Chinese |
+| **仓库** | https://github.com/sutchan/GitHub_CN |
 | **当前版本** | 1.17.3 |
 | **核心语言** | JavaScript (ES6+) / TypeScript |
 | **目标平台** | 浏览器用户脚本 + Next.js 采集工作台 |

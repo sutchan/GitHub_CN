@@ -1,6 +1,6 @@
 # 安装部署指南
 
-> 版本：**v2.0.3** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**v2.0.4** ｜ 版本权威源：`src/userscript/version.js`
 > 本文件是**安装与多环境部署的唯一权威正文**。环境变量全表见 [development.md §1.1](./development.md)；npm 命令以 `package.json` 的 `scripts` 为准（镜像见 [development.md §2](./development.md)）；自托管采集服务的专属部署见 [collect-service.md](./collect-service.md)；API 验证方法见 [api.md](./api.md)。
 
 ## 目录
@@ -33,8 +33,8 @@
 ## 2. 本地安装与验证
 
 ```bash
-git clone https://github.com/sutchan/GitHub_Chinese.git
-cd GitHub_Chinese
+git clone https://github.com/sutchan/GitHub_CN.git
+cd GitHub_CN
 npm ci          # 按锁文件安装依赖，并自动安装 Husky 钩子（prepare）
 npm test        # 质量流水线：lint → 行数门禁 → 构建 → 单测
 ```

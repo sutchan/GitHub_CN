@@ -139,7 +139,7 @@ test('POST /api/batch-collect 对合法 URL 返回 SSE 流（无浏览器时回�
   const r = await fetch(`${BASE}/api/batch-collect`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ urls: ['https://github.com/sutchan/GitHub_Chinese'] }),
+    body: JSON.stringify({ urls: ['https://github.com/sutchan/GitHub_CN'] }),
   });
   assert.equal(r.status, 200);
   const ct = r.headers.get('content-type') || '';

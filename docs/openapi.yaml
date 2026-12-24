@@ -9,10 +9,10 @@ info:
   version: 1.18.0
   contact:
     name: Sut
-    url: https://github.com/sutchan/GitHub_Chinese
+    url: https://github.com/sutchan/GitHub_CN
   license:
     name: GPL-2.0
-    url: https://github.com/sutchan/GitHub_Chinese/blob/main/LICENSE
+    url: https://github.com/sutchan/GitHub_CN/blob/main/LICENSE
 
 servers:
   - url: http://localhost:3000
@@ -107,7 +107,7 @@ paths:
               private:
                 summary: 带登录态
                 value:
-                  urls: ["https://github.com/sutchan/GitHub_Chinese"]
+                  urls: ["https://github.com/sutchan/GitHub_CN"]
                   cookies:
                     - { name: user_session, value: "<token>", domain: ".github.com" }
       responses:

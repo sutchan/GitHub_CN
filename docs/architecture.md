@@ -1,6 +1,6 @@
 # GitHub Chinese 简体中文架构文档
 
-> 版本：**2.0.3** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**2.0.4** ｜ 版本权威源：`src/userscript/version.js`
 
 ## 1. 系统整体架构概述
 
@@ -372,7 +372,7 @@ main/index.js
 ## 5. 目录结构
 
 ```
-GitHub_Chinese/
+GitHub_CN/
 ├── src/                              # 源码根目录
 │   ├── userscript/                   # 用户脚本引擎
 │   │   ├── main/                     # index.js 薄入口 + lifecycle.js 生命周期编排
