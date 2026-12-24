@@ -107,5 +107,32 @@ export const miscMarketingDictionary = {
 
   // ===== 解决方案 =====
 
+  // ===== 未登录营销顶栏 =====
+  Products: '产品',
+  Developers: '开发者',
+  Businesses: '企业',
+  Resources: '资源',
+
+  // ===== 个人资料页操作与本地时间 =====
+  Follow: '关注',
+  'Block or report user': '屏蔽或举报用户',
+  'Block user': '屏蔽用户',
+  'same time': '同一时间',
+
+  // ===== 无障碍属性（aria-label / title，仅精确命中） =====
+  'Search or jump to, type / to search': '搜索或跳转，输入 / 即可搜索',
+  'User profile': '用户资料',
+  Global: '全局',
+  Homepage: '主页',
+  'GitHub Homepage': 'GitHub 主页',
+  Pagination: '分页',
+  'Close menu': '关闭菜单',
+  'Dismiss error': '关闭错误提示',
+  '(opens in a new tab)': '（在新标签页中打开）',
+
+  // ===== 仓库列表分页 =====
+  'Previous page': '上一页',
+  Next: '下一页',
+
   // ===== MCP =====
 };

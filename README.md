@@ -9,14 +9,14 @@ GitHub Chinese Localizer —— 把 GitHub 全站界面一键变成简体中文�
 
 ![GitHub 汉化插件：GitHub 全站界面一键汉化，离线词典不动机翻](docs/assets/social-preview.jpg)
 
-> 当前版本：**v2.0.0**（版本单一来源：`src/userscript/version.js`）
+> 当前版本：**v2.0.1**（版本单一来源：`src/userscript/version.js`）
 
 ## 事实卡
 
 | 项 | 内容 |
 |----|------|
 | 项目类型 | 浏览器用户脚本（Tampermonkey / Violentmonkey / Greasemonkey） |
-| 翻译方式 | 内置本地词典（628 条界面词条，8 个分册）+ Trie 部分匹配 |
+| 翻译方式 | 内置本地词典（647 条界面词条，8 个分册）+ Trie 部分匹配 |
 | 运行时依赖 | 无，只需浏览器 + 脚本管理器 |
 | 技术栈 | JavaScript（ES Modules）+ 原生 DOM；另附 Next.js 16 词典采集工作台 |
 | 生效域名 | `github.com`、`docs.github.com` |
@@ -81,7 +81,7 @@ GitHub Chinese Localizer —— 把 GitHub 全站界面一键变成简体中文�
 
 ## 工作原理
 
-1. **词典查表**：初始化时合并 8 个分册（628 条词条），构建哈希表与 Trie；查询顺序为「精确命中 → 大小写不敏感 → 部分匹配」。
+1. **词典查表**：初始化时合并 8 个分册（647 条词条），构建哈希表与 Trie；查询顺序为「精确命中 → 大小写不敏感 → 部分匹配」。
 2. **元素选择**：只挑「自身直接文本节点且可见」的元素，跳过 `markdown-body` / `blob-code` / 编辑器等内容型容器，避免把用户内容当界面文案。
 3. **正文补译**：单独遍历 `.markdown-body` 文本节点，跳过 `pre` / `code` / 高亮片段与链接地址，逐节点走同一份词典；注册表按节点记录原文 / 译文 / 上次写入值，当前值与上次写入值一致才跳过，被回写原文时复用译文恢复，内容变更则重新查词。
 4. **原地改写与增量维护**：直接改文本节点 `nodeValue`，不移动、不摘除、不重排；页面监控以单一 `MutationObserver` 监听整棵文档，变更进入队列按时间片对账，路由切换后整页重新对账，React 回写英文的节点在下一轮观察时自动恢复中文。

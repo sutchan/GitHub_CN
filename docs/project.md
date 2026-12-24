@@ -217,7 +217,7 @@ npm test                  # lint → lint:length → build → test:unit
 | 用户脚本孤立模块数 | 2（`utils/logger.js`、`utils/tools/dictionaryStats.js`，均为工作台侧活代码） | 同上 |
 | 构建期循环引用 | 0 | 同上 |
 | 用户脚本产物大小 | 239.75 KB（build.cjs 输出） | `build/GitHub_zh-cn.user.js` |
-| 翻译词典词条数 | 628 | `mergeAllDictionaries()` 合并计数（`npm run lint:dict`） |
+| 翻译词典词条数 | 647 | `mergeAllDictionaries()` 合并计数（`npm run lint:dict`） |
 | 词典分册数 | 8（nav / repo / pr / issue / miscOrganization / miscMarketing / miscActions / explore） | `src/dictionaries/registry.js` |
 | 词典跨分册重复键 | 0 | `npm run lint:dict` |
 | 翻译抽样回归 | 18 条通过 | `npm run lint:i18n` |

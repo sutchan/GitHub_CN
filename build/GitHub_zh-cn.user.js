@@ -2,8 +2,8 @@
 // @name         GitHub 汉化插件（离线词典·不动机翻）
 // @name:en      GitHub Chinese Localizer
 // @namespace    https://github.com/sutchan/GitHub_Chinese
-// @version      2.0.0
-// @description  GitHub 界面汉化油猴脚本：内置离线本地词典，零网络请求，只翻界面与 README 术语，代码块、仓库名、用户名、提交信息保持原文；跟随 SPA 路由与懒加载内容，带可拖动配置面板。
+// @version      2.0.1
+// @description  GitHub 界面汉化油猴脚本：内置离线本地词典，翻译过程零网络请求，只翻界面与 README 术语，代码块、仓库名、用户名、提交信息保持原文；跟随 SPA 路由与懒加载内容，带可拖动配置面板。
 // @description:en  Offline local dictionary that localizes the GitHub UI into Simplified Chinese; code blocks, repo names and commit messages stay original. Follows SPA navigation and lazy-loaded content; includes a draggable configuration panel.
 // @author       Sut
 // @compatible   chrome
@@ -22,8 +22,8 @@
 // @connect      github.com
 // @run-at       document-idle
 // @noframes
-// @updateURL    https://raw.githubusercontent.com/sutchan/GitHub_Chinese/main/build/GitHub_zh-cn.user.js
-// @downloadURL  https://raw.githubusercontent.com/sutchan/GitHub_Chinese/main/build/GitHub_zh-cn.user.js
+// @updateURL    https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js
+// @downloadURL  https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js
 // @license      GPL-2.0
 // @homepage     https://github.com/sutchan/GitHub_Chinese
 // ==/UserScript==
@@ -33,8 +33,8 @@
 /**
  * 版本信息模块
  * @file src\userscript\version.js
- * @version 2.0.0
- * @date 2026-12-12
+ * @version 2.0.1
+ * @date 2026-12-24
  * @author Sut
  * @description 统一管理 GitHub Chinese 简体中文的版本信息
  */
@@ -44,14 +44,14 @@
  * @type {string}
  * @description 这是项目的单一版本源，所有其他版本号引用都应从此处获取
  */
-const VERSION = '2.0.0';
+const VERSION = '2.0.1';
 
 /**
  * 当前发版日期（YYYY-MM-DD）
  * @type {string}
  * @description 用户脚本元数据与文档使用；工作台页脚改由构建流程注入 build 编号展示。
  */
-const BUILD_DATE = '2026-12-12';
+const BUILD_DATE = '2026-12-24';
 
 /**
  * 性能相关配置
@@ -102,7 +102,15 @@ const selectorsConfig = {
     '.link, .text',
     '.nav-item, .menu-item',
   ],
-  popupMenus: ['.dropdown-menu', '.menu-dropdown', '.context-menu', '.notification-popover'],
+  popupMenus: [
+    '.dropdown-menu',
+    '.menu-dropdown',
+    '.context-menu',
+    '.notification-popover',
+    '.SelectMenu',
+    'details-menu',
+    '[role="menu"]',
+  ],
 };
 
 /**
@@ -169,7 +177,7 @@ const CONFIG = {
   updateCheck: {
     enabled: true,
     intervalHours: 24,
-    scriptUrl: 'https://github.com/sutchan/GitHub_Chinese/raw/main/build/GitHub_zh-cn.user.js',
+    scriptUrl: 'https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js',
     autoUpdateVersion: true,
   },
   performance: performanceConfig,
@@ -1283,6 +1291,33 @@ const miscMarketingDictionary = {
 
   // ===== 解决方案 =====
 
+  // ===== 未登录营销顶栏 =====
+  Products: '产品',
+  Developers: '开发者',
+  Businesses: '企业',
+  Resources: '资源',
+
+  // ===== 个人资料页操作与本地时间 =====
+  Follow: '关注',
+  'Block or report user': '屏蔽或举报用户',
+  'Block user': '屏蔽用户',
+  'same time': '同一时间',
+
+  // ===== 无障碍属性（aria-label / title，仅精确命中） =====
+  'Search or jump to, type / to search': '搜索或跳转，输入 / 即可搜索',
+  'User profile': '用户资料',
+  Global: '全局',
+  Homepage: '主页',
+  'GitHub Homepage': 'GitHub 主页',
+  Pagination: '分页',
+  'Close menu': '关闭菜单',
+  'Dismiss error': '关闭错误提示',
+  '(opens in a new tab)': '（在新标签页中打开）',
+
+  // ===== 仓库列表分页 =====
+  'Previous page': '上一页',
+  Next: '下一页',
+
   // ===== MCP =====
 };
 
@@ -2291,7 +2326,7 @@ function isIdentifierLikeText(text) {
 /**
  * 翻译词典管理模块
  * @file src/userscript/translation-core/dictionaryManager.js
- * @version 1.13.34
+ * @version 2.0.1
  * @date 2026-09-30
  * @author Sut
  * @description 管理翻译词典的加载和查询
@@ -2351,20 +2386,22 @@ const dictionaryManager = {
     }
   },
 
-  getTranslatedText(text) {
+  getTranslatedText(text, exactOnly = false) {
     if (!text || typeof text !== 'string' || text.trim() === '') {
       return text;
     }
 
     const normalizedText = text.trim();
+    const useCache = !exactOnly && CONFIG.performance?.enableTranslationCache;
+    const allowPartial = !exactOnly && CONFIG.performance?.enablePartialMatch;
 
     // 检查最小文本长度
     if (normalizedText.length < (CONFIG.performance?.minTextLengthToTranslate || 3)) {
       return null;
     }
 
-    // 检查缓存
-    if (CONFIG.performance?.enableTranslationCache) {
+    // 检查缓存（属性精确查询不读写共享缓存，避免与部分匹配结果互相污染）
+    if (useCache) {
       const cachedResult = this.cacheManager.getFromCache(normalizedText);
       if (cachedResult !== null) {
         return cachedResult;
@@ -2391,8 +2428,8 @@ const dictionaryManager = {
     // 但 owner/repo、连字符标识符与驼峰标识符只认整串精确匹配，避免把仓库名里的单词拆开翻
     if (
       result == null &&
+      allowPartial &&
       !isIdentifierLikeText(normalizedText) &&
-      CONFIG.performance?.enablePartialMatch &&
       normalizedText.length <= MAX_PARTIAL_MATCH_TEXT_LENGTH
     ) {
       result = partialTranslator.performPartialTranslation(normalizedText, true, {
@@ -2409,7 +2446,7 @@ const dictionaryManager = {
 
     // 缓存结果（仅缓存有效字符串，避免写入 undefined/null）
     if (
-      CONFIG.performance?.enableTranslationCache &&
+      useCache &&
       normalizedText.length <= (CONFIG.performance?.maxCachedTextLength || 100)
     ) {
       if (result != null) {
@@ -2782,6 +2819,7 @@ const SKIP_CLASS_PATTERNS = [
   /token/,
   /user-name/,
   /repo-name/,
+  /topic-tag/,
 ];
 
 /**
@@ -3207,8 +3245,10 @@ function canTranslateAttribute(element, name, value) {
   if (name === 'placeholder') {
     return element.tagName === 'INPUT' || element.tagName === 'TEXTAREA';
   }
-  if (!isUiHost(element)) return false;
-  return !isSkippedElement(element);
+  if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') return true;
+  if (isUiHost(element)) return !isSkippedElement(element);
+  // aria-label / title 常挂在 nav、svg 图标等非 UI 宿主上；调用方只做精确查询，不会部分误伤
+  return !element.closest('code, pre, script, style');
 }
 
 /**
@@ -3517,7 +3557,8 @@ function reconcileAttributes(element) {
 
     if (!canTranslateAttribute(element, name, current)) continue;
     const trimmed = current.trim();
-    const translated = dictionaryManager.getTranslatedText(trimmed);
+    // 属性只接受整串精确命中/模板命中，禁止 Trie 部分替换（避免「上一页 page」这类半翻）
+    const translated = dictionaryManager.getTranslatedText(trimmed, true);
     if (!translated || translated === trimmed) continue;
     const safeText = toSafeText(translated);
     if (!safeText) continue;
@@ -3541,12 +3582,29 @@ function reconcileAttributes(element) {
  *   每次对账都从当前 DOM 重新判定，不读取「上次翻到哪」的快照。
  */
 
-/** 元素是否是本引擎关心的候选（UI 文案宿主、正文容器、带可翻译属性） */
+/** 元素是否是本引擎关心的候选（UI 文案宿主、正文容器、带可翻译属性、相对时间组件） */
 function isCandidateElement(element) {
   if (!element || element.nodeType !== 1) return false;
+  if (element.tagName === 'RELATIVE-TIME') return true;
   if (isUiHost(element)) return true;
   if (isInsideContent(element)) return true;
-  return element.hasAttribute('placeholder') || element.hasAttribute('aria-label');
+  return (
+    element.hasAttribute('placeholder') ||
+    element.hasAttribute('aria-label') ||
+    element.hasAttribute('title')
+  );
+}
+
+/**
+ * 让 GitHub <relative-time> 组件按中文渲染 Shadow DOM 文案（如「4 minutes ago」→「4分钟前」）
+ * @param {Element} element - 目标元素
+ * @returns {boolean} 是否改写了 lang 属性
+ */
+function reconcileRelativeTimeLocale(element) {
+  if (element.tagName !== 'RELATIVE-TIME') return false;
+  if (element.getAttribute('lang') === 'zh-CN') return false;
+  element.setAttribute('lang', 'zh-CN');
+  return true;
 }
 
 /**
@@ -3557,7 +3615,8 @@ function isCandidateElement(element) {
 function reconcileElement(element) {
   if (!element || element.nodeType !== 1 || !element.isConnected) return false;
   performanceData.elementsProcessed++;
-  let changed = reconcileElementText(element);
+  let changed = reconcileRelativeTimeLocale(element);
+  if (reconcileElementText(element)) changed = true;
   if (reconcileAttributes(element)) changed = true;
   return changed;
 }
@@ -5904,7 +5963,7 @@ function delay(ms) {
 /**
  * 版本检查请求模块
  * @file src/userscript/versionChecker/fetcher.js
- * @version 1.13.28
+ * @version 2.0.1
  * @description 拉取远端脚本内容用于版本比对。完整性校验仅在配置了可信哈希时启用：
  *   未配置时不作校验（不伪造「已校验」的安全假象）；已配置却校验失败则拒绝使用内容。
  *   此前硬编码的占位哈希无法通过真实产物校验且失败仅 warn，属于无效安全控制，已移除。
@@ -5912,6 +5971,85 @@ function delay(ms) {
 
 const FETCH_TIMEOUT_MS = 8000;
 const EXPONENTIAL_BASE = 2;
+const REQUEST_HEADERS = {
+  'Cache-Control': 'no-cache',
+  Accept: 'text/javascript, text/plain, */*',
+};
+
+/**
+ * 通过脚本管理器 GM_xmlhttpRequest 拉取文本：绕过页面 CORS 预检（fetch 在 github.com 上必被拦）
+ * @param {string} url - 目标地址
+ * @param {number} timeoutMs - 超时毫秒
+ * @returns {Promise<string>} 响应文本
+ */
+function gmRequestText(url, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const gm = globalThis.GM_xmlhttpRequest;
+    let settled = false;
+    let timer = null;
+    const finish = (handler, value) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      handler(value);
+    };
+    timer = setTimeout(() => finish(reject, new Error('请求超时')), timeoutMs);
+    try {
+      gm({
+        method: 'GET',
+        url,
+        headers: REQUEST_HEADERS,
+        timeout: timeoutMs,
+        onload: (response) => {
+          const status = response?.status ?? 0;
+          if (status >= 200 && status < 300) {
+            finish(resolve, response.responseText ?? '');
+          } else {
+            finish(reject, new Error(`HTTP错误! 状态码: ${status}`));
+          }
+        },
+        onerror: () => finish(reject, new Error('网络请求失败')),
+        ontimeout: () => finish(reject, new Error('请求超时')),
+        onabort: () => finish(reject, new Error('请求被中止')),
+      });
+    } catch (error) {
+      finish(reject, error);
+    }
+  });
+}
+
+/**
+ * 浏览器原生 fetch 兜底（无 GM_xmlhttpRequest 时使用，需目标允许跨域）
+ * @param {string} url - 目标地址
+ * @param {number} timeoutMs - 超时毫秒
+ * @returns {Promise<string>} 响应文本
+ */
+async function fetchText(url, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: REQUEST_HEADERS,
+      signal: controller.signal,
+      credentials: 'omit',
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP错误! 状态码: ${response.status}`);
+    }
+    return await response.text();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** 优先走 GM_xmlhttpRequest，缺失时退回 fetch */
+function requestText(url, timeoutMs) {
+  if (typeof globalThis.GM_xmlhttpRequest === 'function') {
+    return gmRequestText(url, timeoutMs);
+  }
+  return fetchText(url, timeoutMs);
+}
 
 /**
  * 可信脚本哈希表：由构建/发版流程注入，键为脚本 URL、值为 SHA-256 十六进制串。
@@ -5926,30 +6064,12 @@ const versionFetcher = {
     let lastError;
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
-      let timeoutId;
       try {
         if (CONFIG.debugMode && attempt > 0) {
           console.log(`[GitHub 中文翻译] 重试更新检查 (${attempt}/${maxRetries})...`);
         }
 
-        const controller = new AbortController();
-        timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-
-        const response = await fetch(url, {
-          method: 'GET',
-          headers: {
-            'Cache-Control': 'no-cache',
-            Accept: 'text/javascript, text/plain, */*',
-          },
-          signal: controller.signal,
-          credentials: 'omit',
-        });
-
-        if (!response.ok) {
-          throw new Error(`HTTP错误! 状态码: ${response.status}`);
-        }
-
-        const scriptContent = await response.text();
+        const scriptContent = await requestText(url, FETCH_TIMEOUT_MS);
 
         // 仅在登记了可信哈希时校验；失败必须阻断，不能继续使用可疑内容
         if (KNOWN_SCRIPT_HASHES[url]) {
@@ -5968,9 +6088,6 @@ const versionFetcher = {
         }
 
         await delay(retryDelay * Math.pow(EXPONENTIAL_BASE, attempt));
-      } finally {
-        // 超时定时器在成功、失败、重试各分支都要清理，避免遗留
-        if (timeoutId !== undefined) clearTimeout(timeoutId);
       }
     }
 
@@ -6279,7 +6396,9 @@ function enqueueMutations(records) {
     }
 
     if (record.type === 'attributes' && target.nodeType === 1) {
-      elements.add(target);
+      // details[open] 展开的弹层没有子节点变更，必须按子树重新对账
+      if (record.attributeName === 'open') subtrees.add(target);
+      else elements.add(target);
     }
   }
 }
@@ -6325,7 +6444,8 @@ const OBSERVER_OPTIONS = {
   characterData: true,
   characterDataOldValue: true,
   attributes: true,
-  attributeFilter: ['placeholder', 'title', 'aria-label'],
+  // open：details 弹层展开时触发子树补翻；lang：相对时间组件被回写后恢复中文 locale
+  attributeFilter: ['placeholder', 'title', 'aria-label', 'open', 'lang'],
 };
 
 /** 单批处理后的让出间隔（毫秒） */

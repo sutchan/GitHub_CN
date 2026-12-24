@@ -111,8 +111,12 @@ test('桌面端 / 移动端两份同名导航全部翻译', () => {
 
   reconcileSubtree(document.body);
 
-  const labels = Array.from(document.querySelectorAll('nav[aria-label="User profile"] span')).map(
+  const labels = Array.from(document.querySelectorAll('.UnderlineNav-body span')).map(
     (el) => el.textContent,
   );
   assert.deepEqual(labels, ['概览', '仓库']);
+  const navLabels = Array.from(document.querySelectorAll('.UnderlineNav-body')).map((el) =>
+    el.getAttribute('aria-label'),
+  );
+  assert.deepEqual(navLabels, ['用户资料', '用户资料']);
 });

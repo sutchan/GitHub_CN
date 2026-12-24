@@ -80,6 +80,8 @@ export const dictionaryManager = {
     }
 
     const normalizedText = text.trim();
+    const useCache = !exactOnly && CONFIG.performance?.enableTranslationCache;
+    const allowPartial = !exactOnly && CONFIG.performance?.enablePartialMatch;
 
     // 检查最小文本长度
     if (normalizedText.length < (CONFIG.performance?.minTextLengthToTranslate || 3)) {
@@ -87,7 +89,7 @@ export const dictionaryManager = {
     }
 
     // 检查缓存（属性精确查询不读写共享缓存，避免与部分匹配结果互相污染）
-    if (!exactOnly && CONFIG.performance?.enableTranslationCache) {
+    if (useCache) {
       const cachedResult = this.cacheManager.getFromCache(normalizedText);
       if (cachedResult !== null) {
         return cachedResult;
@@ -114,9 +116,8 @@ export const dictionaryManager = {
     // 但 owner/repo、连字符标识符与驼峰标识符只认整串精确匹配，避免把仓库名里的单词拆开翻
     if (
       result == null &&
-      !exactOnly &&
+      allowPartial &&
       !isIdentifierLikeText(normalizedText) &&
-      CONFIG.performance?.enablePartialMatch &&
       normalizedText.length <= MAX_PARTIAL_MATCH_TEXT_LENGTH
     ) {
       result = partialTranslator.performPartialTranslation(normalizedText, true, {
@@ -132,11 +133,7 @@ export const dictionaryManager = {
     }
 
     // 缓存结果（仅缓存有效字符串，避免写入 undefined/null）
-    if (
-      !exactOnly &&
-      CONFIG.performance?.enableTranslationCache &&
-      normalizedText.length <= (CONFIG.performance?.maxCachedTextLength || 100)
-    ) {
+    if (useCache && normalizedText.length <= (CONFIG.performance?.maxCachedTextLength || 100)) {
       if (result != null) {
         this.cacheManager.setToCache(normalizedText, result, false);
       }
