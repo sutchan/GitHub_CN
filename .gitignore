@@ -42,6 +42,8 @@ collect-page.png
 docs/untranslated-terms.txt
 docs/har-imported-terms.txt
 *.sync-conflict-*
+# Syncthing 同步过程中的临时文件（曾 8 个误入 3730b02，已取消跟踪）
+~syncthing~*.tmp
 
 # CI / 本地验证瞬时日志（勿提交）
 build-web.log
