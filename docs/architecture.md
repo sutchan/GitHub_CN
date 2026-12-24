@@ -69,7 +69,7 @@ GitHub Chinese 简体中文是一个浏览器用户脚本，旨在为 GitHub 提
   - `elementReconcile.js`：`reconcileElement` / `reconcileSubtree` / `reconcileBatch`
   - `index.js`：`translateDocument()` 12ms 时间片全量对账（runToken 作废旧轮次）并导出上面三个对账入口
 - **dictionaryManager.js**：管理翻译词典的加载、查询和更新
-- **partialTranslator.js**：使用 Trie 树进行部分匹配翻译（词条口径统一走 `src/i18n/entry-rules.js`）
+- **partialTranslator.js**：使用 Trie 树进行部分匹配翻译（词条口径统一走 `src/utils/entryRules.js`）
 - **elementTranslator/index.js**：引擎适配层（保留 `translateElement` 等对外签名，内部委托 `engine`）
 - **translator.js / cacheController.js / performanceMonitor.js**：翻译门面、缓存治理与性能快照（统计读注册表）
 - **index.js**：组合根门面，只保留生命周期、翻译执行、缓存治理与性能快照
@@ -392,18 +392,19 @@ GitHub_Chinese/
 │   │   └── versionUtils.js / versionChecker/ / updateNotification/
 │   ├── dictionaries/                 # registry(分册清单) / common(+common/ 7 分册) / explore
 │   ├── app/                          # Next.js App Router：/ ·/overview ·/coverage ·/dictionary ·/dictionary/manage + api/* + styles/
-│   ├── components/                   # Shell / TopNav（服务端）、navItems（导航源）、CollectorConsole（客户端岛）、叶组件
+│   ├── components/                   # Shell / TopNav（服务端）、navItems（导航源）、CollectorConsole（客户端岛）、叶组件；dictionary/ 与 data-center/ 子模块
 │   ├── hooks/useCollector.ts         # 采集状态管理
-│   ├── lib/                          # collector-core.js / dictionary-processor.js / collector-logic.ts / project-metrics.ts 等
-│   ├── utils/                        # functionUtils / securityUtils / string 分片（JSON / regex / security）；tools/ 仅工作台侧 dictionaryStats + stringExtractor
+│   ├── lib/                          # 服务端逻辑按域分目录：collect/（采集内核）、dictionary/（词典与指标）、http/（守卫与 SSE）；共享 build-id / temp-paths / download-json
+│   ├── utils/                        # functionUtils / securityUtils / string 分片（JSON / regex / security）；entryRules.js 词条口径；tools/ 仅工作台侧 dictionaryStats
 │   ├── types/                        # puppeteer-core.d.ts 等最小类型声明
 │   └── proxy.ts                      # 安全响应头（Next 16 起取代 middleware）
 ├── prototype/                        # 设计系统与高保真原型（单文件自包含 HTML，与应用代码分离）
-├── scripts/build/                    # build.cjs 构建入口 / moduleGraph.cjs / transform.cjs
+├── scripts/build/                    # build.cjs 构建入口 / module-graph.cjs / transform.cjs
 ├── scripts/                          # check-file-length / check-version-consistency / extract-release-notes / collect-dict 等工具链
-├── tests/                            # 单测（node --test）、integration/、helpers/
-├── docs/                             # 正式规范文档（权威正文）
+├── tests/                            # 单测（*.test.mjs，node --test）、integration/、helpers/
+├── docs/                             # 正式规范文档（权威正文，入口 docs/README.md）
 ├── build/GitHub_zh-cn.user.js        # 用户脚本构建产物（纳入版本控制）
+├── data/collect-history.json         # 采集历史数据（运行期生成，纳入版本控制）
 ├── server/collect-service/           # 独立采集服务（W5 解耦，可自托管部署的 Node 服务）
 ├── next.config.mjs / tailwind.config.ts / postcss.config.mjs
 ├── eslint.config.js / tsconfig.json
@@ -440,10 +441,10 @@ GitHub_Chinese/
   └─ useCollector（src/hooks/useCollector.ts）
       ├─ POST /api/collect        → processRawData(data)
       └─ POST /api/batch-collect  → collectFromUrls(urls)
-            └─ src/lib/collector-logic.ts（类型门面）
-                └─ src/lib/collector-core.js（抓取与编排，链路唯一实现）
+            └─ src/lib/collect/collector-logic.ts（类型门面）
+                └─ src/lib/collect/collector-core.js（抓取与编排，链路唯一实现）
                     ├─ puppeteer-core（可选依赖）+ 系统浏览器抓取页面文本
-                    └─ src/lib/dictionary-processor.js
+                    └─ src/lib/dictionary/dictionary-processor.js
                           └─ spawn(scripts/collect-dict.cjs) ← 与用户脚本共享同一份词典
                                 └─ SSE(text/event-stream) 实时回传日志 / 进度 / 完成
 ```
@@ -453,7 +454,7 @@ GitHub_Chinese/
 | 路由 | 类型 | 说明 |
 |------|------|------|
 | `/` | 静态 | 采集控制台；仅 `CollectorConsole` 及其叶组件为客户端组件 |
-| `/overview` | 静态 | 项目概览；由 `src/lib/project-metrics.ts` 在模块加载时一次性统计磁盘指标 |
+| `/overview` | 静态 | 项目概览；由 `src/lib/dictionary/project-metrics.ts` 在模块加载时一次性统计磁盘指标 |
 | `/coverage` | 静态(force-dynamic) | 覆盖率看板（T22）；服务端实时统计 |
 | `/dictionary` | 静态 | 词典助手（翻译建议 + 采纳导出） |
 | `/dictionary/manage` | 静态 | 词库管理台（审阅 / 合并 / 历史 / 导入导出） |
@@ -480,7 +481,7 @@ GitHub_Chinese/
   动态 `import()`（`turbopackIgnore`）在运行期解析；不声明 `serverExternalPackages`（该包为 ESM，显式外部化会触发
   Turbopack 告警）；未安装依赖或未找到可用浏览器时批量采集返回明确错误提示，而非崩溃
 - `src/proxy.ts` 为所有响应附加 `X-Content-Type-Options` 等基础安全头（`X-Frame-Options` 已由 CSP `frame-ancestors` 取代，不再下发）
-- **采集错误码约定（P2-7）**：`src/lib/collect-codes.js` 定义服务端与前端共用的 `CollectErrorCode`
+- **采集错误码约定（P2-7）**：`src/lib/collect/collect-codes.js` 定义服务端与前端共用的 `CollectErrorCode`
   （纯数据模块，不含 `fs`/`child_process`，可安全被客户端导入）；服务端 `error` 事件均携带 `code`，
   前端 `useCollector` 与终端日志据此渲染 `E<code>` 徽标，便于按类型分流处理
 - **无浏览器采集（W5 决议：自托管路径）**：serverless 运行时无浏览器，采集计算下沉到自托管
@@ -491,7 +492,7 @@ GitHub_Chinese/
 
 架构边界：Next 仅处理 `app` / `components` / `lib` / `hooks` / `types` / `proxy.ts`；
 用户脚本核心 `.js` 由 `scripts/build/build.cjs` 独立构建，二者互不打包
-（`scripts/build/moduleGraph.cjs` 以 `USERSCRIPT_ROOT_SEGMENTS` 白名单只放行 `userscript`/`dictionaries`/`utils`，
+（`scripts/build/module-graph.cjs` 以 `USERSCRIPT_ROOT_SEGMENTS` 白名单只放行 `userscript`/`dictionaries`/`utils`，
 其余根级目录一律不打包；出现未登记根级目录时构建告警）。
 
 ---

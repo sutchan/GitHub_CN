@@ -626,7 +626,7 @@ const pageModeDetector = {
 
 /**
  * 词条口径的统一规则
- * @file src/i18n/entry-rules.js
+ * @file src/utils/entryRules.js
  * @description 用户脚本运行时与 Next.js 工作台共用同一套「什么叫有效词条」的判定：
  *   空键、非字符串值、「待翻译: 」占位值一律不算可翻译词条。两边各自实现过一次，
  *   结果同一份词典在脚本里能翻、在看板里算缺口，或者导入时把对象值写成

@@ -59,7 +59,7 @@
 ### 功能与测试
 
 - [ ] 已实现 PR 描述中的全部改动，并处理边缘情况（null / undefined / 空数组 / 非法 JSON）
-- [ ] 新增核心逻辑配套了 `tests/*.test.mjs` / `*.test.cjs` 用例；Bug 修复附带回归测试
+- [ ] 新增核心逻辑配套了 `tests/*.test.mjs` 用例；Bug 修复附带回归测试
 
 ### 文档与版本
 

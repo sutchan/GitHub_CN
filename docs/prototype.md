@@ -1,6 +1,6 @@
 # GitHub Chinese 简体中文 · 词典采集工作台原型设计
 
-> 版本：**v1.17.3** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**v2.0.0** ｜ 版本权威源：`src/userscript/version.js`
 >
 > 说明：本文档描述「词典采集工作台」的原型规格与其真实实现映射。可交互高保真原型位于 [`prototype/`](../prototype/)：[高保真原型（采集流程）](../prototype/prototype.html) 与 [组件库规范 Wireframes](../prototype/wireframes.html)。
 >
@@ -69,17 +69,17 @@
                         ▼
         ┌─────────────────────────────────────────────────┐
         │  scripts/dict-report.cjs → docs/untranslated-terms.txt   │
-        │  scripts/collect-history.cjs → docs/collect-history.json │
+        │  scripts/collect-history.cjs → data/collect-history.json │
         │  （/overview 展示趋势）                              │
         └─────────────────────────────────────────────────┘
 ```
 
-关键模块（均位于 `src/lib/` 除非注明）：
-- `collector-core.js`：流水线唯一实现（`collectFromUrls` / `processRawData` 异步生成器）。
-- `collector-logic.ts`：类型门面，导出 `CollectEvent`、`CollectErrorCode`。
-- `extract-page-text.js`：`extractPageText(minLength,maxLength)` 自包含纯函数，可经 `page.evaluate` 注入。
-- `batch-collector.js`、`page-navigation.js`：批量抓取、超时回退与重试。
-- `dictionary-processor.js`、`request-body.js`、`url-guard.js`、`browser-resolver.js`、`browser-semaphore.js`、`collect-codes.js`、`project-metrics.ts`。
+关键模块（位于 `src/lib/` 的 `collect/` `dictionary/` `http/` 子目录，除非注明）：
+- `collect/collector-core.js`：流水线唯一实现（`collectFromUrls` / `processRawData` 异步生成器）。
+- `collect/collector-logic.ts`：类型门面，导出 `CollectEvent`、`CollectErrorCode`。
+- `collect/extract-page-text.js`：`extractPageText(minLength,maxLength)` 自包含纯函数，可经 `page.evaluate` 注入。
+- `collect/batch-collector.js`、`collect/page-navigation.js`：批量抓取、超时回退与重试。
+- `dictionary/dictionary-processor.js`、`http/request-body/`、`collect/url-guard.js`、`collect/browser-resolver.js`、`collect/browser-semaphore.js`、`collect/collect-codes.js`、`dictionary/project-metrics.ts`。
 - 解析入库脚本（`scripts/`）：`scripts/collect-dict.cjs`、`scripts/dict-report.cjs`、`scripts/collect-history.cjs`。
 
 ## 3. 采集流程：三步闭环
@@ -94,7 +94,7 @@
 ### 3.1 植入探针
 
 - 原型：`ct-code` 展示 `document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)` 脚本，配「复制」按钮。
-- 实现：`src/components/ScriptInjector.tsx` 的 `PROBE_SCRIPT`（同样基于 TreeWalker）；运行时真实提取由 `src/lib/extract-page-text.js` 完成。
+- 实现：`src/components/ScriptInjector.tsx` 的 `PROBE_SCRIPT`（同样基于 TreeWalker）；运行时真实提取由 `src/lib/collect/extract-page-text.js` 完成。
 - `extractPageText`：作用域根 `resolveScopeRoot()`（`#react-app` → `.application-main` → `document.body`）；跳过 `SKIP_TAGS`（script/style/code/pre/input…）、噪声类、`aria-hidden`/`hidden`/`display:none`/`visibility:hidden`；返回文本块数组（最小长度 2，最大 300）。
 
 ### 3.2 归集词条
@@ -110,7 +110,7 @@
 
 - 实现：`dictionary-processor.js` `spawn(process.execPath, ['scripts/collect-dict.cjs', rawFile])`，stdout→`log` 事件；stderr 以 `[WARN]` 前缀视为 `log`，其余 → `error`（`SUBPROCESS_FAILED`）；`close` 补 `done` 事件（退出码≠0 且无错误行则补 error）。
 - `scripts/collect-dict.cjs`：`mergeDictionaries()`（babel 解析 `src/dictionaries/**/*.js` 提取 `{原文:译文}`）、`normalizeText()`（解码 HTML 实体 / 压缩空白 / 去首尾标点）、`findUntranslated(texts, dictionary)`（精确 + 归一化大小写不敏感匹配，返回 `{untranslated, translated}`）。
-- 报告：`scripts/dict-report.cjs` 写 `docs/untranslated-terms.txt` 并计算历史增量；`scripts/collect-history.cjs` 追加 `docs/collect-history.json`（保留 `MAX_ENTRIES = 30`）。`/overview` 读取并展示趋势。
+- 报告：`scripts/dict-report.cjs` 写 `docs/untranslated-terms.txt` 并计算历史增量；`scripts/collect-history.cjs` 追加 `data/collect-history.json`（保留 `MAX_ENTRIES = 30`）。`/overview` 读取并展示趋势。
 
 ## 4. API 契约与限流
 
@@ -119,7 +119,7 @@ POST /api/collect        { data: string }          → text/event-stream (SSE)
 POST /api/batch-collect  { urls: string[] }         → text/event-stream (SSE)
 ```
 
-SSE 事件（`CollectEvent`，见 `src/lib/collector-logic.ts`）：
+SSE 事件（`CollectEvent`，见 `src/lib/collect/collector-logic.ts`）：
 ```
 { type: 'log' | 'error' | 'progress' | 'done' | 'term', message?, data?, code? }
 ```
@@ -129,7 +129,7 @@ SSE 事件（`CollectEvent`，见 `src/lib/collector-logic.ts`）：
 限流与防护常量：
 | 常量 | 值 | 位置 |
 |------|-----|------|
-| `MAX_COLLECT_URLS` | 20 | `request-body.js`（校验与执行共用） |
+| `MAX_COLLECT_URLS` | 20 | `http/request-body/index.js`（校验与执行共用） |
 | `MAX_CONCURRENT_BROWSERS` | 2 | `browser-semaphore.js` |
 | `MAX_CONCURRENT_PAGES` | 3 | `batch-collector.js` |
 | `NAVIGATION_TIMEOUT_MS` | 30000 | `page-navigation.js` |
@@ -147,12 +147,12 @@ SSE 事件（`CollectEvent`，见 `src/lib/collector-logic.ts`）：
 
 - 原型：`ct-progress-card` / `ct-terminal` / `ct-status-indicator` / `ct-progress-track` / `ct-log-line`，含「Processing」状态、进度条、SSE 终端日志、自动备份提示。
 - 实现：`Dashboard.tsx`（`progress-card` / `backup-pill` / `terminal`），数据来自 `CollectEvent`（`progress.percent`、`log-line` 含 `log-time`/`log-msg`/`log-code`）。
-- 超时回退（真实落点 `src/lib/page-navigation.js`）：
+- 超时回退（真实落点 `src/lib/collect/page-navigation.js`）：
   - `gotoWithFallback`：优先 `networkidle2`，`TimeoutError` 降级 `domcontentloaded` + 固定等待。
   - `waitForHydration`：超时降级不阻塞。
   - `navigateWithRetry`：`RETRY_MAX=3`，指数退避 `computeBackoffDelay`（`BACKOFF_BASE_MS=1000`），`isRetryable`（超时 / 网络 / 429 / 5xx）。
   - 注：原型「抓取超时，回退到文本粘贴通道」为装饰文本，真实回退发生在服务端批量抓取内部，不切换通道。
-- 自动备份 / 历史（真实落点 `scripts/dict-report.cjs` + `scripts/collect-history.cjs` 写 `docs/collect-history.json`、`docs/untranslated-terms.txt`，由 `/overview` 展示趋势）。原型中「系统自动备份已开启」为静态文案，当前 Next.js 控制台无独立备份逻辑。
+- 自动备份 / 历史（真实落点 `scripts/dict-report.cjs` + `scripts/collect-history.cjs` 写 `data/collect-history.json`、`docs/untranslated-terms.txt`，由 `/overview` 展示趋势）。原型中「系统自动备份已开启」为静态文案，当前 Next.js 控制台无独立备份逻辑。
 
 ## 7. 原型 ↔ 实现映射
 
@@ -163,7 +163,7 @@ SSE 事件（`CollectEvent`，见 `src/lib/collector-logic.ts`）：
 | 数据中心 | 文本粘贴 / 批量 URL | `DataCenter.tsx`；`/api/collect`、`/api/batch-collect` |
 | 清洗结果预览 | 8 条两状态表 | `PreviewTable.tsx` `STATUS_LABELS` |
 | 引擎实时处理中心 | 进度 + SSE 终端 + 备份提示 | `Dashboard.tsx` + `useCollector.ts`；`page-navigation.js` 超时回退 |
-| 覆盖率 / 缺口看板 | 覆盖率进度条 + Top-N 缺口 + 冲突检测 | `src/app/coverage/page.tsx` + `src/lib/coverage-report.ts`；`src/app/styles/coverage.css` |
+| 覆盖率 / 缺口看板 | 覆盖率进度条 + Top-N 缺口 + 冲突检测 | `src/app/coverage/page.tsx` + `src/lib/dictionary/coverage-report.ts`；`src/app/styles/coverage.css` |
 
 ## 8. 关键数据结构
 

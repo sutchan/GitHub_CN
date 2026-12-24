@@ -1,6 +1,6 @@
 # 代码风格规范
 
-> 版本：**v1.17.3** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**v2.0.0** ｜ 版本权威源：`src/userscript/version.js`
 
 本文是**编码风格、命名约定、目录组织、注释、错误处理、日志、React / TypeScript、API 路由、CSS、可访问性与安全红线的唯一权威正文**。数值型约束（行数、参数、复杂度）以 `eslint/rules/*.js` 与 `scripts/check-file-length.cjs` 的实际配置为准，本文如实转述；两者冲突时以配置文件为准并回改本文。流程类规范见 [development.md](./development.md)。
 
@@ -93,8 +93,8 @@ userscript/
 ```
 
 **门面约定（强制）**：一个域拆分为多个文件时，必须收敛在同名目录内，且门面固定命名为 `index.js`；
-配置命名 `config.js`、常量命名 `constants.js`。禁止「门面文件在目录外 + 同名目录」（如 `domObserver.js` + `domObserver/`）
-以及纯转发的中间层（如只做 re-export 的 `domObserver.utils.js`）。跨模块只允许 import 门面或明确的具体分片。
+配置命名 `config.js`、常量命名 `constants.js`。禁止「门面文件在目录外 + 同名目录」（如门面 `foo.js` 与 `foo/` 目录并存）
+以及纯转发的中间层（如只做 re-export 的 `foo.utils.js`）。跨模块只允许 import 门面或明确的具体分片。
 
 ### 1.3 新文件归属
 
@@ -256,7 +256,7 @@ userscript/
 - 可能抛错的调用必须 `try-catch` 包裹；捕获后要么处理（降级返回 `null` / 默认值 / 兜底 UI），要么**带上上下文重新抛出**，禁止吞错。
 - 用户脚本侧统一走 `ErrorHandler.handleError(描述, error, 类型)`（`src/userscript/core/`）。
 - 工作台侧捕获 `unknown` 后用 `describeError(error): string` 归一化为消息（见 §8）。
-- 错误码集中定义并冻结：`src/lib/collect-codes.js` 的 `CollectErrorCode`（覆盖超时、SSRF、浏览器不可用等关键场景，取值唯一）。
+- 错误码集中定义并冻结：`src/lib/collect/collect-codes.js` 的 `CollectErrorCode`（覆盖超时、SSRF、浏览器不可用等关键场景，取值唯一）。
 - SSE 链路错误以 `{type:'error', ...}` 事件下发，不中断流；单页失败记错误事件后续跑，不中断整批。
 - API 层错误响应返回明确状态码与 JSON 错误体（见 §9）。
 

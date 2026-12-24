@@ -207,7 +207,7 @@ components:
 
     CollectEvent:
       type: object
-      description: SSE 单帧事件（src/lib/collector-logic.ts 的 CollectEvent）
+      description: SSE 单帧事件（src/lib/collect/collector-logic.ts 的 CollectEvent）
       required: [type]
       properties:
         type:

@@ -1,4 +1,12 @@
 # Changelog
+## [Unreleased]
+
+### Changed（目录结构优化与命名校准）
+- **`src/lib` 按域拆分**：平铺的 27 个模块重组为 `collect/`（采集与浏览器池）、`dictionary/`（词典读写与指标）、`http/`（请求体 / 鉴权 / SSE）三个子目录，共享模块 `build-id.js`、`temp-paths.js`、`download-json.ts` 留根；同步全部 import、测试路径与文档引用。
+- **命名归位**：`google-analytics.tsx` → `GoogleAnalytics.tsx`；`DictionaryHelper.tsx` 移入 `components/dictionary/`；`src/i18n/entry-rules.js` → `src/utils/entryRules.js`（移除仅剩单文件的 `src/i18n/` 目录）；`scripts/build/moduleGraph.cjs` → `module-graph.cjs`；8 个 `tests/*.test.cjs` 统一为 ESM `.test.mjs`（含 `collect-dict.test.mjs` 改用 `import` 并修复临时目录泄漏）；`docs/发布流程.md` → `docs/release-process.md`。
+- **数据与配置**：`docs/collect-history.json` 运行期数据迁至 `data/collect-history.json`，同步 `collect-history.cjs`、`project-metrics.ts`、词典管理页与文档；`eslint.config.js` 忽略列表补 `.tmp/**`；删除空文件 `docs/untranslated-terms.txt`；`package.json` 的 `validate` 改指 `tests/smoke.test.mjs`。
+- **文档校准**：清理 `moduleGraph` / `entry-rules` / `docs/collect-history.json` 等过期路径与注释，同步 `docs/*.md`、`README.md`、`llms.txt`、`prototype/app.html`、`docs/openapi.yaml`、`server/collect-service` 注释；统一各规范文档头版本为 v2.0.0（以当前已发布的 2.0.0 为准，未切版本）。
+
 ## [2.0.0] - 2026-12-17
 
 ### Changed（翻译引擎 MAJOR 重构：根治已译文案闪回英文）

@@ -1,6 +1,6 @@
 # API 接口文档
 
-> 版本：**v1.17.3** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**v2.0.0** ｜ 版本权威源：`src/userscript/version.js`
 > 本文件是工作台与自托管采集服务 **HTTP API 契约的唯一权威正文**；机器可读契约见 [openapi.yaml](./openapi.yaml)（OpenAPI 3.1）。鉴权 / 限流的环境变量见 [development.md §1.1](./development.md)，自托管服务部署见 [collect-service.md](./collect-service.md)。
 
 ## 目录
@@ -43,7 +43,7 @@
 
 ## 2. SSE 事件协议
 
-采集类接口成功响应为 `text/event-stream`，每帧格式 `data: <JSON>\n\n`，事件结构（`CollectEvent`，定义于 `src/lib/collector-logic.ts`）：
+采集类接口成功响应为 `text/event-stream`，每帧格式 `data: <JSON>\n\n`，事件结构（`CollectEvent`，定义于 `src/lib/collect/collector-logic.ts`）：
 
 ```json
 {
@@ -76,7 +76,7 @@
 |----|-----|
 | 请求体 | `{ "data": "<粘贴文本>" }`，`data` 必须为非空字符串 |
 | 成功响应 | `200` SSE 流（§2） |
-| 处理链 | `processRawData`（`src/lib/collector-core.js`）→ 临时文件 → `spawn scripts/collect-dict.cjs`（清洗）→ SSE 回传 |
+| 处理链 | `processRawData`（`src/lib/collect/collector-core.js`）→ 临时文件 → `spawn scripts/collect-dict.cjs`（清洗）→ SSE 回传 |
 
 **错误示例**：
 
@@ -151,7 +151,7 @@
 
 ## 7. 错误码总表
 
-SSE `error` 事件的 `code` 取值（`CollectErrorCode`，定义于 `src/lib/collect-codes.js`，已冻结且取值唯一）：
+SSE `error` 事件的 `code` 取值（`CollectErrorCode`，定义于 `src/lib/collect/collect-codes.js`，已冻结且取值唯一）：
 
 | 错误码 | 名称 | 含义 | 典型处理 |
 |--------|------|------|---------|

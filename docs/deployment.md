@@ -1,6 +1,6 @@
 # 安装部署指南
 
-> 版本：**v1.17.3** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**v2.0.0** ｜ 版本权威源：`src/userscript/version.js`
 > 本文件是**安装与多环境部署的唯一权威正文**。环境变量全表见 [development.md §1.1](./development.md)；npm 命令以 `package.json` 的 `scripts` 为准（镜像见 [development.md §2](./development.md)）；自托管采集服务的专属部署见 [collect-service.md](./collect-service.md)；API 验证方法见 [api.md](./api.md)。
 
 ## 目录
@@ -28,7 +28,7 @@
 | Git | 现代版本 | 源码获取 | 必需 |
 | Tampermonkey / Greasemonkey | — | 用户脚本运行环境 | 仅安装用户脚本的用户需要 |
 
-> 浏览器自动探测失败时用 `PUPPETEER_EXECUTABLE_PATH` 显式指定内核路径（经 `src/lib/browser-resolver.js` 解析）。
+> 浏览器自动探测失败时用 `PUPPETEER_EXECUTABLE_PATH` 显式指定内核路径（经 `src/lib/collect/browser-resolver.js` 解析）。
 
 ## 2. 本地安装与验证
 
@@ -105,7 +105,7 @@ CI 的 `deploy-pages` 作业在 push `main` 后把**整个仓库作为静态站�
 ## 8. 用户脚本分发
 
 - **正式渠道**：GitHub Release 资产 `build/GitHub_zh-cn.user.js`（CI 自动构建并校验后发布）；外部脚本渠道 [GreasyFork #610968](https://greasyfork.org/zh-CN/scripts/610968) 与 Release 同源同步。
-- **安装步骤**见 `README.md` 安装段；发版与渠道同步流程见 [发布流程.md](./发布流程.md)。
+- **安装步骤**见 `README.md` 安装段；发版与渠道同步流程见 [release-process.md](./release-process.md)。
 - 产物每版本重建且经 `npm run validate` 校验（存在性 / 体积 / UserScript 元数据 / 版本号 / 语法），发布以 Release 页对应版本为准，勿从仓库直接引用历史提交的产物。
 
 ## 9. 部署后验证清单

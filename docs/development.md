@@ -1,6 +1,6 @@
 # 开发流程规范
 
-> 版本：**v1.17.3** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**v2.0.0** ｜ 版本权威源：`src/userscript/version.js`
 
 本文是**分支策略、提交信息、代码审查流程、质量门禁、测试与发布流程的唯一权威正文**。编码风格与命名见 [coding-style.md](./coding-style.md)，文档权威来源分工见 [docs/README.md](./README.md)。
 
@@ -71,7 +71,7 @@ npm run dev        # http://localhost:3000
 | `npm run format` / `format:check` | Prettier 格式化 / 格式校验 |
 | `npm run test:unit` | `node --test`，运行 `tests/` 全部单测（含 a11y 与产物冒烟） |
 | `npm run test:integration` | 真实启动 Next 服务，对 API 路由做 HTTP 断言 |
-| `npm run validate` | 产物校验：存在性 / 体积 / UserScript 元数据 / 版本号 / JS 语法（`tests/smoke.test.cjs`） |
+| `npm run validate` | 产物校验：存在性 / 体积 / UserScript 元数据 / 版本号 / JS 语法（`tests/smoke.test.mjs`） |
 | `npm test` | 质量流水线：`lint` → `lint:length` → `build` → `test:unit` |
 | `npm run dict:collect -- <文件>` | 从文本文件采集待翻译词条 |
 | `npm run collect-service` | 启动独立采集服务 |
@@ -221,7 +221,7 @@ Version: v1.13.22
 - **幂等护栏**：`release` 作业以「`v<版本号>` tag 是否已存在」判断该版本是否已发布——已存在则整体跳过。因此**重新触发不会重复发布**；要发布新内容必须按 §8 升级版本号。tag push 时若与 `package.json` 版本不一致直接失败。
 - **发布并发安全**：`release` 作业使用独立并发组（`release-<ref>`，不取消在途作业、排队执行），连续推送 `main` 时不会因取消而丢失发布。
 - 手工在 GitHub 上创建 Release 不会触发本工作流，也不受其管理，禁止手工创建。
-- 产物校验由 `npm run validate` 执行（复用 `tests/smoke.test.cjs`）；`build` 作业先构建用户脚本再校验、上传，不依赖仓库里已提交的产物。
+- 产物校验由 `npm run validate` 执行（复用 `tests/smoke.test.mjs`）；`build` 作业先构建用户脚本再校验、上传，不依赖仓库里已提交的产物。
 
 ---
 
@@ -234,12 +234,11 @@ Version: v1.13.22
 
 | 路径 | 用途 | 命名 |
 |------|------|------|
-| `tests/*.test.mjs` | ESM 单元测试 | `<模块名>.test.mjs` |
-| `tests/*.test.cjs` | CommonJS 单元测试 | `<模块名>.test.cjs` |
+| `tests/*.test.mjs` | ESM 单元测试（统一扩展名） | `<模块名>.test.mjs` |
 | `tests/integration/` | 集成测试（真实 HTTP） | `*.integration.mjs` |
 | `tests/helpers/` | 测试辅助（如 axe 封装） | 不以 `.test.` 开头 |
 | `tests/a11y.test.mjs` | 原型无障碍断言（axe-core，无 serious/critical 违规） | 固定名 |
-| `tests/smoke.test.cjs` | 用户脚本产物冒烟校验 | 固定名 |
+| `tests/smoke.test.mjs` | 用户脚本产物冒烟校验 | 固定名 |
 
 ### 7.2 编写要求
 
@@ -302,7 +301,7 @@ Version: v1.13.22
 4. `build` / `integration` / `security` 三个作业全部成功后，`release` 作业自动执行：校验版本一致性 → 幂等护栏（tag 已存在则跳过）→ 构建产物 → 抽取 Release Notes → 创建 `v<版本号>` tag 与 GitHub Release；
 5. 发布失败时，修复后重新推送 `main` 即可重试（版本未发布过会再次进入发布流程）。
 
-> 各作业执行顺序、GitHub Release 资产、GreasyFork 渠道同步步骤与逐项检查清单，见 [发布流程.md](./发布流程.md)。
+> 各作业执行顺序、GitHub Release 资产、GreasyFork 渠道同步步骤与逐项检查清单，见 [release-process.md](./release-process.md)。
 
 ---
 

@@ -1,6 +1,6 @@
 # 独立采集服务（自托管部署与接入）
 
-> 版本：**v1.17.3** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**v2.0.0** ｜ 版本权威源：`src/userscript/version.js`
 > 本文件是「无浏览器 / serverless 采集」的**唯一权威文档**（对应任务 **W5** 决议：采用自托管 `server/collect-service` 作为无浏览器采集的替代路径）。分支 / 提交 / 编码 / 审查规范见 `docs/README.md` 索引，本文不重复。
 
 ---
@@ -9,7 +9,7 @@
 
 - Next.js 词典采集工作台部署在 serverless（EdgeOne / Vercel）等**无浏览器**运行时，而「批量 URL 采集 / 文本采集」依赖 `puppeteer-core`（需 Chrome / Edge 内核），无法在运行环境内启动浏览器。
 - 解决方式：**将采集计算下沉到你自托管的、具备浏览器的机器上**，对外暴露为独立 HTTP 服务；Next 路由在配置 `COLLECT_SERVICE_URL` 后把采集请求代理给它，上游不可用 / 鉴权失败时**自动回退本地采集**（默认行为不变）。
-- 该服务直接复用 `src/lib/collector-core` 的全部采集实现，**零额外核心开发**，仅作网络边界封装（Express + SSE）。这是 W5 决议中成本最低、风险最小的路径。
+- 该服务直接复用 `src/lib/collect/collector-core` 的全部采集实现，**零额外核心开发**，仅作网络边界封装（Express + SSE）。这是 W5 决议中成本最低、风险最小的路径。
 
 ---
 
@@ -33,7 +33,7 @@
                                            ▼
                                   自托管采集服务 (默认 :8787)
                                   server/collect-service/index.js
-                                           │  复用 src/lib/collector-core
+                                           │  复用 src/lib/collect/collector-core
                                            ▼
                                       browser-pool → Chrome / Edge
 
@@ -48,7 +48,7 @@
 
 - Node **26.x**（`>=26 <27`，见 `package.json` `engines`，与 CI 固定版本一致，Active LTS）。
 - 依赖已含：`express@^5`、`puppeteer-core@^25`（位于 `dependencies`，无需额外安装）。
-- 一台**可用浏览器**：Chrome / Edge。`puppeteer-core` 不自带内核，自动探测失败时用 `PUPPETEER_EXECUTABLE_PATH` 指定（经 `src/lib/browser-resolver.js` 解析）。
+- 一台**可用浏览器**：Chrome / Edge。`puppeteer-core` 不自带内核，自动探测失败时用 `PUPPETEER_EXECUTABLE_PATH` 指定（经 `src/lib/collect/browser-resolver.js` 解析）。
 
 ### 3.2 启动
 
@@ -98,7 +98,7 @@ COLLECT_SERVICE_URL=https://your-collect-host:8787   # 非空即启用代理
 COLLECT_SERVICE_TOKEN=你的强令牌                       # 与服务端成对配置
 ```
 
-- `isCollectServiceEnabled()` 在 `COLLECT_SERVICE_URL` 非空时为真（`src/lib/collect-service-client.js`）。
+- `isCollectServiceEnabled()` 在 `COLLECT_SERVICE_URL` 非空时为真（`src/lib/collect/collect-service-client.js`）。
 - `proxyCollectRequest({ body, signal }, kind)` 将路由已读取的**原始 body 字符串** `POST` 到 `${COLLECT_SERVICE_URL}/api/${kind}`，并把上游 SSE 流原样透传回调用方。
 - 未配置 / 上游非 2xx / 无响应体 / 网络错误 / 401 / 客户端中断 → 返回 `null` → 路由回退本地采集。**回退时调用方仍持有原始请求体**（body 读取已收敛到路由层，避免二次消费流），默认行为完全不变。
 
@@ -118,7 +118,7 @@ COLLECT_SERVICE_TOKEN=你的强令牌                       # 与服务端成对
 
 ### 4.3 两层鉴权说明
 
-Next 路由自身还有 `checkApiAccess`（`src/lib/api-guard`，令牌 + 限流，详见 `docs/architecture.md` 与 `docs/coding-style.md` §安全红线）。这是「**访问工作台 API**」的鉴权；而 `COLLECT_SERVICE_TOKEN` 是「**访问自托管采集服务**」的鉴权。二者独立，按需分别配置：即使工作台 API 开放，采集服务仍可单独加令牌；反之亦然。
+Next 路由自身还有 `checkApiAccess`（`src/lib/http/api-guard`，令牌 + 限流，详见 `docs/architecture.md` 与 `docs/coding-style.md` §安全红线）。这是「**访问工作台 API**」的鉴权；而 `COLLECT_SERVICE_TOKEN` 是「**访问自托管采集服务**」的鉴权。二者独立，按需分别配置：即使工作台 API 开放，采集服务仍可单独加令牌；反之亦然。
 
 ---
 
@@ -153,9 +153,9 @@ curl https://your-collect-host:8787/health    # {"ok":true}
 - **公网部署必须设 `COLLECT_SERVICE_TOKEN`**（恒定时间比对，避免令牌时序枚举）；未配置时 `/api/*` 完全开放。
 - 反向代理开启 **HTTPS**，仅暴露 `/api` 与 `/health`，按来源 IP 限制；不要将 `/health` 之外的路径暴露到公网。
 - 令牌与 `GITHUB_ZH_COOKIES` 属**敏感凭据**，勿提交进仓库；经环境变量 / 密钥管理（Vercel / EdgeOne Secrets、systemd EnvironmentFile、Docker secrets）注入。
-- 服务复用 `collector-core`，同样受 `src/lib/url-guard` 的 **SSRF 防御**约束：传入 URL 须为合法公网 `http(s)`，拒绝内网 / 元数据地址。
+- 服务复用 `collector-core`，同样受 `src/lib/collect/url-guard` 的 **SSRF 防御**约束：传入 URL 须为合法公网 `http(s)`，拒绝内网 / 元数据地址。
 
 ---
 
-> 相关代码：`server/collect-service/{index,auth}.js`、`src/lib/collect-service-client.js`、`src/app/api/{collect,batch-collect}/route.ts`、`src/lib/{collector-core,browser-resolver,browser-pool}.js`。
+> 相关代码：`server/collect-service/{index,auth}.js`、`src/lib/collect/collect-service-client.js`、`src/app/api/{collect,batch-collect}/route.ts`、`src/lib/collect/{collector-core,browser-resolver,browser-pool}.js`。
 > W5 完整决策路径见 `docs/tasks.md`（已交付归档见 `docs/tasks-done.md`）。

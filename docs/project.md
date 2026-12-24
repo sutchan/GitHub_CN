@@ -59,7 +59,6 @@ GitHub_Chinese/
 │   ├── hooks/                        # useCollector.ts（状态 Hook）+ collector-types / constants / sse.ts（拆分模块）
 │   ├── lib/                          # 服务端逻辑：collect/（采集内核 / 浏览器 / 提取 / url-guard）、dictionary/（词典 / 覆盖率 / 指标 / 建议）、http/（api-guard / sse-stream / request-body/）；共享 build-id / temp-paths / download-json 留根
 │   ├── utils/                        # 双端通用工具（functionUtils / securityUtils / string 分片 / tools/dictionaryStats；entryRules.js 词条口径）
-│   ├── i18n/                         # （已移除：词条口径迁至 src/utils/entryRules.js）
 │   ├── types/puppeteer-core.d.ts     # 可选依赖类型声明
 │   └── proxy.ts                      # 安全响应头 + nonce CSP（Next 16 起取代 middleware）
 ├── prototype/                        # 高保真原型（单文件自包含 HTML，CSS 内联、无服务器）
@@ -72,10 +71,11 @@ GitHub_Chinese/
 │   ├── check-version-consistency.cjs # 版本一致性校验（发布作业）
 │   ├── extract-release-notes.cjs     # Release Notes 抽取（发布作业）
 │   └── collect-dict.cjs 等           # 词典采集 / 清洗 / 合并 / 审阅工具链
-├── tests/                            # 单测（node --test）、integration/、helpers/
+├── tests/                            # 单测（*.test.mjs，node --test）、integration/、helpers/
 ├── server/collect-service/           # 独立采集服务（W5 解耦，可自托管部署的 Node 服务）
 ├── docs/                             # 正式规范文档（权威正文，入口 docs/README.md）
 ├── build/                            # 用户脚本构建产物（需纳入版本控制）
+├── data/                             # 运行期生成数据（collect-history.json，纳入版本控制）
 ├── next.config.mjs                   # Next 配置（根级，与 src 解耦）
 ├── tailwind.config.ts / postcss.config.mjs
 ├── eslint.config.js + eslint/rules/  # ESLint Flat Config（规则按类拆分）
@@ -94,12 +94,10 @@ GitHub_Chinese/
 执行实际翻译工作的核心引擎。
 
 - `dictionaryManager.js`：词典加载、哈希索引、Trie 树与缓存查询
-- `elementSelector.js` / `selectorUtils`：筛选需要翻译的元素
-- `elementTranslator/`（`index.js` 门面 + `stats.js`、`critical.js` 分片）：单元素翻译与关键区域兜底翻译
-- `contentTranslator.js`：README / 文件页 `.markdown-body` 正文的术语级补译（跳过代码块与链接地址）
-- `partialTranslator.js`：基于 Trie 树的部分匹配翻译
-- `translator.js` / `batchProcessor.js`：翻译编排与分批执行
-- `pageModeDetector.js`：识别当前页面模式（Code / Issue / PR / Explore 等）
+- `selectorUtils/`（`index.js` 门面 + `patterns` / `matchers` / `skipTags` / `skipIdsEntity` / `skipIdsTechnical` 分片）：筛选需要翻译的元素
+- `elementTranslator/`（`index.js` 门面 + `critical.js` 分片）：单元素翻译与关键区域兜底翻译；`engine/` 为注册表对账引擎（`registry` / `textPlan` / `groupPlan` / `attributePlan` / `elementReconcile` / `policy`）
+- `partialTranslator.js`：基于 Trie 树的部分匹配翻译；`patternDates.js` / `patternRules.js` / `patternTranslations.js`：日期与模板规则
+- `translator.js`：翻译编排；`identifierGuard.js`：标识符整串跳过守卫
 - `performanceMonitor.js` / `cacheController.js`：性能统计与缓存治理
 - `lifecycle.js`：翻译核心的初始化与资源清理
 
@@ -107,17 +105,15 @@ GitHub_Chinese/
 
 负责监听 GitHub 页面变化，检测新内容并触发翻译。
 
-- `domObserver.js`（+ `domObserver/*`）：MutationObserver 监听与突变权重分析
+- `domObserver.js`：单观察器承载全页变更，`mutationQueue.js` 做 Set 去重与批次调度
 - `pathListener.js`：监听路由变化，检测 SPA 页面切换
-- `pageAnalyzer.js`：分析页面类型，确定翻译策略
-- `translationTrigger.js`：节流触发翻译
 - `state.js`：页面监控运行状态（路径 / 模式 / 卸载标记 / DOM 缓存）
 
 ### 3. core（基础设施）
 
 - `cacheManager.js`：LRU 缓存，减少重复翻译
 - `trie.js`：Trie 树结构，加速部分匹配查询
-- `errorHandler/`：分级错误处理与恢复（`index.js` / `constants.js`）
+- `errorHandler/`：分级错误处理与恢复（`index.js` / `constants.js` / `overflow.js` / `recovery.js`）
 - `pageModeDetector.js`：页面模式探测（translation-core 与 page-monitor 共用，下沉到 core）
 - `pageLifecycle.js`：页面卸载事件统一注册
 
@@ -138,12 +134,12 @@ GitHub_Chinese/
 - `src/components/Shell.tsx` / `TopNav.tsx`：服务端外壳与顶部导航；`navItems.ts` 为导航唯一数据源
 - `src/components/CollectorConsole.tsx` 叶组件：`ScriptInjector`（探针复制）、`DataCenter`（文本/批量归集 + JSON 导出）、`PreviewTable`（词条预览）、`Dashboard`（实时进度/终端/备份）
 - `src/hooks/useCollector.ts`：采集状态与 SSE 事件流解析；`collector-types.ts` / `collector-constants.ts` / `collector-sse.ts` 按职责拆分
-- `src/lib/collector-core.js`：Headless 抓取与采集编排（链路唯一实现）
-- `src/lib/dictionary-processor.js`：调用 `scripts/collect-dict.cjs` 的子进程桥接（`term` 结构化事件下发，解除前后端输出耦合）
-- `src/lib/extract-page-text.js`：浏览器端自包含文本提取（作用域根 + 噪声过滤），可经 `page.evaluate` 注入
-- `src/lib/page-navigation.js`：导航超时降级、hydration 等待、滚动懒加载、指数退避重试
-- `src/lib/collector-logic.ts` / `request-body.js` / `collect-codes.js`：类型门面、请求体校验、错误码契约
-- `src/lib/url-guard.js`（SSRF）、`browser-resolver.js` / `browser-semaphore.js`（浏览器解析与并发限流）、`sse-stream.ts`（SSE 工厂）、`api-guard.ts`（鉴权 + 限流）、`coverage-report.ts`（覆盖率统计）、`project-metrics.ts`（磁盘指标）、`batch-collector.js`
+- `src/lib/collect/collector-core.js`：Headless 抓取与采集编排（链路唯一实现）
+- `src/lib/dictionary/dictionary-processor.js`：调用 `scripts/collect-dict.cjs` 的子进程桥接（`term` 结构化事件下发，解除前后端输出耦合）
+- `src/lib/collect/extract-page-text.js`：浏览器端自包含文本提取（作用域根 + 噪声过滤），可经 `page.evaluate` 注入
+- `src/lib/collect/page-navigation.js`：导航超时降级、hydration 等待、滚动懒加载、指数退避重试
+- `src/lib/collect/collector-logic.ts` / `src/lib/http/request-body/` / `collect-codes.js`：类型门面、请求体校验、错误码契约
+- `src/lib/collect/url-guard.js`（SSRF）、`browser-resolver.js` / `browser-semaphore.js`（浏览器解析与并发限流）、`src/lib/http/sse-stream.ts`（SSE 工厂）、`api-guard.ts`（鉴权 + 限流）、`src/lib/dictionary/coverage-report.ts`（覆盖率统计）、`project-metrics.ts`（磁盘指标）、`batch-collector.js`
 - 根级采集工具脚本：`scripts/collect-dict.cjs`（清洗子进程）、`review-store.cjs`（审阅状态机，T19）、`merge-into-dictionary.cjs`（合并入库，T20）、`history-diff.cjs`（轮次对比/回滚，T23）、`io-dictionary.cjs`（导入导出，T24）、`term-operations.cjs`（搜索批量，T25）、`coverage.cjs`（覆盖率度量，T17）、`merge-dictionaries.cjs`；`scripts/`：`dict-report.cjs`、`collect-history.cjs`
 - `src/app/api/*/route.ts`：`text/event-stream` 流式接口（`createSseResponse` 统一心跳/取消）
 - `src/proxy.ts`：附加 nonce CSP 与安全响应头（Next 16 起取代 `middleware`）
@@ -195,7 +191,7 @@ npm test                  # lint → lint:length → build → test:unit
 2. `npm test` 全绿；
 3. 推送 `main` 后 CI 全量检查，三个检查作业（build / integration / security）全绿即自动创建 `v<版本号>` tag 与 GitHub Release（幂等护栏防重复发布，详见 development.md §6.2）。
 
-> 作业执行顺序、GitHub Release 资产、GreasyFork 渠道同步步骤与逐项检查清单，见 [发布流程.md](./发布流程.md)。
+> 作业执行顺序、GitHub Release 资产、GreasyFork 渠道同步步骤与逐项检查清单，见 [release-process.md](./release-process.md)。
 
 ---
 
@@ -273,7 +269,7 @@ npm test                  # lint → lint:length → build → test:unit
 | C4 | `next.config.mjs` 保留 Next 16 已不支持的 `eslint` 键 | 每次构建输出 2 条无效配置告警 | 移除该键；`typescript.ignoreBuildErrors` 保留 |
 | C5 | `src/middleware.ts` 使用 Next 16 已弃用的 `middleware` 约定 | 构建输出迁移提示 | 迁移为 `src/proxy.ts`（具名导出 `proxy`），路由表显示 `ƒ Proxy` |
 | C6 | 原型服务器把采集临时文件写入仓库根目录 | 污染工作区，与 Next 侧行为不一致 | 统一走 `dictionary-processor.js` 的系统临时目录 |
-| C7 | `src/lib/collector-core.js` 达 206 行 | 违反「单代码文件 ≤ 200 行」约定 | 拆出 `dictionary-processor.js`（子进程桥接） |
+| C7 | `src/lib/collect/collector-core.js` 达 206 行 | 违反「单代码文件 ≤ 200 行」约定 | 拆出 `dictionary-processor.js`（子进程桥接） |
 
 ### 4.2 v1.9.26 · 架构与性能改进
 
@@ -313,7 +309,7 @@ npm test                  # lint → lint:length → build → test:unit
 |------|------|
 | 1.9.33 | 新增 `docs/IMPROVEMENT-TASKS.md` 改进建议任务文档（代码审查 + 实地核查） |
 | 1.9.34 | 新增 `docs/TASKS.md` 作为**唯一任务清单**，合并 PROGRESS 遗留任务与改进建议文档；PROGRESS §5 改为指向 TASKS 的指针 |
-| 1.9.35 | **T1 SSRF 加固**：新增 `src/lib/url-guard.js` 纯函数（协议白名单 + 私网 / 回环 / 链路本地 / 云元数据拦截）与 `CollectErrorCode.INVALID_URL`，`collector-core.js` 抓取前逐项校验；**T3** 清理文档漂移（双锁陈述、版本行、变更记录） |
+| 1.9.35 | **T1 SSRF 加固**：新增 `src/lib/collect/url-guard.js` 纯函数（协议白名单 + 私网 / 回环 / 链路本地 / 云元数据拦截）与 `CollectErrorCode.INVALID_URL`，`collector-core.js` 抓取前逐项校验；**T3** 清理文档漂移（双锁陈述、版本行、变更记录） |
 | 1.9.36 | **T2 CSP**：`src/proxy.ts` 注入基于 nonce 的 Content-Security-Policy；**T4** OG/Twitter 元信息：`src/app/layout.tsx` 补全 `metadataBase` / `openGraph` / `twitter` |
 | 1.9.37 | **T5 API 集成测试**：新增 `src/lib/request-body.js` 纯函数及 `tests/request-body.test.mjs`、`tests/collector-core.test.mjs`；SSRF 校验前移至浏览器启动前（全部非法则不启动浏览器） |
 | 1.9.38 | **T6 行数门禁**：新增 `scripts/check-file-length.cjs`（>200 行即失败）并纳入 `npm test` 与 CI；**T7 依赖审计**：CI 改为 `npm audit --audit-level=high`（高危阻塞、低危放行） |
@@ -336,15 +332,15 @@ npm test                  # lint → lint:length → build → test:unit
 
 | 编号 | 能力 | 处置 |
 |------|------|------|
-| T12 | 提取精准化：作用域从整页 `body` 收窄为 GitHub SPA 根（`#react-app` / `.application-main` 回退 `body`），跳过 `markdown-body`/`highlight`/`blob-code`/`CodeMirror`/评论等「内容型容器」，进一步降噪、提升信噪比 | `src/lib/extract-page-text.js` 新增 `resolveScopeRoot()` 与内容噪声判定 |
-| T13 | SPA/动态内容适配：导航优先 `networkidle2`，超时降级为 `domcontentloaded` + 固定等待；等待 hydration（`#react-app`）后再提取；滚动触发懒加载（`autoScroll`） | 抽离 `src/lib/page-navigation.js`（gotoWithFallback / waitForHydration / autoScroll） |
+| T12 | 提取精准化：作用域从整页 `body` 收窄为 GitHub SPA 根（`#react-app` / `.application-main` 回退 `body`），跳过 `markdown-body`/`highlight`/`blob-code`/`CodeMirror`/评论等「内容型容器」，进一步降噪、提升信噪比 | `src/lib/collect/extract-page-text.js` 新增 `resolveScopeRoot()` 与内容噪声判定 |
+| T13 | SPA/动态内容适配：导航优先 `networkidle2`，超时降级为 `domcontentloaded` + 固定等待；等待 hydration（`#react-app`）后再提取；滚动触发懒加载（`autoScroll`） | 抽离 `src/lib/collect/page-navigation.js`（gotoWithFallback / waitForHydration / autoScroll） |
 | T14 | 单次采集鲁棒性：逐 URL 错误隔离（单页失败不中断整批、记日志续跑）；导航超时/反爬(429)/网络错误指数退避重试（最多 3 次） | `page-navigation.js` 的 `navigateWithRetry`（RetryableError + computeBackoffDelay） |
 
-> 抽出 `src/lib/page-navigation.js`（Node 侧、无浏览器依赖、可单测）承载全部导航交互辅助，采集核心 `collector-core.js` 仅保留编排；新增 `tests/page-navigation.test.mjs`（4 用例）覆盖退避与可重试判定。
+> 抽出 `src/lib/collect/page-navigation.js`（Node 侧、无浏览器依赖、可单测）承载全部导航交互辅助，采集核心 `collector-core.js` 仅保留编排；新增 `tests/page-navigation.test.mjs`（4 用例）覆盖退避与可重试判定。
 
 ### 4.9 v1.11.16 · 覆盖率看板（T22）
 
-- 新增 `/coverage` 路由与服务端取数模块 `src/lib/coverage-report.ts`：实时扫描磁盘词典，计算整体翻译覆盖率、按文件（common/codespaces/explore）细分进度条、Top-N 采集缺口（读 `docs/untranslated-terms.txt`）、跨模块同键多值冲突与近似键聚类；服务端渲染（`force-dynamic`），不依赖浏览器，规避 W5 架构约束。
+- 新增 `/coverage` 路由与服务端取数模块 `src/lib/dictionary/coverage-report.ts`：实时扫描磁盘词典，计算整体翻译覆盖率、按文件（common/codespaces/explore）细分进度条、Top-N 采集缺口（读 `docs/untranslated-terms.txt`）、跨模块同键多值冲突与近似键聚类；服务端渲染（`force-dynamic`），不依赖浏览器，规避 W5 架构约束。
 - 复用 `Shell` 外壳与 `progress`/`showcase` 设计令牌，新增覆盖率页样式（当时位于 `public/css/coverage.css`，后随样式模块化迁至 `src/app/styles/coverage.css`）；`navItems.ts` 导航新增「覆盖率」项。
 - 版本同步至 1.11.16：`src/userscript/version.js`、`package.json`、`README.md`、`CHANGELOG.md` 与本次改动文件头注释。
 
@@ -370,13 +366,13 @@ npm test                  # lint → lint:length → build → test:unit
 
 - 移除未使用的 devDependencies：`serve`、`@babel/preset-env`（含传递依赖共 147 个包）；`dev:prototype` 实际由 `server.js`（express）驱动，无 babel 配置引用 preset-env。
 - 去重：`DictionaryProcessor.mergeDictionaries()` 改为复用 `dictionaries/index.js` 的 `mergeAllDictionaries()`，删除重复遍历逻辑。
-- **分析发现并修复产物脱节**：`build/GitHub_zh-cn.user.js` 自 v1.11.16 起从未重建，UserScript `@version` 与内联 `version.js` 仍停留 1.11.16，导致 `tests/smoke.test.cjs`「产物含当前版本号」断言失败；本次已 `node build.cjs` 重建，产物现含 `@version 1.12.4`、纳入 92 模块、193.98 KB，全量单测 62 用例（61 通过 / 1 跳过 / 0 失败）。
+- **分析发现并修复产物脱节**：`build/GitHub_zh-cn.user.js` 自 v1.11.16 起从未重建，UserScript `@version` 与内联 `version.js` 仍停留 1.11.16，导致 `tests/smoke.test.mjs`「产物含当前版本号」断言失败；本次已 `node build.cjs` 重建，产物现含 `@version 1.12.4`、纳入 92 模块、193.98 KB，全量单测 62 用例（61 通过 / 1 跳过 / 0 失败）。
 
 ---
 
 ## 4.14 v1.12.6 · T21 翻译建议 + 词典助手页
 
-- **Feat（T21 翻译建议）**：新增翻译建议引擎 `src/lib/translation-suggest.js`（纯函数、无网络）——基于现有词典（翻译记忆）给出建议译文，覆盖精确命中 / 大小写命中 / 多词组合，并跳过「待翻译」占位；新增可选 LLM 增强 `src/lib/llm-suggest.js`（配置 `GHZH_LLM_KEY` 时调用 OpenAI 兼容接口，无密钥或失败均降级跳过）。
+- **Feat（T21 翻译建议）**：新增翻译建议引擎 `src/lib/dictionary/translation-suggest.js`（纯函数、无网络）——基于现有词典（翻译记忆）给出建议译文，覆盖精确命中 / 大小写命中 / 多词组合，并跳过「待翻译」占位；新增可选 LLM 增强 `src/lib/dictionary/llm-suggest.js`（配置 `GHZH_LLM_KEY` 时调用 OpenAI 兼容接口，无密钥或失败均降级跳过）。
 - **Feat（词典助手页 + 持久化）**：新增 `GET /api/dictionary/suggest` 接口与「词典助手」页（`/dictionary`，`DictionaryHelper` 客户端岛），支持输入词条获取建议、采纳后存 `localStorage` 待入库并导出 JSON；导航新增「词典助手」项；新页面纳入 a11y 走查。
 - 单元测试 `tests/translation-suggest.test.mjs` 覆盖引擎（10 用例）；全量单测 73 用例（72 通过 / 1 跳过 / 0 失败）。
 

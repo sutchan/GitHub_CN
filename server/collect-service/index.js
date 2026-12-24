@@ -4,7 +4,7 @@
  * @version 1.13.34
  * @date 2026-11-06
  * @author Sut
- * @description 可自托管部署的 Node 服务，复用 src/lib/collector-core 的采集实现，
+ * @description 可自托管部署的 Node 服务，复用 src/lib/collect/collector-core.js 的采集实现，
  *   通过 HTTP + SSE 暴露采集接口，使前端/Next 路由与「需要 Chrome 的采集」彻底解耦，
  *   解决 serverless（EdgeOne/Vercel）无浏览器导致生产采集不可用的问题。
  *

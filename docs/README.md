@@ -1,6 +1,6 @@
 # 文档索引
 
-> 版本：**v1.17.3** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**v2.0.0** ｜ 版本权威源：`src/userscript/version.js`
 
 `docs/` 是本项目规范文档的**唯一权威正文**（原 `openspec/` 已于 v1.12.1 合并移除，不再维护第二份索引或副本）。
 
@@ -62,7 +62,7 @@
 | 架构、技术选型、数据流 | [architecture.md](./architecture.md) | 两条交付链路 |
 | 编码风格、命名、目录组织、注释、安全红线、临时文件管理 | [coding-style.md](./coding-style.md) | 代码规范的唯一正文；临时文件统一 `.tmp/`（§19） |
 | 分支、提交、审查流程、发布、测试、命令表 | [development.md](./development.md) | 流程规范的唯一正文 |
-| 发版操作步骤、发布检查清单、GreasyFork 渠道同步 | [发布流程.md](./发布流程.md) | 派生自 development.md §8 的操作手册，不另立规范正文 |
+| 发版操作步骤、发布检查清单、GreasyFork 渠道同步 | [release-process.md](./release-process.md) | 派生自 development.md §8 的操作手册，不另立规范正文 |
 | 原型与页面设计 | [prototype.md](./prototype.md) | 原型文件本身在 `prototype/` |
 | 无浏览器采集（自托管服务）部署与接入 | [collect-service.md](./collect-service.md) | 对应任务 W5：自托管 `server/collect-service` 的部署、接口、接入与排查 |
 | 活动任务清单 | [tasks.md](./tasks.md) | 唯一任务清单 |
@@ -97,7 +97,7 @@ docs/
 ├── architecture.md    架构与技术选型
 ├── coding-style.md    编码规范
 ├── development.md     开发流程规范
-├── 发布流程.md         发版操作手册：release workflow 机制、GitHub Release / GreasyFork 同步步骤与检查清单
+├── release-process.md 发版操作手册：release workflow 机制、GitHub Release / GreasyFork 同步步骤与检查清单
 ├── prototype.md       原型与设计
 ├── tasks.md           活动任务清单
 ├── tasks-done.md      已交付任务归档
@@ -108,8 +108,9 @@ docs/
 ├── collect-service.md 无浏览器采集自托管部署与接入（W5）
 ├── code-review/       审查标准 / 清单 / 流程 / 配置
 ├── assets/            文档配图
-├── collect-history.json  采集历史数据（由 scripts/collect-history.cjs 写入）
 └── untranslated-terms.txt 待翻译词条（由 scripts/collect-dict.cjs 写入）
+data/
+└── collect-history.json  采集历史数据（由 scripts/collect-history.cjs 写入）
 prototype/             prototype.html / wireframes.html / app.html（自包含静态预览）
 .github/               CI、PR / Issue 模板、CODEOWNERS、SECURITY、SUPPORT、CONTRIBUTING、CODE_OF_CONDUCT
 ```
@@ -145,7 +146,7 @@ prototype/             prototype.html / wireframes.html / app.html（自包含�
 | 确认命名、注释、格式 | `coding-style.md` §3–§5 |
 | 提交代码 / 起分支名 / 写 PR | `development.md` §3、§4 |
 | 发起或执行代码审查 | `code-review/PROCESS.md` + `CHECKLIST.md` |
-| 发版、同步版本号 | `development.md` §8；操作步骤与检查清单见 `发布流程.md` |
+| 发版、同步版本号 | `development.md` §8；操作步骤与检查清单见 `release-process.md` |
 | 了解 CI 为什么失败 | `development.md` §6 + `.github/workflows/ci-cd.yml` |
 | 查看原型与设计令牌 | `prototype.md` + `prototype/*.html` |
 | 部署 / 接入自托管采集服务（无浏览器采集） | `collect-service.md` |

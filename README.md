@@ -98,7 +98,7 @@ npm run dev     # http://localhost:3000
 能力：探针脚本一键复制 → 文本粘贴 / 批量 URL 采集 → SSE 实时日志与进度 → 词条预览 → 导出 JSON。采集清洗由 `scripts/collect-dict.cjs` 完成，与用户脚本共享同一份词典数据。
 
 - **浏览器依赖**：批量 URL 采集依赖可选依赖 `puppeteer-core` 与系统已安装的 Chrome / Edge；未满足时返回明确提示，其余功能不受影响。
-- **独立采集服务（W5 解耦）**：生产环境（EdgeOne / Vercel 等 serverless）无法运行无头浏览器，可将采集引擎抽离为自托管 Node 服务（`npm run collect-service`，监听 `COLLECT_SERVICE_PORT`，默认 8787）；配置 `COLLECT_SERVICE_URL` 后由 `src/lib/collect-service-client.js` 代理并透传 SSE，未配置时退回本地采集逻辑。
+- **独立采集服务（W5 解耦）**：生产环境（EdgeOne / Vercel 等 serverless）无法运行无头浏览器，可将采集引擎抽离为自托管 Node 服务（`npm run collect-service`，监听 `COLLECT_SERVICE_PORT`，默认 8787）；配置 `COLLECT_SERVICE_URL` 后由 `src/lib/collect/collect-service-client.js` 代理并透传 SSE，未配置时退回本地采集逻辑。
 - **令牌鉴权（公网必配）**：采集服务默认无鉴权，仅适用本机 / 内网。公网部署须在**两端配置同一个密钥**——服务侧 `COLLECT_SERVICE_TOKEN` 对 `/api/*` 强制校验 `Authorization: Bearer <token>`（恒定时间比对，`/health` 放行），应用侧设同名变量；只配一边会导致 401 或鉴权形同虚设。
 - **API 限流与 IP 头信任**：接口默认按客户端 IP 限流（60s 30 次，`COLLECT_RATE_LIMIT` / `COLLECT_RATE_WINDOW_MS` 可调）。代理头在直达链路上可伪造，限流默认不读取任何代理头；部署在 Cloudflare / EdgeOne / Nginx 之后时，须显式设置 `COLLECT_TRUSTED_IP_HEADER` 为边缘保证覆写的头，才按真实 IP 分桶。
 
@@ -112,16 +112,17 @@ src/
 │   └── styles/              # 工作台模块化 CSS
 ├── components/              # 工作台组件（服务端外壳 + 'use client' 客户端岛）
 ├── hooks/                   # 工作台状态 Hook（useCollector 等）
-├── lib/                     # 工作台服务端逻辑（采集核心 / 鉴权限流 / SSE / 指标）
+├── lib/                     # 工作台服务端逻辑（collect/ 采集内核 / dictionary/ 词典与指标 / http/ 守卫与 SSE）
 ├── dictionaries/            # 翻译词典（8 分册：nav / repo / pr / issue / miscOrganization / miscMarketing / miscActions / explore）
 ├── userscript/             # 用户脚本引擎（main / core / translation-core / page-monitor / ui / config / updateNotification / versionChecker）
-├── utils/                   # 双端共用工具
+├── utils/                   # 双端共用工具（含 entryRules.js 词条口径）
 └── proxy.ts                 # 安全响应头（Next 16 取代 middleware）
 prototype/                   # 设计系统与高保真原型（单文件自包含 HTML）
 scripts/                     # 构建、行数门禁、版本一致性、词典采集工具链
 server/collect-service/      # 独立采集服务（自托管 Node 服务）
 build/                       # 用户脚本构建产物（纳入版本控制）
-tests/                       # 单测（node --test）、integration/、helpers/
+data/                        # 运行期生成数据（collect-history.json，纳入版本控制）
+tests/                       # 单测（*.test.mjs，node --test）、integration/、helpers/
 docs/                        # 项目规范文档（唯一权威正文，入口 docs/README.md）
 ```
 
@@ -160,7 +161,7 @@ npm test
 |------|------|
 | 安装（最新产物） | [build/GitHub_zh-cn.user.js](https://github.com/sutchan/GitHub_Chinese/raw/refs/heads/main/build/GitHub_zh-cn.user.js) · [GreasyFork](https://greasyfork.org/zh-CN/scripts/610968) |
 | 版本记录 | [CHANGELOG.md](CHANGELOG.md) · [Releases](https://github.com/sutchan/GitHub_Chinese/releases) |
-| 发版与分发 | [docs/发布流程.md](docs/发布流程.md)（CI Release / GitHub Release / GreasyFork 同步步骤与检查清单） |
+| 发版与分发 | [docs/release-process.md](docs/release-process.md)（CI Release / GitHub Release / GreasyFork 同步步骤与检查清单） |
 | 问题反馈 | [Issues](https://github.com/sutchan/GitHub_Chinese/issues) · [Bug 模板](.github/ISSUE_TEMPLATE/bug_report.md) |
 | 功能建议 | [Feature 模板](.github/ISSUE_TEMPLATE/feature_request.md) |
 | 安全漏洞 | [.github/SECURITY.md](.github/SECURITY.md)（请勿公开提交） |
