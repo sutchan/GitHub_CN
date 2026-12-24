@@ -3,12 +3,12 @@
  * 采集历史对比（T23 工作台 UI 接入）
  * @file src/components/dictionary/HistoryCompare.tsx
  * @version 1.13.28
- * @description 读取服务端传入的采集历史（docs/collect-history.json），选择任意两轮进行词条级
+ * @description 读取服务端传入的采集历史（data/collect-history.json），选择任意两轮进行词条级
  *   对比（added / removed / changed）。两轮均含 snapshot 时用 diffDictionaries 精确对比；
  *   否则退化为逐轮统计对比展示。历史数据由采集流程写入（W5 架构决策仍待定），无数据时优雅提示。
  */
 import { useState } from 'react';
-import { diffDictionaries } from '@/lib/dictionary-io';
+import { diffDictionaries } from '@/lib/dictionary/dictionary-io';
 
 interface Round {
   time: string;
@@ -47,7 +47,7 @@ export default function HistoryCompare({ history }: HistoryCompareProps) {
           </h2>
         </div>
         <p className='card-desc'>
-          暂无采集历史。采集流程写入 docs/collect-history.json 后此处展示轮次对比。
+          暂无采集历史。采集流程写入 data/collect-history.json 后此处展示轮次对比。
         </p>
       </section>
     );

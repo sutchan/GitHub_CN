@@ -10,7 +10,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const CLIENT_URL = new URL('../src/lib/collect-service-client.js', import.meta.url).href;
+const CLIENT_URL = new URL('../src/lib/collect/collect-service-client.js', import.meta.url).href;
 
 const ENV_KEYS = ['COLLECT_SERVICE_URL', 'COLLECT_SERVICE_TOKEN'];
 

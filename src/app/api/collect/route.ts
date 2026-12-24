@@ -7,10 +7,10 @@
  *   时代理独立采集服务的 SSE 流，代理不可用时用已解析数据回退本地采集（默认行为不变）。
  */
 import { NextRequest } from 'next/server';
-import { processRawData } from '@/lib/collector-logic';
-import { createSseResponse } from '@/lib/sse-stream';
-import { proxyCollectRequest } from '@/lib/collect-service-client';
-import { jsonError, prepareCollectBody } from '@/lib/request-body/collect-request';
+import { processRawData } from '@/lib/collect/collector-logic';
+import { createSseResponse } from '@/lib/http/sse-stream';
+import { proxyCollectRequest } from '@/lib/collect/collect-service-client';
+import { jsonError, prepareCollectBody } from '@/lib/http/request-body/collect-request';
 
 export const runtime = 'nodejs';
 

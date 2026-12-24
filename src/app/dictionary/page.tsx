@@ -6,7 +6,7 @@
  */
 import type { Metadata } from 'next';
 import Shell from '@/components/Shell';
-import DictionaryHelper from '@/components/DictionaryHelper';
+import DictionaryHelper from '@/components/dictionary/DictionaryHelper';
 import { mergeAllDictionaries } from '@/dictionaries/index';
 
 export const dynamic = 'force-dynamic';

@@ -7,7 +7,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { describeError } from '@/lib/collect-errors';
+import { describeError } from '@/lib/collect/collect-errors';
 import { IDLE_PROGRESS, PERCENT_MAX } from './collector-constants';
 import { readSseStream } from './collector-sse';
 import type {

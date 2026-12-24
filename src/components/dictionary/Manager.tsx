@@ -10,7 +10,7 @@
  *   遵循「本地优先·离线可用」：服务端只读词典 + 客户端 localStorage 审阅态。
  */
 import { useEffect, useMemo, useState } from 'react';
-import { toEntries, filterEntries, sortEntries } from '@/lib/dictionary-io';
+import { toEntries, filterEntries, sortEntries } from '@/lib/dictionary/dictionary-io';
 import DictTable from './DictTable';
 import ExportBar from './ExportBar';
 import MergePatchPanel from './MergePatchPanel';

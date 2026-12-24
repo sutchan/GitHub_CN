@@ -8,7 +8,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { guardUrl } from '../src/lib/url-guard.js';
+import { guardUrl } from '../src/lib/collect/url-guard.js';
 
 test('guardUrl 放行合法公网 http(s) 目标', () => {
   assert.equal(guardUrl('https://github.com/explore').ok, true);

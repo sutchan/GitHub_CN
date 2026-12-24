@@ -9,7 +9,7 @@
 
 import type { Metadata } from 'next';
 import Shell from '@/components/Shell';
-import { getProjectMetrics, getCollectHistory } from '@/lib/project-metrics';
+import { getProjectMetrics, getCollectHistory } from '@/lib/dictionary/project-metrics';
 import { NAV_ITEMS } from '@/components/navItems';
 import TrendChart from '@/components/TrendChart';
 

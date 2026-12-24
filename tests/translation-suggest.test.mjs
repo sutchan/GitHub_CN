@@ -5,7 +5,11 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { suggestTranslation, isPlaceholder, normalizeEn } from '../src/lib/translation-suggest.js';
+import {
+  suggestTranslation,
+  isPlaceholder,
+  normalizeEn,
+} from '../src/lib/dictionary/translation-suggest.js';
 
 const dict = {
   Open: '打开',

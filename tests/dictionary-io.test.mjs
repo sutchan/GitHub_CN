@@ -10,7 +10,7 @@ import {
   applyPatch,
   renderDiffPreview,
   diffDictionaries,
-} from '../src/lib/dictionary-io.js';
+} from '../src/lib/dictionary/dictionary-io.js';
 
 test('toEntries 保持键顺序', () => {
   assert.deepEqual(toEntries({ a: '1', b: '2' }), [

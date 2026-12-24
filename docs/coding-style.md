@@ -59,18 +59,19 @@ src/                        应用与脚本源码
 │   └── robots.ts / sitemap.ts
 ├── components/             工作台组件（服务端外壳 + 'use client' 客户端岛）
 ├── hooks/                  工作台状态 Hook（useCollector 等）
-├── lib/                    工作台服务端逻辑（采集核心 / 守卫 / SSE / 指标）
+├── lib/                    工作台服务端逻辑（collect/ 采集内核、dictionary/ 词典与指标、http/ 守卫与 SSE；共享 build-id / temp-paths / download-json）
 ├── dictionaries/           翻译词典（registry 分册清单 + common[+common/ 分册] + explore）
 ├── types/                  类型声明（如 puppeteer-core.d.ts）
 ├── userscript/             用户脚本引擎（见 1.2）
-├── utils/                  双端共用工具（string/、tools/ 分片）
+├── utils/                  双端共用工具（string/、tools/ 分片 + entryRules.js 词条口径）
 └── proxy.ts                安全响应头（Next 16 取代 middleware）
 prototype/                  高保真原型（自包含 HTML，内联 JS/CSS，不参与 lint 与构建）
 scripts/                    构建依赖图、行数门禁、版本一致性、词典采集工具链（.cjs）
 scripts/build/              用户脚本构建器（入口 src/userscript/main/index.js）
 server/collect-service/     独立采集服务（自托管 Node 服务）
-tests/                      单测（*.test.mjs / *.test.cjs）、integration/、helpers/
+tests/                      单测（*.test.mjs）、integration/、helpers/
 build/                      用户脚本构建产物（纳入版本控制）
+data/                       运行期生成数据（collect-history.json，纳入版本控制）
 docs/                       规范文档唯一权威正文
 ```
 
@@ -115,7 +116,7 @@ userscript/
 
 | 对象 | 规则 | 示例 |
 |------|------|------|
-| 目录 | kebab-case（`src/userscript/` 内历史模块名为 kebab：`translation-core/`、`page-monitor/`） | `collect-service/` |
+| 目录 | kebab-case；`src/userscript/` 既有 camelCase 目录（`configUI/`、`errorHandler/`、`updateNotification/`、`versionChecker/`）冻结为历史例外，新建目录一律 kebab-case | `translation-core/`、`collect-service/` |
 | `src/userscript/`、`src/utils/` 文件 | camelCase | `dictionaryManager.js`、`string/regex.js` |
 | `src/lib/` 文件 | kebab-case | `api-guard.ts`、`sse-stream.ts` |
 | `src/app/` 路由与特殊文件 | Next 约定小写 | `page.tsx`、`route.ts`、`layout.tsx`、`not-found.tsx` |
@@ -127,7 +128,7 @@ userscript/
 | 布尔值 | `is` / `has` / `can` 前缀 | `isLoaded`、`canProceed` |
 | CSS 类 | kebab-case | `.collector-topbar` |
 | 语义化 id | kebab-case（见 §14） | `data-center-input` |
-| 测试文件 | `<模块名>.test.mjs` / `.test.cjs` | `url-guard.test.mjs` |
+| 测试文件 | `<模块名>.test.mjs` | `url-guard.test.mjs` |
 | 分支名 | kebab-case（见 development.md §3） | `feature/add-projects-translation` |
 
 私有成员以下划线前缀仅为标识（可选）；ESLint 忽略 `_` 开头的未用变量 / 参数 / 捕获错误。
@@ -286,7 +287,7 @@ userscript/
 - 外部可选依赖无类型时，写最小 `declare module`（见 `src/types/puppeteer-core.d.ts`），并收敛在 `src/types/`。
 - 类型只做声明用途：`src/lib/` 存量以 `.js` + JSDoc 为主，**新文件优先 TS**；公共数据结构类型放 `src/hooks/collector-types.ts` 等就近模块。
 - **同域后缀约定（强制）**：同一业务域不得出现 `foo.js` 与 `foo-bar.ts` 的成对文件，也不得靠后缀区分职责；
-  拆分为目录门面（`lib/request-body/index.js` + `limit.ts`），由 `index.js` 表达域入口。
+  拆分为目录门面（`lib/http/request-body/index.js` + `limit.ts`），由 `index.js` 表达域入口。
 
 ### 8.2 React（Next.js 16 App Router）
 
@@ -304,8 +305,8 @@ userscript/
 适用于 `src/app/api/**/route.ts` 与 `server/collect-service/`。
 
 - 声明 `export const runtime = 'nodejs'`（依赖 Node API 与可选 puppeteer-core）。
-- **请求体先校验后使用**：复用 `src/lib/request-body.js`、`url-guard.js`（SSRF 防护：拒绝内网 / 链路本地 / 元数据地址与非 http(s) 协议）；畸形输入返回 `400` + 明确错误体，服务端逻辑不做二次假设。
-- 鉴权与限流统一走 `src/lib/api-guard.ts`：默认按客户端 IP 限流（60s 30 次，`COLLECT_RATE_LIMIT` / `COLLECT_RATE_WINDOW_MS` 可调），默认**不信任任何代理头**，仅在可信边缘后显式配置 `COLLECT_TRUSTED_IP_HEADER`；桶数量上限 5000，超限先清过期再淘汰最旧桶（防限流重置绕过）。限流命中返回 `429` + `Retry-After`。
+- **请求体先校验后使用**：复用 `src/lib/http/request-body/`、`src/lib/collect/url-guard.js`（SSRF 防护：拒绝内网 / 链路本地 / 元数据地址与非 http(s) 协议）；畸形输入返回 `400` + 明确错误体，服务端逻辑不做二次假设。
+- 鉴权与限流统一走 `src/lib/http/api-guard.ts`：默认按客户端 IP 限流（60s 30 次，`COLLECT_RATE_LIMIT` / `COLLECT_RATE_WINDOW_MS` 可调），默认**不信任任何代理头**，仅在可信边缘后显式配置 `COLLECT_TRUSTED_IP_HEADER`；桶数量上限 5000，超限先清过期再淘汰最旧桶（防限流重置绕过）。限流命中返回 `429` + `Retry-After`。
 - 集成服务鉴权：`COLLECT_SERVICE_TOKEN` 恒定时间比对 `Authorization: Bearer`，`/health` 探活始终放行；未配置令牌默认放行（仅本机 / 内网）。
 - SSE 响应：事件统一 `{type:'log'|'error'|'progress'|'done'|'term'}`；写入前检查客户端是否已断开，`controller.enqueue` 需自包 try/catch。
 - 错误响应：`{error: string, code?: CollectErrorCode}`；上游失败 `502`，参数非法 `400`，未授权 `401`，限流 `429`。
@@ -337,9 +338,9 @@ userscript/
 
 | 指标 | 预算 | 守护方式 |
 |------|------|----------|
-| 用户脚本产物体积 | 约 196 KB；冒烟下限 50 KB | `tests/smoke.test.cjs` + `npm run validate` |
-| 批量采集 URL 数 | ≤ 20 / 批 | `MAX_COLLECT_URLS` 常量（`request-body.js`） |
-| 无头浏览器并发 | 槽位 2（超出排队）；单批页并发 ≤ 3 | `browser-semaphore.js` / `batch-collector.js` |
+| 用户脚本产物体积 | 约 196 KB；冒烟下限 50 KB | `tests/smoke.test.mjs` + `npm run validate` |
+| 批量采集 URL 数 | ≤ 20 / 批 | `MAX_COLLECT_URLS` 常量（`lib/http/request-body/index.js`） |
+| 无头浏览器并发 | 槽位 2（超出排队）；单批页并发 ≤ 3 | `collect/browser-semaphore.js` / `collect/batch-collector.js` |
 | 请求超时 | 词典建议 15s；采集页 30s | `AbortController` + `setTimeout` |
 | 限流窗口 | 60s 30 次 / IP（可配） | `api-guard.ts` |
 | 行数 | 单文件 ≤ 200 行 | 行数门禁 |
@@ -353,7 +354,7 @@ userscript/
 - 单个**源代码文件** ≤ 200 行，覆盖 `.js / .cjs / .mjs / .ts / .tsx / .css`，由 `npm run lint:length` 强制（门禁 fail 即流水线失败）。
 - 超出时按职责拆分：UI 组件 / hooks / 工具函数 / 类型 / 常量分别成文件；**拆分不得改变外部导出契约**。
 - 文档（`.md`）与原型 HTML 不适用该规则，必须保持完整连贯。
-- 既有拆分实践（新拆分参照）：`utils/string/*`、`translation-core/elementTranslator/*`、`translation-core/selectorUtils/*`、`page-monitor/domObserver/*`、`ui/configUI/*`、`ui/styles/configUI/*`、`lib/request-body/*`、`scripts/build/*`、`src/app/styles/*`。
+- 既有拆分实践（新拆分参照）：`utils/string/*`、`translation-core/elementTranslator/*`、`translation-core/selectorUtils/*`、`translation-core/engine/*`、`core/errorHandler/*`、`ui/configUI/*`、`ui/styles/configUI/*`、`lib/http/request-body/*`、`lib/collect|dictionary/*`、`scripts/build/*`、`src/app/styles/*`。
 - 门面固定为目录内 `index.js`（见 §1.2）；删除纯转发层，调用方直接 import 实际分片。
 
 ---
@@ -454,7 +455,7 @@ npm test                # 质量流水线：lint → lint:length → build → t
   避免请求间互相覆盖；用 `tempPath(...segments)` 解析 `.tmp/` 内路径。
 - **易于清理**：`npm run clean:tmp` 清空 `.tmp/`；`npm run clean` 一并清理。CI 复用同一命令。
 - **被版本控制忽略**：`.gitignore` 已覆盖 `.tmp/`，临时文件一律不提交。
-- **持久产物例外**：`build/GitHub_zh-cn.user.js`（发布产物）、`docs/collect-history.json`、
+- **持久产物例外**：`build/GitHub_zh-cn.user.js`（发布产物）、`data/collect-history.json`（采集历史数据）、
   `docs/untranslated-terms.txt`、`docs/har-imported-terms.txt`（应用读取的生成数据）不是临时文件，
   维持现有路径与版本控制策略，不迁入 `.tmp/`。
 

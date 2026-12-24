@@ -9,7 +9,7 @@
 'use strict';
 
 // 词条级 diff 复用唯一实现（ESM 模块，Node 22+/26 支持 require(esm)）；保持本模块导出契约
-const { diffDictionaries } = require('../src/lib/dictionary-diff.js');
+const { diffDictionaries } = require('../src/lib/dictionary/dictionary-diff.js');
 
 /**
  * 生成轮次记录（含词条级 diff；默认含完整 snapshot 以支持回滚）

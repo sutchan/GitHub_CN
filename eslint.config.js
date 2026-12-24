@@ -35,6 +35,7 @@ export default [
       'node_modules/**',
       'coverage/**',
       '.next/**',
+      '.tmp/**',
       'docs/**',
       'prototype/**',
       'public/**',

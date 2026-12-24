@@ -10,7 +10,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { autoScroll, SCROLL_STEPS, SCROLL_PAUSE_MS } from '../src/lib/page-navigation.js';
+import { autoScroll, SCROLL_STEPS, SCROLL_PAUSE_MS } from '../src/lib/collect/page-navigation.js';
 
 /**
  * 构造只记录 evaluate 实参的 mock page

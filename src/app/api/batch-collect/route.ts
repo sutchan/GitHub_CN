@@ -8,11 +8,11 @@
  *   T18：请求体可选携带 cookies 字段（登录态 cookie）以抓取私有页。
  */
 import { NextRequest } from 'next/server';
-import { collectFromUrls, type CookieInput } from '@/lib/collector-logic';
-import { extractUrls } from '@/lib/request-body';
-import { createSseResponse } from '@/lib/sse-stream';
-import { proxyCollectRequest } from '@/lib/collect-service-client';
-import { jsonError, prepareCollectBody } from '@/lib/request-body/collect-request';
+import { collectFromUrls, type CookieInput } from '@/lib/collect/collector-logic';
+import { extractUrls } from '@/lib/http/request-body';
+import { createSseResponse } from '@/lib/http/sse-stream';
+import { proxyCollectRequest } from '@/lib/collect/collect-service-client';
+import { jsonError, prepareCollectBody } from '@/lib/http/request-body/collect-request';
 
 export const runtime = 'nodejs';
 

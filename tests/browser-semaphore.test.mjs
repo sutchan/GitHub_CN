@@ -6,7 +6,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { acquireBrowserSlot, releaseBrowserSlot } from '../src/lib/browser-semaphore.js';
+import { acquireBrowserSlot, releaseBrowserSlot } from '../src/lib/collect/browser-semaphore.js';
 
 test('并发浏览器槽位上限为 2，超出排队，释放后交接', async () => {
   const a = acquireBrowserSlot();

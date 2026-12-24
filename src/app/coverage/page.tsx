@@ -3,11 +3,11 @@
  * @file src/app/coverage/page.tsx
  * @version 1.11.16
  * @description 服务端页面：展示词典翻译覆盖率、按文件细分、Top-N 缺口与重复/冲突检测。
- *   数据由 @/lib/coverage-report 实时扫描磁盘词典计算，无需浏览器（规避 W5 架构约束）。
+ *   数据由 @/lib/dictionary/coverage-report 实时扫描磁盘词典计算，无需浏览器（规避 W5 架构约束）。
  */
 import type { Metadata } from 'next';
 import Shell from '@/components/Shell';
-import { getCoverageReport } from '@/lib/coverage-report';
+import { getCoverageReport } from '@/lib/dictionary/coverage-report';
 
 export const dynamic = 'force-dynamic';
 

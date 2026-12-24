@@ -7,7 +7,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractVisibleText } from '../src/lib/extract-html-text.js';
+import { extractVisibleText } from '../src/lib/collect/extract-html-text.js';
 
 test('extractVisibleText 提取 SPA 根内可见 UI 文案并降噪', () => {
   const html = `

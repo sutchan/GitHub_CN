@@ -10,7 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const { buildModuleOrder, listAllSources, findUnknownRootSegments } = require('./moduleGraph.cjs');
+const { buildModuleOrder, listAllSources, findUnknownRootSegments } = require('./module-graph.cjs');
 const { assembleBundle, findConflicts, readModules } = require('./transform.cjs');
 
 const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
@@ -143,7 +143,7 @@ function build() {
   if (unknownSegments.length > 0) {
     console.warn(
       `⚠️  未登记的根级目录（不打包）: ${unknownSegments.join(', ')}；` +
-        '如属用户脚本域请在 moduleGraph.cjs 的 USERSCRIPT_ROOT_SEGMENTS 登记',
+        '如属用户脚本域请在 module-graph.cjs 的 USERSCRIPT_ROOT_SEGMENTS 登记',
     );
   }
 

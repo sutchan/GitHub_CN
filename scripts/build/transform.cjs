@@ -7,7 +7,7 @@
  */
 
 const fs = require('fs');
-const { collectTopLevelNames } = require('./moduleGraph.cjs');
+const { collectTopLevelNames } = require('./module-graph.cjs');
 
 /**
  * 判断一行是否结束了 import / export 语句块

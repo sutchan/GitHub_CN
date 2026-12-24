@@ -7,7 +7,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { collectBatch } from '../src/lib/batch-collector.js';
+import { collectBatch } from '../src/lib/collect/batch-collector.js';
 
 /**
  * 构造假浏览器：每个 newPage 返回可 mock 的 page，不触碰真实 puppeteer

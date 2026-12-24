@@ -6,14 +6,14 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CollectErrorCode } from '../src/lib/collect-codes.js';
-import { MAX_COLLECT_URLS } from '../src/lib/request-body/index.js';
+import { CollectErrorCode } from '../src/lib/collect/collect-codes.js';
+import { MAX_COLLECT_URLS } from '../src/lib/http/request-body/index.js';
 import {
   processRawData,
   collectFromUrls,
   resolveBrowserAcquireError,
-} from '../src/lib/collector-core.js';
-import { describeError, safeCollectorError } from '../src/lib/collect-errors.js';
+} from '../src/lib/collect/collector-core.js';
+import { describeError, safeCollectorError } from '../src/lib/collect/collect-errors.js';
 
 async function collectEvents(generator) {
   const events = [];

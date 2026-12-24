@@ -12,7 +12,7 @@ import {
   isTranslatableEntry,
   MAX_KEY_LENGTH_FOR_CASE_VARIANTS,
   MAX_PARTIAL_MATCH_TEXT_LENGTH,
-} from '../../i18n/entry-rules.js';
+} from '../../utils/entryRules.js';
 import { mergeAllDictionaries } from '../../dictionaries/index.js';
 import { CacheManager } from '../core/cacheManager.js';
 import { Trie } from '../core/trie.js';

@@ -17,10 +17,10 @@
  *                          也可随 /api/batch-collect 请求体携带 cookies 字段逐请求覆盖。
  */
 import express from 'express';
-import { collectFromUrls, processRawData } from '../../src/lib/collector-core.js';
-import { closeBrowserPool } from '../../src/lib/browser-pool.js';
-import { extractUrls } from '../../src/lib/request-body/index.js';
-import { CollectErrorCode } from '../../src/lib/collect-codes.js';
+import { collectFromUrls, processRawData } from '../../src/lib/collect/collector-core.js';
+import { closeBrowserPool } from '../../src/lib/collect/browser-pool.js';
+import { extractUrls } from '../../src/lib/http/request-body/index.js';
+import { CollectErrorCode } from '../../src/lib/collect/collect-codes.js';
 import { logger } from '../../src/utils/logger.js';
 import { createTokenAuth } from './auth.js';
 

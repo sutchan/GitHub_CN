@@ -11,7 +11,7 @@ import {
   isRetryable,
   RetryableError,
   applyCookies,
-} from '../src/lib/page-navigation.js';
+} from '../src/lib/collect/page-navigation.js';
 
 test('computeBackoffDelay 指数递增 1s/2s/4s', () => {
   assert.equal(computeBackoffDelay(1), 1_000);

@@ -2,7 +2,7 @@
  * 词库管理台（T19 / T24 / T25 / T20 / T23 工作台 UI 接入）
  * @file src/app/dictionary/manage/page.tsx
  * @version 1.13.9
- * @description 服务端页面：加载合并词典与统计，读取采集历史（docs/collect-history.json，只读），
+ * @description 服务端页面：加载合并词典与统计，读取采集历史（data/collect-history.json，只读），
  *   交由客户端岛 Manager 提供搜索 / 审阅 / 导入导出 / 入库补丁 / 历史对比 UI。
  *   不直接写服务器词典文件。
  */
@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = { title: '词库管理 · GitHub 中文' };
 
-const HISTORY_FILE = path.join(process.cwd(), 'docs', 'collect-history.json');
+const HISTORY_FILE = path.join(process.cwd(), 'data', 'collect-history.json');
 
 export default function DictionaryManagePage() {
   const dictionary = mergeAllDictionaries() as Record<string, string>;

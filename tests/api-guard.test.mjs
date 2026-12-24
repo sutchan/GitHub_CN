@@ -11,7 +11,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const GUARD_URL = new URL('../src/lib/api-guard.ts', import.meta.url).href;
+const GUARD_URL = new URL('../src/lib/http/api-guard.ts', import.meta.url).href;
 const GUARD_KEYS = [
   'COLLECT_API_TOKEN',
   'COLLECT_RATE_LIMIT',

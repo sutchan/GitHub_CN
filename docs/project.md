@@ -35,8 +35,8 @@ GitHub_Chinese/
 │   ├── userscript/                   # 用户脚本引擎
 │   │   ├── main/                     # 入口 index.js + 生命周期编排 lifecycle.js
 │   │   ├── core/                     # 基础设施（缓存 / 错误 / Trie / 页面生命周期）
-│   │   ├── translation-core/         # 翻译核心引擎（elementTranslator/ 为目录门面 index.js + critical/stats 分片）
-│   │   ├── page-monitor/             # DOM 与路由监听（domObserver/ 为目录门面 index.js + config/constants/setup/trigger/elementChecker/mutationAnalyzer）
+│   │   ├── translation-core/         # 翻译核心引擎（elementTranslator/ 目录门面 index.js + engine/ 对账引擎 + selectorUtils/ 分片）
+│   │   ├── page-monitor/             # DOM 与路由监听（domObserver.js / mutationQueue.js / pathListener.js / state.js）
 │   │   ├── ui/                       # 配置界面（configUI/ 门面 index.js）与样式分片（styles/configUI/ 门面 index.js）
 │   │   ├── config/                   # 全局配置与配置分片（performance / selectors / elements）
 │   │   ├── versionChecker/           # 远程版本抓取
@@ -55,10 +55,11 @@ GitHub_Chinese/
 │   │   ├── styles/                   # 模块化 CSS（17 个文件，layout.tsx 统一注册）
 │   │   ├── layout.tsx / globals.css  # 外壳布局与全局样式入口
 │   │   └── robots.ts / sitemap.ts    # SEO
-│   ├── components/                   # Shell / TopNav（服务端）+ navItems（导航源）+ CollectorConsole（客户端岛）+ Dashboard / DataCenter / PreviewTable / ScriptInjector（叶组件）
+│   ├── components/                   # Shell / TopNav（服务端）+ navItems（导航源）+ CollectorConsole（客户端岛）+ Dashboard / DataCenter / PreviewTable / ScriptInjector（叶组件）；dictionary/ 与 data-center/ 为页面子模块
 │   ├── hooks/                        # useCollector.ts（状态 Hook）+ collector-types / constants / sse.ts（拆分模块）
-│   ├── lib/                          # 采集内核：collector-core / dictionary-processor / extract-page-text / page-navigation / collector-logic / request-body/（index.js + limit.ts）/ url-guard（SSRF）/ browser-resolver / browser-semaphore / collect-codes / coverage-report / sse-stream / api-guard（鉴权限流）/ batch-collector / project-metrics
-│   ├── utils/                        # 双端通用工具（functionUtils / securityUtils / string 分片；tools/ 仅保留工作台侧 dictionaryStats + stringExtractor）
+│   ├── lib/                          # 服务端逻辑：collect/（采集内核 / 浏览器 / 提取 / url-guard）、dictionary/（词典 / 覆盖率 / 指标 / 建议）、http/（api-guard / sse-stream / request-body/）；共享 build-id / temp-paths / download-json 留根
+│   ├── utils/                        # 双端通用工具（functionUtils / securityUtils / string 分片 / tools/dictionaryStats；entryRules.js 词条口径）
+│   ├── i18n/                         # （已移除：词条口径迁至 src/utils/entryRules.js）
 │   ├── types/puppeteer-core.d.ts     # 可选依赖类型声明
 │   └── proxy.ts                      # 安全响应头 + nonce CSP（Next 16 起取代 middleware）
 ├── prototype/                        # 高保真原型（单文件自包含 HTML，CSS 内联、无服务器）
@@ -66,7 +67,7 @@ GitHub_Chinese/
 │   ├── wireframes.html               # 组件库规范（基础 / 复合 / 业务组件 + 使用规则）
 │   └── app.html                      # 应用级页面走查
 ├── scripts/
-│   ├── build/                        # build.cjs 构建入口 + moduleGraph.cjs 依赖图 + transform.cjs ESM 拼接
+│   ├── build/                        # build.cjs 构建入口 + module-graph.cjs 依赖图 + transform.cjs ESM 拼接
 │   ├── check-file-length.cjs         # 行数门禁（≤200 行）
 │   ├── check-version-consistency.cjs # 版本一致性校验（发布作业）
 │   ├── extract-release-notes.cjs     # Release Notes 抽取（发布作业）

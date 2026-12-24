@@ -6,7 +6,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { llmSuggest } from '../src/lib/llm-suggest.js';
+import { llmSuggest } from '../src/lib/dictionary/llm-suggest.js';
 
 /** 安装 fetch mock，返回调用记录 */
 function mockFetch(impl) {

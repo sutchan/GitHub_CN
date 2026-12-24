@@ -7,7 +7,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CollectErrorCode } from '../src/lib/collect-codes.js';
+import { CollectErrorCode } from '../src/lib/collect/collect-codes.js';
 
 test('CollectErrorCode 已冻结且各错误码取值唯一', () => {
   assert.ok(Object.isFrozen(CollectErrorCode));

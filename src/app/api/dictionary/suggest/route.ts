@@ -10,9 +10,9 @@
  */
 import { NextRequest } from 'next/server';
 import { mergeAllDictionaries } from '@/dictionaries/index';
-import { suggestTranslation } from '@/lib/translation-suggest';
-import { llmSuggest } from '@/lib/llm-suggest';
-import { checkApiAccess } from '@/lib/api-guard';
+import { suggestTranslation } from '@/lib/dictionary/translation-suggest';
+import { llmSuggest } from '@/lib/dictionary/llm-suggest';
+import { checkApiAccess } from '@/lib/http/api-guard';
 
 export const runtime = 'nodejs';
 

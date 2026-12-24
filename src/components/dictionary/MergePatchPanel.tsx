@@ -13,7 +13,7 @@ import {
   mergeDictionaries,
   buildDictionaryPatch,
   renderDiffPreview,
-} from '@/lib/dictionary-io';
+} from '@/lib/dictionary/dictionary-io';
 import { downloadJson } from '@/lib/download-json';
 
 interface MergePatchPanelProps {

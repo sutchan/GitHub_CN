@@ -8,8 +8,8 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { collectFromUrls, resolveBrowserAcquireError } from '../src/lib/collector-core.js';
-import { CollectErrorCode } from '../src/lib/collect-codes.js';
+import { collectFromUrls, resolveBrowserAcquireError } from '../src/lib/collect/collector-core.js';
+import { CollectErrorCode } from '../src/lib/collect/collect-codes.js';
 
 /**
  * 收集事件流（用例只覆盖会提前 return 的分支）

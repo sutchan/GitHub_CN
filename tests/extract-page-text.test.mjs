@@ -9,7 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { JSDOM } from 'jsdom';
-import { extractPageText } from '../src/lib/extract-page-text.js';
+import { extractPageText } from '../src/lib/collect/extract-page-text.js';
 
 /**
  * 在隔离 vm 上下文执行 extractPageText，精确模拟 page.evaluate 的序列化语义

@@ -20,7 +20,7 @@
     "test:integration": "node --test tests/integration/api.integration.mjs",
     "lint:dict": "node scripts/check-dictionary.cjs",
     "lint:i18n": "node scripts/check-translation.cjs",
-    "validate": "node scripts/check-dictionary.cjs && node scripts/check-translation.cjs && node --test tests/smoke.test.cjs",
+    "validate": "node scripts/check-dictionary.cjs && node scripts/check-translation.cjs && node --test tests/smoke.test.mjs",
     "test": "npm run lint && npm run lint:length && npm run lint:dict && npm run lint:i18n && npm run build && npm run test:unit",
     "clean": "node -e \"const fs=require('fs');['build','dist','coverage','.next','.tmp'].forEach(dir=>{if(fs.existsSync(dir)){fs.rmSync(dir,{recursive:true});console.log('已清理:',dir)}})\"",
     "clean:tmp": "node scripts/temp-paths.cjs --clean",

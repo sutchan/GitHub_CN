@@ -9,7 +9,7 @@
  *   适合离线 / 无头环境批量补采未覆盖的 UI 区域。
  *
  * 用法：node scripts/har-import.cjs <path-to.har> [--out <输出文件>]
- * 依赖：src/lib/extract-html-text.js（jsdom）、scripts/collect-dict.cjs（词典匹配）
+ * 依赖：src/lib/collect/extract-html-text.js（jsdom）、scripts/collect-dict.cjs（词典匹配）
  */
 
 const fs = require('fs');
@@ -20,7 +20,7 @@ const { mergeDictionaries, analyzeTexts, normalizeText } = require('./collect-di
 let _extractVisibleText = null;
 async function getExtractVisibleText() {
   if (!_extractVisibleText) {
-    const mod = await import('../src/lib/extract-html-text.js');
+    const mod = await import('../src/lib/collect/extract-html-text.js');
     _extractVisibleText = mod.extractVisibleText;
   }
   return _extractVisibleText;
