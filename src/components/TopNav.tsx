@@ -1,11 +1,12 @@
 /**
  * 工作台顶部导航
  * @file src/components/TopNav.tsx
- * @version 1.13.22
- * @date 2026-11-04
+ * @version 1.13.23
+ * @date 2026-12-24
  * @author Sut
- * @description 服务端组件：上下布局的全局顶栏，承载品牌、页面导航（Next Link 预取）与引擎状态，
- *              替代原左侧 Rail 侧栏。窄屏下导航链接横向滚动，无需独立的移动端导航组件。
+ * @description 服务端组件：上下布局的全局顶栏，承载品牌、页面导航与引擎状态，
+ *              替代原左侧 Rail 侧栏。导航链接关闭预取（prefetch={false}），避免首页一次性发出多条 ?_rsc= 预取请求；
+ *              窄屏下导航链接横向滚动，无需独立的移动端导航组件。
  */
 
 import Link from 'next/link';
@@ -39,7 +40,7 @@ export default function TopNav({ active, badge }: TopNavProps) {
                 key={item.key}
                 id={`topnav-link-${item.key}`}
                 href={item.href}
-                prefetch
+                prefetch={false}
                 className={`topnav-link ${isActive ? 'active' : ''}`}
                 aria-current={isActive ? 'page' : undefined}
               >

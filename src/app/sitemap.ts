@@ -1,14 +1,15 @@
 /**
  * 站点地图
  * @file src/app/sitemap.ts
- * @version 1.13.32
+ * @version 1.13.33
  * @description 列举工作台公开路由，便于搜索引擎收录
  */
 
 import type { MetadataRoute } from 'next';
+import { SITE_URL } from '@/lib/seo/site';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://github.appti.cn';
+  const base = SITE_URL;
   const now = new Date();
   return [
     { url: `${base}/`, lastModified: now },

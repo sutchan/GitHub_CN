@@ -1,8 +1,8 @@
 /**
  * 全局布局
  * @file src/app/layout.tsx
- * @version 1.13.28
- * @date 2026-11-06
+ * @version 1.13.29
+ * @date 2026-12-24
  * @author Sut
  * @description 加载 Tailwind 入口与 src/app/styles 下的自包含样式模块（经 Next 打包，不再依赖 public 静态目录），提供全站元数据
  */
@@ -27,21 +27,17 @@ import './styles/coverage.css';
 import './styles/dictionary.css';
 import './styles/dictionary-manage.css';
 import GoogleAnalytics from '@/components/GoogleAnalytics';
-
-/** 站点基础地址（可由 NEXT_PUBLIC_SITE_URL 覆盖，用于生成绝对 OG URL） */
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://github.appti.cn';
-
-const SITE_TITLE = '词典采集工作台 · GitHub 中文';
-const SITE_DESCRIPTION = '从 GitHub 原生界面抓取 UI 词条，沉淀中文本地化词典';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from '@/lib/seo/site';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
   title: SITE_TITLE,
   description: SITE_DESCRIPTION,
   openGraph: {
     type: 'website',
     locale: 'zh_CN',
-    siteName: 'GitHub Chinese 简体中文',
+    siteName: SITE_NAME,
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
     url: '/',

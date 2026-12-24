@@ -1,8 +1,8 @@
 /**
  * 项目概览页
  * @file src/app/overview/page.tsx
- * @version 1.13.28
- * @date 2026-11-06
+ * @version 1.13.29
+ * @date 2026-12-24
  * @author Sut
  * @description 服务端页面：展示由磁盘实时统计的项目指标、已交付能力与剩余任务
  */
@@ -12,12 +12,15 @@ import Shell from '@/components/Shell';
 import { getProjectMetrics, getCollectHistory } from '@/lib/dictionary/project-metrics';
 import { NAV_ITEMS } from '@/components/navItems';
 import TrendChart from '@/components/TrendChart';
+import { createPageMetadata } from '@/lib/seo/page-metadata';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
   title: '项目概览 · GitHub 中文',
-};
+  description: 'GitHub 中文工作台的交付形态、实时指标与能力清单：词典规模、覆盖率与采集趋势',
+  path: '/overview',
+});
 
 interface StatItem {
   label: string;

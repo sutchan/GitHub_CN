@@ -1,19 +1,22 @@
 /**
  * 覆盖率 / 缺口看板（T22）
  * @file src/app/coverage/page.tsx
- * @version 1.11.16
+ * @version 1.11.17
  * @description 服务端页面：展示词典翻译覆盖率、按文件细分、Top-N 缺口与重复/冲突检测。
  *   数据由 @/lib/dictionary/coverage-report 实时扫描磁盘词典计算，无需浏览器（规避 W5 架构约束）。
  */
 import type { Metadata } from 'next';
 import Shell from '@/components/Shell';
 import { getCoverageReport } from '@/lib/dictionary/coverage-report';
+import { createPageMetadata } from '@/lib/seo/page-metadata';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
   title: '覆盖率看板 · GitHub 中文',
-};
+  description: '词典翻译覆盖率、缺口与重复/冲突检测：按分册查看覆盖分布并定位未翻译词条',
+  path: '/coverage',
+});
 
 /** 缺口列表最大展示条数 */
 const MAX_GAPS = 30;

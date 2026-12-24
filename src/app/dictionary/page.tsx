@@ -1,17 +1,22 @@
 /**
  * 词典助手（T21 翻译建议）
  * @file src/app/dictionary/page.tsx
- * @version 1.12.6
+ * @version 1.12.7
  * @description 服务端页面：翻译建议助手，复用 Shell 外壳 + 客户端岛 DictionaryHelper。
  */
 import type { Metadata } from 'next';
 import Shell from '@/components/Shell';
 import DictionaryHelper from '@/components/dictionary/DictionaryHelper';
 import { mergeAllDictionaries } from '@/dictionaries/index';
+import { createPageMetadata } from '@/lib/seo/page-metadata';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = { title: '词典助手 · GitHub 中文' };
+export const metadata: Metadata = createPageMetadata({
+  title: '词典助手 · GitHub 中文',
+  description: '基于现有词典的翻译记忆，为待翻译词条给出建议译文并支持一键试词',
+  path: '/dictionary',
+});
 
 /** 示例试词条数量上限 */
 const MAX_SAMPLES = 12;

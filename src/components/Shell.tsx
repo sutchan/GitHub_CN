@@ -1,11 +1,12 @@
 /**
  * 工作台外壳
  * @file src/components/Shell.tsx
- * @version 1.13.28
- * @date 2026-11-06
+ * @version 1.13.29
+ * @date 2026-12-24
  * @author Sut
  * @description 服务端组件：顶部导航（上下布局）+ 内容区的公共骨架，供各页面复用。
  *              contentClass 仅用于采集页承接 prototype.css 的组件级视觉对齐，不改变应用外壳本身。
+ *              页脚链接关闭预取，避免与顶栏叠加产生多余 ?_rsc= 请求。
  *              页脚按 docs/coding-style.md §15 展示「V<版本>· build <10 位构建编号>」。
  */
 
@@ -88,7 +89,7 @@ export default function Shell({
                     key={`footer-${item.key}`}
                     href={item.href}
                     className={`footer-link ${item.key === active ? 'active' : ''}`}
-                    prefetch
+                    prefetch={false}
                   >
                     {item.label}
                   </Link>
