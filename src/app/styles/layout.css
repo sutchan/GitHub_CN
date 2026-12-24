@@ -1,7 +1,8 @@
 /*
  * GitHub 中文 · 采集工作台 — 布局（顶栏 / 内容 / 步骤条 / 栅格 / 响应式）
  * @file src/app/styles/layout.css
- * @version 1.13.22
+ * @version 1.13.23
+ * @date 2026-12-24
  * @description 应用外壳布局；页脚样式见 footer.css（按职责拆分）。
  */
 /* 应用外壳：顶栏 + 主区（纵向排布，上下布局） */
@@ -124,6 +125,10 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1.5rem;
+}
+
+.grid-2 > * {
+  min-width: 0; /* 防止长代码块撑开栅格列导致窄屏横向溢出 */
 }
 
 @media (max-width: 880px) {

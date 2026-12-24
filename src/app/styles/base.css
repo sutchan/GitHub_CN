@@ -3,14 +3,15 @@
  * 设计变量、reset、排版、滚动条、焦点样式与全局动画
  * 自包含，无 Tailwind / 外部字体依赖（离线可用）
  * @file src/app/styles/base.css
- * @version 1.12.9
+ * @version 1.12.10
+ * @date 2026-12-24
  */
 :root {
   --canvas: #f6f8fa;
   --surface: #ffffff;
   --ink: #1c2128;
   --muted: #59636e;
-  --faint: #6e7781;
+  --faint: #59636e; /* 与 --muted 同色以保证在 --canvas 上达 WCAG AA 4.5:1（原 #6e7781 仅 4.27） */
   --border: #d1d9e0;
   --border-soft: #eaeef2;
   --brand: #2ea44f;

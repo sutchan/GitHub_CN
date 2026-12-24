@@ -9,7 +9,7 @@
 
 > 优先级：P0 / P1 / P2 / P3；工作量：S（<0.5d）/ M（0.5–2d）/ L（>2d）。
 
-- [ ] **T74** 同步 GreasyFork #610968 到 v2.0.0：GitHub Release v2.0.0 已闭环（产物 `build/GitHub_zh-cn.user.js`，202.12 KB / 80 模块，raw 指向 `main`），GF 侧仍停在 1.17.2。环境恢复后两条路径：① 优先按 [`release-process.md`](./release-process.md) §4.3 配置 GF 自动同步 GitHub raw（前置：`main` 产物与 Release 版本一致、仓库匿名可访问）；② 自动同步不可用时按 §4.2 手动上传产物，更新日志取 CHANGELOG 2.0.0 小节，落地后核对版本号 / 大小 / 安装直链 ｜ P1 ｜ 状态：挂起（blocked）——2026-12-21 复核时 vm 与 WIN11-LTSC 均不可达 greasyfork.org，唯一已确认登录态的 T5820 离线；已挂周期探测，可达后提醒继续。
+- [ ] **T74** 同步 GreasyFork #610968 到 v2.0.0：GitHub Release v2.0.0 已闭环（产物 `build/GitHub_zh-cn.user.js`，202.12 KB / 80 模块，raw 指向 `main`），GF 侧仍停在 1.17.2。环境恢复后两条路径：① 优先按 [`release-process.md`](./release-process.md) §4.3 配置 GF 自动同步 GitHub raw（前置：`main` 产物与 Release 版本一致、仓库匿名可访问）；② 自动同步不可用时按 §4.2 手动上传产物，更新日志取 CHANGELOG 2.0.0 小节，落地后核对版本号 / 大小 / 安装直链 ｜ P1 ｜ 状态：待用户拍板（2026-12-24 复核：本机经代理可达 greasyfork.org，直连仍超时；GF 脚本页当前版本 1.17.2，主分支产物与 Release 为 2.0.3。推进需 GF 账号 SutCN 登录态 + reCAPTCHA 手动上传，或网页端配置 GitHub raw 自动同步，见 `release-process.md` §4.2 / §4.3）。
 
 > 历史归档：SEO-1（社交预览图上传）与 SEO-2（Wiki 首建及四页推送）已于 2026-12-16 借登录态浏览器代劳完成，连同 SEO-4 一并归档至 [`tasks-done.md`](./tasks-done.md) §1/§2。
 

@@ -139,8 +139,9 @@ export default function OverviewPage() {
         <section id='overview-trend' className='card' aria-label='采集趋势'>
           <h2 className='section-title'>采集趋势可视化</h2>
           <p className='section-desc'>
-            由 collect-dict.cjs 记录，展示最近 {Math.min(collectHistory.length, MAX_TREND)}{' '}
-            次采集的新增与移除词条变化趋势。
+            历史快照来自命令行采集轮次（data/collect-history.json），展示最近{' '}
+            {Math.min(collectHistory.length, MAX_TREND)}{' '}
+            次采集的新增与移除词条变化趋势；工作台在线采集不写入历史。
           </p>
 
           <TrendChart data={collectHistory.slice(-MAX_TREND)} />

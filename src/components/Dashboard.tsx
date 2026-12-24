@@ -69,7 +69,9 @@ export default function Dashboard({ logs, progress, onClear }: DashboardProps) {
       </div>
 
       <div className='backup-pill'>
-        {progress.type === 'idle' ? '等待首次自动备份...' : '系统自动备份已开启'}
+        {progress.type === 'idle'
+          ? '等待首次采集…'
+          : '词条结果仅保留在当前会话，可导出 JSON 后人工入库'}
       </div>
 
       <div id='engine-terminal' className='terminal'>

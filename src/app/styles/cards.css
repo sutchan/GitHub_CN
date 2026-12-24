@@ -1,11 +1,13 @@
 /*
  * GitHub 中文 · 采集工作台 — 卡片（基础 / 趋势 / 区块）
  * @file src/app/styles/cards.css
- * @version 1.13.22
+ * @version 1.13.23
+ * @date 2026-12-24
  * @description 卡片基础样式与通用区块；Data Center / Script Injector 专属样式见
  *   cards-data-center.css 与 cards-probe.css（按职责拆分）。
  */
 .card {
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);

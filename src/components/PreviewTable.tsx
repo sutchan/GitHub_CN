@@ -1,26 +1,21 @@
 /**
  * 清洗结果预览表
  * @file src/components/PreviewTable.tsx
- * @version 1.13.28
+ * @version 1.13.29
+ * @date 2026-12-24
  */
 import React from 'react';
-import type { TermEntry, TermStatus } from '@/hooks/useCollector';
+import type { TermEntry } from '@/hooks/useCollector';
 
 interface PreviewTableProps {
   terms: TermEntry[];
 }
 
-/** 词条状态的中文展示文案 */
-const STATUS_LABELS: Record<TermStatus, string> = {
-  untranslated: '待翻译',
-  translated: '已翻译',
-};
-
 export default function PreviewTable({ terms }: PreviewTableProps) {
   // 空状态：保留卡片骨架并给出下一步指引，避免用户误以为表格渲染失败（同时保留空词数徽标）
   if (terms.length === 0) {
     return (
-      <section id='preview-container' className='card' aria-labelledby='preview-empty-title'>
+      <div id='preview-container' className='card'>
         <div className='card-head'>
           <h2 className='card-title' id='preview-empty-title'>
             清洗结果预览
@@ -33,12 +28,12 @@ export default function PreviewTable({ terms }: PreviewTableProps) {
           暂无清洗结果。请先在「数据中心」粘贴探针文本或批量
           URL，再点击「开始智能清洗分析」，词条会实时显示在这里。
         </p>
-      </section>
+      </div>
     );
   }
 
   return (
-    <section id='preview-container' className='card' aria-labelledby='preview-title'>
+    <div id='preview-container' className='card'>
       <div className='card-head'>
         <h2 className='card-title' id='preview-title'>
           清洗结果预览
@@ -64,7 +59,7 @@ export default function PreviewTable({ terms }: PreviewTableProps) {
                   <td className='term-index'>{i + 1}</td>
                   <td className='term-text'>{term.text}</td>
                   <td className='right'>
-                    <span className={`badge ${term.status}`}>{STATUS_LABELS[term.status]}</span>
+                    <span className='badge untranslated'>待翻译</span>
                   </td>
                 </tr>
               ))}
@@ -72,6 +67,6 @@ export default function PreviewTable({ terms }: PreviewTableProps) {
           </table>
         </div>
       </div>
-    </section>
+    </div>
   );
 }

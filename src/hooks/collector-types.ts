@@ -23,7 +23,8 @@ export interface ProgressState {
   percent: number;
 }
 
-export type TermStatus = 'untranslated' | 'translated';
+/** 预览表仅展示待翻译词条；后端 term 事件不回传已翻译状态 */
+export type TermStatus = 'untranslated';
 
 export interface TermEntry {
   text: string;

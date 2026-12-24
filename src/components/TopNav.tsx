@@ -1,7 +1,7 @@
 /**
  * 工作台顶部导航
  * @file src/components/TopNav.tsx
- * @version 1.13.23
+ * @version 1.13.24
  * @date 2026-12-24
  * @author Sut
  * @description 服务端组件：上下布局的全局顶栏，承载品牌、页面导航与引擎状态，
@@ -25,7 +25,7 @@ export default function TopNav({ active, badge }: TopNavProps) {
   return (
     <header id='collector-topnav' className='topnav'>
       <div className='topnav-inner'>
-        <Link href='/' className='topnav-brand' aria-label='GitHub 中文 · 采集工作台 首页'>
+        <Link href='/' className='topnav-brand' aria-label='中 GitHub 中文 · 采集工作台 首页'>
           <span className='topnav-mark' aria-hidden='true'>
             中
           </span>

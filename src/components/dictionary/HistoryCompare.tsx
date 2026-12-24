@@ -2,10 +2,12 @@
 /**
  * 采集历史对比（T23 工作台 UI 接入）
  * @file src/components/dictionary/HistoryCompare.tsx
- * @version 1.13.28
+ * @version 1.13.29
+ * @date 2026-12-24
  * @description 读取服务端传入的采集历史（data/collect-history.json），选择任意两轮进行词条级
  *   对比（added / removed / changed）。两轮均含 snapshot 时用 diffDictionaries 精确对比；
- *   否则退化为逐轮统计对比展示。历史数据由采集流程写入（W5 架构决策仍待定），无数据时优雅提示。
+ *   否则退化为逐轮统计对比展示。历史快照由命令行采集轮次写入 data/collect-history.json，
+ *   工作台在线采集不落历史；无数据时优雅提示。
  */
 import { useState } from 'react';
 import { diffDictionaries } from '@/lib/dictionary/dictionary-io';
@@ -28,9 +30,10 @@ interface HistoryCompareProps {
   history: Round[];
 }
 
+/** 固定 UTC 格式，避免服务端与浏览器 locale / 时区不同引发 React 水合不一致（#418） */
 function fmtTime(t: string): string {
   const d = new Date(t);
-  return Number.isNaN(d.getTime()) ? t : d.toLocaleString();
+  return Number.isNaN(d.getTime()) ? t : d.toISOString().replace('T', ' ').slice(0, 16);
 }
 
 export default function HistoryCompare({ history }: HistoryCompareProps) {
@@ -47,7 +50,7 @@ export default function HistoryCompare({ history }: HistoryCompareProps) {
           </h2>
         </div>
         <p className='card-desc'>
-          暂无采集历史。采集流程写入 data/collect-history.json 后此处展示轮次对比。
+          暂无采集历史。历史快照来自命令行采集轮次（data/collect-history.json），工作台在线采集不写入历史。
         </p>
       </section>
     );
@@ -175,9 +178,7 @@ export default function HistoryCompare({ history }: HistoryCompareProps) {
       )}
 
       {result && !hasSnapshot && (
-        <p className='dict-error'>
-          所选轮次缺少 snapshot，无法精确词条级对比。请在采集流程中以含 snapshot 方式写入历史。
-        </p>
+        <p className='dict-error'>所选轮次缺少 snapshot，无法精确词条级对比。</p>
       )}
     </section>
   );

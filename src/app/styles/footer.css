@@ -1,7 +1,8 @@
 /*
  * GitHub 中文 · 采集工作台 — 页脚
  * @file src/app/styles/footer.css
- * @version 1.13.28
+ * @version 1.13.29
+ * @date 2026-12-24
  * @description 自 layout.css 按职责拆分：页脚版本信息与快捷导航（对齐原型 proto-footer）。
  *   页脚展示「V<版本>· build <yymmddhhmm>」（docs/coding-style.md §15）。
  */
@@ -59,6 +60,10 @@
 }
 
 .footer .footer-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px; /* WCAG 2.5.8 最小触控目标 */
+  padding: 0 .2rem;
   color: var(--muted);
   font-size: .82rem;
   text-decoration: none;
@@ -66,10 +71,10 @@
 }
 
 .footer .footer-link:hover {
-  color: var(--brand-strong);
+  color: var(--brand-ink);
 }
 
 .footer .footer-link.active {
-  color: var(--brand-strong);
+  color: var(--brand-ink); /* 白底 5.08:1，达 WCAG AA */
   font-weight: 600;
 }

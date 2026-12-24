@@ -1,7 +1,8 @@
 /*
  * GitHub 中文 · 采集工作台 — Script Injector 卡片专属样式
  * @file src/app/styles/cards-probe.css
- * @version 1.13.22
+ * @version 1.13.23
+ * @date 2026-12-24
  * @description 自 cards.css 按职责拆分：探针说明、代码块头部与语言标签。
  */
 /* Script Injector Card 优化的专有样式 */
@@ -13,6 +14,7 @@
 }
 
 .probe-instruction-box {
+  min-width: 0;
   background: var(--canvas);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm, 10px);

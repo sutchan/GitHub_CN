@@ -54,13 +54,13 @@ export default function CollectorConsole() {
 
       <section id='section-preview' className='section' aria-labelledby='h-preview'>
         <h2 id='h-preview'>清洗结果预览</h2>
-        <p className='meta'>实时归集词条，标注待翻译 / 已翻译状态</p>
+        <p className='meta'>实时归集待翻译词条</p>
         <PreviewTable terms={terms} />
       </section>
 
       <section id='section-dashboard' className='section' aria-labelledby='h-dashboard'>
         <h2 id='h-dashboard'>引擎实时处理中心</h2>
-        <p className='meta'>SSE 流式日志、进度与自动备份状态</p>
+        <p className='meta'>SSE 流式日志、进度与会话状态</p>
         <Dashboard logs={logs} progress={progress} onClear={clearLogs} />
       </section>
     </>

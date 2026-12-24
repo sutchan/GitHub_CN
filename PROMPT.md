@@ -1,6 +1,8 @@
 # 项目接力执行指令（GitHub Chinese 简体中文）
 
-适用于本仓库（用户脚本 + Next.js 词典采集工作台，Node 26 / npm / ESM + `.cjs` 脚本）。开始前先读本文件、`docs/tasks.md`、`docs/tasks-done.md` 与 `docs/development.md`（§8 版本、§9 文档同步义务）。
+你是本项目唯一执行者。目标：按 `docs/tasks.md` 逐项推进，直到全部完成且验收通过。
+
+适用于本仓库（用户脚本 + Next.js 词典采集工作台，Node 26 / npm / ESM + `.cjs` 脚本）。开始前先读本文件、`docs/tasks.md`、`docs/STATE.md`、`docs/tasks-done.md` 与 `docs/development.md`（§8 版本、§9 文档同步义务）。
 
 ## 铁律
 
@@ -14,7 +16,7 @@
 
 1. 读 `docs/tasks.md`，取第一条「未完成且未被阻塞」的任务；若只剩阻塞项或清单为空，停下如实汇报，不自行造任务。
    - 已知现状（2026-12-24）：清单仅剩 **T74**（GreasyFork 同步，状态挂起 blocked），无可直接执行任务。
-2. 读 `docs/tasks-done.md` 的最近交付记录与进度日志，确认上轮停在哪、有哪些已知坑（本项目不使用 `docs/STATE.md`）。
+2. 读 `docs/STATE.md`（本轮状态、下一步、已知坑）与 `docs/tasks-done.md` 的最近交付记录，确认上轮停在哪；`docs/STATE.md` 只记当前状态，不维护任务清单或历史进度日志。
 3. 确认基线：`git log --oneline -5`、`git status --short` 核对是否有外部/并行提交或未提交改动；跑验收命令确认基线（见下）。基线红了先修基线，不接新任务；例外见「已知基线」。
 
 ## 执行中
@@ -27,10 +29,11 @@
 
 ## 每轮结束前
 
-1. 更新 `docs/tasks.md`：完成任务移出并归档至 `docs/tasks-done.md`（含完整字段、交付版本、验收留痕）；受阻任务在原条目写明原因与阻塞状态；`docs/tasks-done.md` 追加本轮进度日志（保持原始顺序与字段）。
-2. 按需更新 `CHANGELOG.md`（`docs/development.md` §8.3 格式）；是否需要 bump 版本（版本源 `src/userscript/version.js`，7 个槽位由 `node scripts/check-version-consistency.cjs` 校验）先弹窗让用户决定，不自行拍板。纯文档变更记入 `[Unreleased]`，不升版本号。
-3. 跑验收命令并贴出真实输出（通过项与失败项如实列出）。
-4. 输出三行：本轮完成 / 下一轮第一件事 / 阻塞项。
+1. 更新 `docs/tasks.md`（完成项移出并归档至 `docs/tasks-done.md`，含完整字段、交付版本、验收留痕；受阻项写明原因与阻塞状态；`docs/tasks-done.md` 追加进度日志，保持原始顺序与字段）。
+2. 更新 `docs/STATE.md`：本轮做了什么、下一步是什么、新增的坑；只保留当前状态，不重复任务清单，历史进度日志归入 `docs/tasks-done.md`。
+3. 按需更新 `CHANGELOG.md`（`docs/development.md` §8.3 格式）；是否需要 bump 版本（版本源 `src/userscript/version.js`，7 个槽位由 `node scripts/check-version-consistency.cjs` 校验）先弹窗让用户决定，不自行拍板。纯文档变更记入 `[Unreleased]`，不升版本号。
+4. 跑验收命令并贴出真实输出（通过项与失败项如实列出）。
+5. 输出三行：本轮完成 / 下一轮第一件事 / 阻塞项。
 
 ## 停止条件
 
@@ -50,8 +53,9 @@ npm run build:userscript      # 构建 build/GitHub_zh-cn.user.js
 npm run test:unit             # node --test（全量单元测试）
 npm run validate              # 词典校验 + 翻译抽样 + tests/smoke.test.mjs
 node scripts/check-version-consistency.cjs   # 7 个版本槽位一致性
+node scripts/check-handoff-state.cjs         # docs/STATE.md 一致性与链接门禁
 npm run test:integration      # 需先构建（真实启动服务跑 API 集成测试）
-npm run format:check          # Prettier（见已知基线）
+npm run format:check          # Prettier（全量通过）
 ```
 
 - CI 顺序（`.github/workflows/ci-cd.yml`）：`lint` 作业（lint → format:check → lint:length → typecheck）→ `build` 作业（build → build:userscript → test:unit → validate）→ `integration` / `security` / `release`。
@@ -59,7 +63,7 @@ npm run format:check          # Prettier（见已知基线）
 
 ## 已知基线（2026-12-24 实测）
 
-- `npm run lint`、`lint:length`、`typecheck`、`build:userscript`、`validate`、`test:unit`、`build`、`check-version-consistency` 均通过（版本一致 `2.0.0`，7 槽位）。
-- `npm run format:check` 当前对 58 个历史文件报未通过（既有基线，不属当前任务）。不要为此全量 `prettier --write`；仅确保本次改动/新增文件通过 `npx prettier --check <files>`，如要清理基线须单列任务并先让用户选择。
-- 工作区可能留有未提交改动（文档同步、`CHANGELOG.md`、重构后的 `build/GitHub_zh-cn.user.js`）；未经用户明确要求不 commit、不 push。
-- 外部代理/并行会话可能已有新提交（历史上代码重构曾被外部提交 `c7fa531` 收走），每轮务必重新核对 `git log` 与文件实况，不依赖旧快照。
+- `npm run lint`、`lint:length`、`typecheck`、`build:userscript`、`validate`、`test:unit`（283 例）、`build`、`check-version-consistency`、`test:integration`（10 例）均通过（版本一致 `2.0.3`，7 槽位；实测 Node `v26.13.1`）。
+- `npm run format:check` 已全量转绿（2026-12-24 清理 47 个历史文件）；后续改动须保持 `npm run format:check` 通过，实现文件与脚本文件均在检查范围内。
+- 工作区当前 clean（2026-12-24 实测，HEAD `3299182` 已与 `origin/main` 同步）；未经用户明确要求不 commit、不 push。
+- 外部代理/并行会话可能随时提交或推送（历史上代码重构曾被外部提交 `c7fa531` 收走），每轮务必重新核对 `git log`、`git status` 与 `package.json` 版本，不依赖旧快照。

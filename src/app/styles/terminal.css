@@ -1,7 +1,8 @@
 /*
  * GitHub 中文 · 采集工作台 — 终端
  * @file src/app/styles/terminal.css
- * @version 1.12.9
+ * @version 1.12.10
+ * @date 2026-12-24
  */
 .terminal {
   background: var(--term-bg);
@@ -56,6 +57,12 @@
 }
 
 .term-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px; /* WCAG 2.5.8 最小触控目标 */
+  padding: 0 .35rem;
   font-size: .68rem;
   font-weight: 700;
   color: var(--rail-muted);

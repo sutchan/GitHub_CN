@@ -2,7 +2,8 @@
 /**
  * 探针脚本面板
  * @file src/components/ScriptInjector.tsx
- * @version 1.13.16
+ * @version 1.13.17
+ * @date 2026-12-24
  * @description 提供在 GitHub 页面控制台执行的文本采集探针脚本与一键复制
  */
 
@@ -93,7 +94,12 @@ export default function ScriptInjector() {
         </ol>
       </div>
 
-      <div className='code-block probe-code-wrapper'>
+      <div
+        className='code-block probe-code-wrapper'
+        tabIndex={0}
+        role='region'
+        aria-label='探针脚本文本（可横向滚动）'
+      >
         <div className='code-block-header'>
           <span className='code-lang'>JavaScript (Browser Console)</span>
         </div>

@@ -43,6 +43,9 @@ jobs:
     - name: 类型检查
       run: npm run typecheck
 
+    - name: 检查接力状态文档
+      run: node scripts/check-handoff-state.cjs
+
   # 构建项目（Next 站点 + 用户脚本产物）+ 单元测试 + 产物校验
   build:
     runs-on: ubuntu-latest

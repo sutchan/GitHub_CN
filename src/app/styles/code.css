@@ -1,9 +1,12 @@
 /*
  * GitHub 中文 · 采集工作台 — 代码块 / 标签页 / 输入字段 / 预览
  * @file src/app/styles/code.css
- * @version 1.12.9
+ * @version 1.12.10
+ * @date 2026-12-24
  */
 .code-block {
+  min-width: 0;
+  max-width: 100%;
   position: relative;
   background: var(--term-bg);
   border-radius: 10px;

@@ -1,7 +1,8 @@
 /*
  * GitHub 中文 · 采集工作台 — 词库管理台
  * @file src/app/styles/dictionary-manage.css
- * @version 1.13.22
+ * @version 1.13.23
+ * @date 2026-12-24
  * @description 自 dictionary.css 按职责拆分：管理台（T19/T24/T25）、补丁预览（T20）、
  *   采集历史对比（T23）与窄屏适配。
  */
@@ -35,6 +36,8 @@
 }
 
 .dict-select {
+  max-width: 100%;
+  min-width: 0;
   padding: .6rem .8rem;
   border-radius: 8px;
   border: 1px solid var(--border);
@@ -76,6 +79,14 @@
 
 .dict-tr:nth-child(even) {
   background: var(--canvas);
+}
+
+/* WCAG 2.5.8：逐条选择/审阅复选框触控目标 ≥ 24×24 */
+.dict-tr input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--brand);
+  cursor: pointer;
 }
 
 .dict-key code {
@@ -127,6 +138,8 @@
   display: flex;
   align-items: center;
   gap: .4rem;
+  max-width: 100%;
+  min-width: 0;
   font-size: .9rem;
   color: var(--muted);
 }

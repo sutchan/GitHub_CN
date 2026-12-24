@@ -66,6 +66,7 @@
 | 原型与页面设计 | [prototype.md](./prototype.md) | 原型文件本身在 `prototype/` |
 | 无浏览器采集（自托管服务）部署与接入 | [collect-service.md](./collect-service.md) | 对应任务 W5：自托管 `server/collect-service` 的部署、接口、接入与排查 |
 | 活动任务清单 | [tasks.md](./tasks.md) | 唯一任务清单 |
+| 接力状态 | [STATE.md](./STATE.md) | 每轮状态 / 下一步 / 已知坑，不维护任务清单或历史日志 |
 | 结构性重构方案 | [refactor-plan.md](./refactor-plan.md) | REF-1~REF-8 的诊断、阶段与验收基线 |
 | 已交付任务归档 | [tasks-done.md](./tasks-done.md) | 已交付任务追溯，不维护 |
 | 代码审查标准 / 清单 / 流程 / 配置 | [code-review/](./code-review/) | 四个文件分工见下表 |
@@ -100,6 +101,7 @@ docs/
 ├── release-process.md 发版操作手册：release workflow 机制、GitHub Release / GreasyFork 同步步骤与检查清单
 ├── prototype.md       原型与设计
 ├── tasks.md           活动任务清单
+├── STATE.md           每轮接力状态（上轮完成 / 下一步 / 已知坑）
 ├── tasks-done.md      已交付任务归档
 ├── refactor-plan.md   结构性重构方案（REF）
 ├── seo-geo.md         仓库页 SEO / GEO 优化方案（含基线与评估方法）
@@ -151,6 +153,7 @@ prototype/             prototype.html / wireframes.html / app.html（自包含�
 | 查看原型与设计令牌 | `prototype.md` + `prototype/*.html` |
 | 部署 / 接入自托管采集服务（无浏览器采集） | `collect-service.md` |
 | 查看当前任务 | `tasks.md` |
+| 查看上轮状态与已知坑 | `STATE.md`（接力规则见根目录 `PROMPT.md`） |
 | 推进结构性重构（死代码 / 桶导出 / 门面命名 / 构建边界） | `refactor-plan.md` + `tasks.md` |
 | 优化仓库页搜索表现 / 被 AI 正确引用 | `seo-geo.md` |
 | 写或改 GitHub Release 说明 | `releases/README.md` + `releases/history.md` |

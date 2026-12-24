@@ -84,9 +84,3 @@ table.terms {
   color: #7d4e00;
   border-color: rgba(125, 78, 0, .2);
 }
-
-.badge.translated {
-  background: var(--brand-soft);
-  color: var(--brand-ink);
-  border-color: rgba(46, 164, 79, .2);
-}

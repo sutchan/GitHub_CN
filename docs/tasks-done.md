@@ -189,3 +189,5 @@
 
 > **2026-12-15 README 结构优化与 llms.txt 事实同步（T70，未切版本）**：按 SEO §5 结构补齐 README——bullet 元信息改事实卡表格、新增目录 TOC 与「使用示例」节；正文补译去重描述由过时 `WeakSet` 校正为 `WeakMap` 文本基线比对；词典分册注释、userscript 子目录清单校准；开发命令表补 `typecheck` / `test:unit` / `test:integration` / `validate` / `collect-service`；相关链接补 `docs/发布流程.md`。`llms.txt` 同步滞后事实：版本 1.13.35→1.17.2、词条 458→628（8 分册），补 GreasyFork #610968 链接、正文补译口径与发布流程链接。门禁：版本 7 槽位一致 1.17.2、词典 628 唯一键、翻译抽样 18 条、229 单测绿、README 21 条相对链接 0 失效；无功能与词条变化，未切版本、未发 Release。详见 `tasks-done.md`。
 
+> **2026-12-24 工作台 P3 文案与死分支清理（T75，未切版本）**：审查采集工具箱后按确认范围只修 P3，不动采集逻辑、不补历史写入。① 预览表移除永不触发的「已翻译」状态分支：`TermStatus` 收窄为 `'untranslated'`，删除未使用的 `STATUS_LABELS` 与 `.badge.translated` 样式；② 更正 Dashboard「自动备份」误导文案为纯内存会话口径（词条仅保留当前会话，导出 JSON 后人工入库）；③ 修正历史对比与概览趋势文案，明确历史快照来自命令行采集轮次（`data/collect-history.json`），工作台在线采集不落历史；④ 同步 CollectorConsole 两处过时文案。门禁（E 盘本地副本，采集核心 lib 与 HEAD 一致）：typecheck 0 错、ESLint 0 错（5 条 userscript 引擎侧既有 warn）、词典 647 唯一键、翻译抽样 18 条、行数门禁通过、`test:unit` 283 用例全绿；未跑 `next build` / `build:userscript` / `test:integration`（工作区并行会话改动未收口，完整构建以 CI Node 26 背书）。纯文案 / 类型 / 样式清理，不影响 userscript 行为，未升版本号、未发 Release。详见 CHANGELOG.md `[Unreleased]`。
+
