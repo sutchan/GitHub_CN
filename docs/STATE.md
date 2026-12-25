@@ -12,10 +12,11 @@
 - 2026-12-24：取消跟踪 8 个误入库的 `~syncthing~*.tmp`（磁盘文件保留）并在 `.gitignore` 补忽略规则；推送 `main` 后 CI 自动发布 GitHub Release **v2.0.3**（含 `GitHub_zh-cn.user.js` 与 zip），raw 产物与 Release 版本已对齐 §4.3 前置条件。
 - 2026-12-24：旧仓库名 `GitHub_Chinese` 收敛为 `GitHub_CN`（package.json、README、llms.txt、docs/wiki、openapi、tests 与产物头 `@homepage`；`@namespace` 经用户确认保留旧名以免脚本管理器把已装用户识别为新脚本），版本升至 `2.0.4` 并重建用户脚本产物。
 - 2026-12-24：新增 `scripts/check-tracked-temps.cjs`（`npm run check:temps`）禁止临时产物被 Git 跟踪，纳入 CI lint 作业与 PROMPT 验收命令；`package.json` / `package-lock.json` 包名由 `github-chinese` 改为 `github-cn` 对齐仓库名。
+- 2026-12-24：接力推进一轮：T74 剩余步骤需 GF 网页端配置源代码同步，尝试用 IDE 内置浏览器代配置时页面显示「登录」、无可用登录态，按停止条件停下；基线门禁复核全通过（v2.0.4：lint / format / length / typecheck / version / handoff / temps / build / build:userscript / validate / 283 单测 / 10 集成测试）。
 
 ## 下一步
 
-1. **T74 剩余人工步骤**：Release v2.0.4 由本次推送触发 CI 发布，与 `main` raw 产物（2.0.4）对齐，§4.3 前置条件满足；待用户在 GreasyFork 网页端「管理 → 源代码同步」填写 `https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js`（旧名 `GitHub_Chinese` 会重定向），配置后核对 GF 脚本页版本变为 2.0.4 与安装直链生效。
+1. **T74 剩余人工步骤**：Release v2.0.4 由本次推送触发 CI 发布，与 `main` raw 产物（2.0.4）对齐，§4.3 前置条件满足；待你在 GreasyFork 网页端登录后「管理 → 源代码同步」填写 `https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js`（旧名 `GitHub_Chinese` 会重定向；2026-12-24 尝试内置浏览器代配置因未登录已停止），配置后复核 GF 脚本页版本变为 2.0.4 与安装直链生效。
 2. 按 `docs/tasks.md` 取第一条「未完成且未被阻塞」的任务；只剩待拍板项时停下如实汇报，不自行造任务；需用户拍板时用弹窗选项给出 2~4 个互斥方案，等待明确选择。
 
 ## 已知坑
@@ -28,3 +29,4 @@
 - 修改后须按需同步 7 个版本槽位（`node scripts/check-version-consistency.cjs`）并重建 `build/GitHub_zh-cn.user.js`；本文件自身由 `node scripts/check-handoff-state.cjs` 在 CI 校验版本行、小节、链接与「不重复任务清单」；未经用户明确要求不 commit、不 push。
 - 远程仓库已更名为 `sutchan/GitHub_CN`（旧 `GitHub_Chinese` 会重定向，推送/raw 链接请用新名）；`~syncthing~*.tmp` 已加入 `.gitignore`，提交前留意 `git status` 不再混入同步临时文件。
 - `npm run check:temps`（`scripts/check-tracked-temps.cjs`）已在 CI 拦截 `~syncthing~*`、`*.sync-conflict-*`、`.tmp/` 与 `*.tmp` 被跟踪；产物头 `@namespace` 仍保留 `GitHub_Chinese`（用户确认，勿擅改）。
+- GreasyFork 管理配置（源代码同步）需登录态；IDE 内置浏览器当前页面显示「登录」、无可用登录态，禁止绕过登录或伪造，需用户登录后手动配置，或由用户提供可用登录态后再尝试代配置。
