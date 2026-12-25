@@ -49,6 +49,12 @@ jobs:
     - name: 检查临时文件未入库
       run: node scripts/check-tracked-temps.cjs
 
+    - name: 检查 PROMPT 验收命令与 CI 对齐
+      run: node scripts/check-prompt-alignment.cjs
+
+    - name: 检查旧仓库名无残留
+      run: node scripts/check-repo-name.cjs
+
   # 构建项目（Next 站点 + 用户脚本产物）+ 单元测试 + 产物校验
   build:
     runs-on: ubuntu-latest

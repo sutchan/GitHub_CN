@@ -55,11 +55,13 @@ npm run validate              # 词典校验 + 翻译抽样 + tests/smoke.test.m
 node scripts/check-version-consistency.cjs   # 7 个版本槽位一致性
 node scripts/check-handoff-state.cjs         # docs/STATE.md 一致性与链接门禁
 npm run check:temps                          # 禁止临时文件（~syncthing~*、*.tmp、.tmp/）被 Git 跟踪
+node scripts/check-prompt-alignment.cjs      # PROMPT 验收命令与 CI 门禁命令对齐
+node scripts/check-repo-name.cjs             # 当前事实文档/代码不得残留旧仓库名 GitHub_Chinese
 npm run test:integration      # 需先构建（真实启动服务跑 API 集成测试）
 npm run format:check          # Prettier（全量通过）
 ```
 
-- CI 顺序（`.github/workflows/ci-cd.yml`）：`lint` 作业（lint → format:check → lint:length → typecheck → check-handoff-state → check-tracked-temps）→ `build` 作业（build → build:userscript → test:unit → validate）→ `integration` / `security` / `release`。
+- CI 顺序（`.github/workflows/ci-cd.yml`）：`lint` 作业（lint → format:check → lint:length → typecheck → check-handoff-state → check-tracked-temps → check-prompt-alignment → check-repo-name）→ `build` 作业（build → build:userscript → test:unit → validate）→ `integration` / `security` / `release`。
 - 只改文档/测试/局部代码时至少运行受影响的最小集合；交付前应跑对应完整集合，并以 CI 全绿为最终门禁。本机无满足版本要求的 Node 时不得声称测试通过。
 
 ## 已知基线（2026-12-24 实测）
