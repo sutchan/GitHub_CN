@@ -17,6 +17,9 @@
 
 ## [Unreleased]
 
+### Docs（README 精简重写）
+- **README 精简**：删除重复的事实卡 / 目录 / 长篇使用示例 / 工作原理 / 项目结构 / 关键词段，重组为「核心特性 → 安装 → 使用 → 配置项 → 词典采集工作台 → 常见问题 → 开发与验证 → 相关链接 → 许可证」；按源码校准配置面板 5 个开关及默认值、工作台环境变量表与 `npm` 命令说明，FAQ 补充旧文件名 / 旧 `@namespace` 需重新安装的说明。纯文档改动，不升版本号。
+
 ### Changed（目录结构优化与命名校准）
 - **`src/lib` 按域拆分**：平铺的 27 个模块重组为 `collect/`（采集与浏览器池）、`dictionary/`（词典读写与指标）、`http/`（请求体 / 鉴权 / SSE）三个子目录，共享模块 `build-id.js`、`temp-paths.js`、`download-json.ts` 留根；同步全部 import、测试路径与文档引用。
 - **命名归位**：`google-analytics.tsx` → `GoogleAnalytics.tsx`；`DictionaryHelper.tsx` 移入 `components/dictionary/`；`src/i18n/entry-rules.js` → `src/utils/entryRules.js`（移除仅剩单文件的 `src/i18n/` 目录）；`scripts/build/moduleGraph.cjs` → `module-graph.cjs`；8 个 `tests/*.test.cjs` 统一为 ESM `.test.mjs`（含 `collect-dict.test.mjs` 改用 `import` 并修复临时目录泄漏）；`docs/发布流程.md` → `docs/release-process.md`。

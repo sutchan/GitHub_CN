@@ -90,7 +90,7 @@
 ## 3. 文档地图
 
 ```
-README.md              使用者入口（安装 / 功能 / 结构 / 命令）
+README.md              使用者入口（核心特性 / 安装 / 使用 / 配置项 / 常见问题 / 命令）
 CHANGELOG.md           版本变更记录
 docs/
 ├── README.md          本索引 + 术语表 + SSOT

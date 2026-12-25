@@ -1,148 +1,93 @@
 # GitHub 汉化插件（离线词典·不动机翻）
 
-GitHub Chinese Localizer —— 把 GitHub 全站界面一键变成简体中文的浏览器用户脚本：**本地词典、离线翻译、不改动页面布局、不动机翻**。
+GitHub 简体中文用户脚本：内置本地词典，将 `github.com` 与 `docs.github.com` 的界面文案翻译为简体中文。翻译过程离线、不上传页面内容、不改变页面布局，只做术语级替换而非整页机翻。
 
 [![License: GPL-2.0](https://img.shields.io/github/license/sutchan/GitHub_CN?color=blue)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/sutchan/GitHub_CN?display_name=tag&color=green)](https://github.com/sutchan/GitHub_CN/releases)
 [![Stars](https://img.shields.io/github/stars/sutchan/GitHub_CN?color=yellow)](https://github.com/sutchan/GitHub_CN/stargazers)
-[![Last commit](https://img.shields.io/github/last-commit/sutchan/GitHub_CN)](https://github.com/sutchan/GitHub_CN/commits/main)
 
 ![GitHub 汉化插件：GitHub 全站界面一键汉化，离线词典不动机翻](docs/assets/social-preview.jpg)
 
 > 当前版本：**v2.2.0**（版本单一来源：`src/userscript/version.js`）
 
-## 事实卡
+## 核心特性
 
-| 项 | 内容 |
-|----|------|
-| 项目类型 | 浏览器用户脚本（Tampermonkey / Violentmonkey / Greasemonkey） |
-| 翻译方式 | 内置本地词典（647 条界面词条，8 个分册）+ Trie 部分匹配 |
-| 运行时依赖 | 无，只需浏览器 + 脚本管理器 |
-| 技术栈 | JavaScript（ES Modules）+ 原生 DOM；另附 Next.js 16 词典采集工作台 |
-| 生效域名 | `github.com`、`docs.github.com` |
-| 许可证 | [GPL-2.0](LICENSE) |
-
-## 目录
-
-- [功能概览](#功能概览)
-- [安装](#安装)
-- [使用示例](#使用示例)
-- [常见问题](#常见问题)
-- [工作原理](#工作原理)
-- [词典采集工作台](#词典采集工作台)
-- [项目结构](#项目结构)
-- [开发命令](#开发命令)
-- [相关链接](#相关链接)
-- [许可证](#许可证)
-
-## 功能概览
-
-| 能力 | 说明 |
+| 特性 | 说明 |
 |------|------|
-| 即时汉化 | 页面加载后自动翻译，无网络往返；切换页面与懒加载内容同样生效 |
-| 覆盖全面 | 仓库、Issues、Pull Request、设置、通知、Codespaces、Explore、Wiki、Actions、Projects、`docs.github.com` |
-| 正文补译 | README / 文件页 / Wiki 的术语级替换，跳过代码块、行内代码与链接地址，可开关 |
-| 部分匹配 | 基于 Trie 的句内词汇替换，可开关；超过 120 字符的长句不做部分匹配，避免误伤 |
-| 不破坏布局 | 只改写元素自身文本节点，不摘除 / 回插任何元素，React 页面不会因结构变动而卡住 |
-| 动态内容 | MutationObserver 监听增量渲染，SPA 路由切换后自动重建翻译范围；全局导航与个人 / 组织页 header 内的标签栏同样纳入观察 |
-| 性能可控 | 注册表对账 + 时间片批处理 + 变更队列去重；容器节点不做文本快照 |
-| 配置面板 | 右下角可拖动浮动按钮，调整部分匹配、页面内容翻译、译文缓存等开关，并查看耗时 / 命中率 |
-| 离线运行 | 词典内置脚本，翻译过程不联网、不上传页面内容；仅「检查新版本」访问 `raw.githubusercontent.com` |
+| 离线词典汉化 | 内置 8 个分册、647 条界面词条，本地查表翻译；仅「检查更新」访问 `raw.githubusercontent.com` |
+| 覆盖范围 | 仓库、Issues、Pull Request、Actions、Projects、设置、通知、Codespaces、Explore、Wiki；私有仓库可用，自建 GitHub Enterprise 不支持 |
+| 正文术语补译 | 仅对 README / 文件页 / Wiki 的 `.markdown-body` 做词典命中词的替换，跳过代码块、行内代码与链接地址；可单独关闭 |
+| 部分匹配 | 基于 Trie 的句内词汇替换，可关闭；超过 120 字符的长文本只做精确匹配，避免误伤 |
+| 动态内容 | 单一 `MutationObserver` 跟随 SPA 路由与懒加载渲染；React 回写原文后，下一轮对账自动恢复中文 |
+| 不破坏布局 | 只原地改写文本节点，不移动或摘除元素；注册表对账 + 时间片批处理 + 变更队列去重，避免拖慢页面 |
 
 ## 安装
 
-1. **安装脚本管理器**：Chrome / Edge / Firefox / Safari 任选 [Tampermonkey](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo) 等管理器。
-2. **安装脚本**：点击 **[一键安装](https://github.com/sutchan/GitHub_CN/raw/refs/heads/main/build/GitHub_zh-cn.user.js)**，在管理器中确认「安装」。安装地址指向仓库内构建产物，因此 `build/GitHub_zh-cn.user.js` 必须纳入版本控制；只改 `src/` 需重新构建才会生效。也可从 [GreasyFork](https://greasyfork.org/zh-CN/scripts/610968) 安装（脚本页提供托管更新源）。
-3. **刷新 GitHub**：打开任意 GitHub 页面即为中文。右下角浮动按钮可打开配置面板，也可通过管理器菜单使用「打开配置面板」「立即翻译页面」。
+1. 安装脚本管理器（Tampermonkey / Violentmonkey / Greasemonkey 等）。
+2. 点击 **[一键安装](https://github.com/sutchan/GitHub_CN/raw/refs/heads/main/build/GitHub_zh-cn.user.js)**，在管理器中确认「安装」；也可从 [GreasyFork](https://greasyfork.org/zh-CN/scripts/610968) 安装。安装地址指向仓库内构建产物 `build/GitHub_zh-cn.user.js`。
+3. 打开或刷新任意 GitHub 页面即生效（`@run-at document-idle`，首次加载可能延迟 1–2 秒）。
 
-## 使用示例
+## 使用
 
-- **首屏汉化**：安装并刷新 `github.com` 后，顶部主导航（Code / Issues / Pull requests / Actions / Projects / Settings 等）、侧边栏与按钮文案即显示简体中文；仓库 README 中命中词典的界面术语同步替换，代码块、仓库名、分支名与提交信息保持原文。
-- **面板调节**：点击右下角浮动按钮打开配置面板，可分别开关「部分匹配」「翻译页面内容」「译文缓存」，并查看本轮翻译耗时与命中率；不需要正文补译时可单独关闭。
-- **跨页与增量**：从仓库页进入 Issues、Pull Request、设置或个人 / 组织页，SPA 跳转后新渲染的标签栏、菜单与懒加载内容会自动补译；React 回写原文的节点在下一轮观察时也会重新译回中文。
+- 页面自动汉化；右下角浮动按钮打开配置面板，脚本管理器菜单中也可使用「打开配置面板」「立即翻译页面」。
+- 从仓库页跳转到 Issues、PR、设置或个人 / 组织页时，新渲染的菜单、标签栏与懒加载内容会自动补译。
+- 如只想翻译界面、不改 README 正文，在面板关闭「翻译页面内容（README / 文件正文）」。
 
-## 常见问题
+## 配置项
 
-**安装后还是英文？** 先确认脚本已启用，再硬刷新（`Ctrl+F5`）。脚本以 `document-idle` 注入，首次加载可能晚 1–2 秒。非 `github.com` / `docs.github.com`（如自建 GitHub Enterprise）不会运行。
+### 用户脚本面板
 
-**翻译会不会拖慢 GitHub？** 不做全页扫描。候选元素只按「直接文本子节点」判定，容器不做文本快照，长文本不做部分匹配；基准测试在 6000+ 节点、4500 候选元素的页面上约 1.3 秒完成首轮翻译（jsdom 实测）。
+| 选项 | 默认 | 说明 |
+|------|------|------|
+| 启用调试模式 | 关 | 在控制台输出调试日志 |
+| 启用部分匹配 | 开 | 句内词典词汇替换（基于 Trie） |
+| 翻译页面内容（README / 文件正文） | 开 | `.markdown-body` 内的术语级补译 |
+| 自动检查更新 | 开 | 每 24 小时检查一次脚本更新 |
+| 启用翻译缓存 | 开 | 缓存已查询的词条结果 |
 
-**和浏览器整页翻译有什么区别？** 整页机器翻译会把代码块、仓库名、分支名一起改写；本项目是术语级替换，只动界面文案与正文命中的词条，代码与链接地址保持原样，结果稳定可预期。
+### 工作台环境变量（可选）
 
-**README 正文会被整段翻译吗？** 不会。正文补译沿用本地词典与「120 字符以上只做精确匹配」上限，只有命中词条的片段替换，长英文句子保持原句，呈中英混排；不需要时可在面板关闭「翻译页面内容」。
-
-**支持私有仓库与 Enterprise 吗？** 私有仓库界面同样翻译（词典在浏览器本地运行，不依赖仓库权限）；**自建 GitHub Enterprise 域名不支持**，脚本 `@match` 只覆盖 `github.com` 与 `docs.github.com`。
-
-**升级后收不到更新？** 旧版本文件名为 `GitHub_i18n.user.js`，其 `@updateURL` 指向旧路径，重命名后无法自动更新。请按「一键安装」重新安装新脚本（`GitHub_zh-cn.user.js`），之后即可正常自动更新。
-
-**想补词条或修正翻译？** 词典按分册放在 `src/dictionaries/`（清单见 `registry.js`），键保持页面原文、值为简体中文。改完跑 `npm run lint:dict` 与 `npm run lint:i18n`，按 [CONTRIBUTING.md](.github/CONTRIBUTING.md) 提 PR；也可直接开 Issue 贴出原文与期望译法。
-
-**可以商用或二次分发吗？** 可以，但须遵守 [GPL-2.0](LICENSE)：分发衍生物需保留同样许可并公开源码。
-
-## 工作原理
-
-1. **词典查表**：初始化时合并 8 个分册（647 条词条），构建哈希表与 Trie；查询顺序为「精确命中 → 大小写不敏感 → 部分匹配」。
-2. **元素选择**：只挑「自身直接文本节点且可见」的元素，跳过 `markdown-body` / `blob-code` / 编辑器等内容型容器，避免把用户内容当界面文案。
-3. **正文补译**：单独遍历 `.markdown-body` 文本节点，跳过 `pre` / `code` / 高亮片段与链接地址，逐节点走同一份词典；注册表按节点记录原文 / 译文 / 上次写入值，当前值与上次写入值一致才跳过，被回写原文时复用译文恢复，内容变更则重新查词。
-4. **原地改写与增量维护**：直接改文本节点 `nodeValue`，不移动、不摘除、不重排；页面监控以单一 `MutationObserver` 监听整棵文档，变更进入队列按时间片对账，路由切换后整页重新对账，React 回写英文的节点在下一轮观察时自动恢复中文。
+| 变量 | 用途 | 默认 |
+|------|------|------|
+| `COLLECT_API_TOKEN` | 配置后 `/api/collect`、`/api/batch-collect`、`/api/dictionary/suggest` 要求 `Authorization: Bearer <token>` | 未配置→不鉴权 |
+| `COLLECT_RATE_LIMIT` / `COLLECT_RATE_WINDOW_MS` | 采集 / 词典接口每 IP 限流次数与窗口 | `30` 次 / `60000` ms |
+| `COLLECT_TRUSTED_IP_HEADER` | 位于 Cloudflare / EdgeOne / Nginx 之后时，指定边缘覆写的真实 IP 头（如 `cf-connecting-ip`） | 未配置→不信任代理头 |
+| `COLLECT_SERVICE_URL` | 工作台将采集请求代理到独立采集服务并透传 SSE | 未配置→本地采集 |
+| `COLLECT_SERVICE_TOKEN` | 独立采集服务鉴权密钥；公网部署时工作台与采集服务须配置同一值 | 未配置→不鉴权 |
+| `COLLECT_SERVICE_PORT` | 独立采集服务监听端口 | `8787` |
+| `GHZH_LLM_KEY` | 词典建议的可选 LLM 增强（OpenAI 兼容接口）；失败时降级为仅翻译记忆。可用 `GHZH_LLM_ENDPOINT` / `GHZH_LLM_MODEL` / `GHZH_LLM_TIMEOUT_MS` 覆盖端点、模型与超时 | 未配置→仅翻译记忆 |
 
 ## 词典采集工作台
 
-仓库附带一个基于 Next.js 16 的本地采集工作台，用于从 GitHub 原生界面抓取 UI 词条并沉淀为词典；它不参与用户脚本运行，只是词条生产线。
+仓库附带基于 Next.js 16 的词典采集工作台，用于从 GitHub 原生界面抓取 UI 词条并沉淀为本地词典，不参与用户脚本运行。
 
 ```bash
 npm ci
-npm run dev     # http://localhost:3000
+npm run dev              # http://localhost:3000
+npm run collect-service  # 可选：启动独立采集服务（默认端口 8787）
 ```
 
-能力：探针脚本一键复制 → 文本粘贴 / 批量 URL 采集 → SSE 实时日志与进度 → 词条预览 → 导出 JSON。词典分析在服务端进程内完成（`src/lib/collect/text-analysis.js`），与用户脚本共享同一份词典数据；命令行工具 `scripts/collect-dict.cjs` 用于离线生成报告与历史。
+- 能力：探针脚本复制 → 文本 / 批量 URL 采集 → SSE 实时日志与进度 → 词条预览与导出；分析在服务端进程内完成，与用户脚本共用同一份词典数据。
+- 批量 URL 采集优先使用可选依赖 `puppeteer-core` 与本机 Chrome / Edge；无浏览器环境自动回退服务端 `fetch`（逐跳重定向与 SSRF 校验、轻量 HTML 文本提取）。
+- 自托管采集服务适合需要真实浏览器渲染或集中分流的场景；配置 `COLLECT_SERVICE_URL` 后工作台代理其 SSE 接口，上游不可用时回退本地采集。公网部署请同时配置 `COLLECT_API_TOKEN` 与 `COLLECT_SERVICE_TOKEN`，详见 [deployment.md](docs/deployment.md)。
 
-- **浏览器依赖（可选 + 自动回退）**：批量 URL 采集优先使用可选依赖 `puppeteer-core` 与系统已安装的 Chrome / Edge；无浏览器环境（如 Vercel serverless）自动回退服务端 fetch 抓取（逐跳重定向 SSRF 校验、轻量 HTML 文本提取），批量采集开箱即用，不再向 UI 暴露开发者指令。
-- **独立采集服务（可选增强）**：需要真实浏览器渲染页面或集中分流时，可将采集引擎抽离为自托管 Node 服务（`npm run collect-service`，监听 `COLLECT_SERVICE_PORT`，默认 8787）；配置 `COLLECT_SERVICE_URL` 后由 `src/lib/collect/collect-service-client.js` 代理并透传 SSE，未配置或上游不可用时回退本地采集（fetch 回退兜底）。
-- **令牌鉴权（公网必配）**：采集服务默认无鉴权，仅适用本机 / 内网。公网部署须在**两端配置同一个密钥**——服务侧 `COLLECT_SERVICE_TOKEN` 对 `/api/*` 强制校验 `Authorization: Bearer <token>`（恒定时间比对，`/health` 放行），应用侧设同名变量；只配一边会导致 401 或鉴权形同虚设。
-- **API 限流与 IP 头信任**：接口默认按客户端 IP 限流（60s 30 次，`COLLECT_RATE_LIMIT` / `COLLECT_RATE_WINDOW_MS` 可调）。代理头在直达链路上可伪造，限流默认不读取任何代理头；部署在 Cloudflare / EdgeOne / Nginx 之后时，须显式设置 `COLLECT_TRUSTED_IP_HEADER` 为边缘保证覆写的头，才按真实 IP 分桶。
+## 常见问题
 
-## 项目结构
+**安装后仍显示英文？** 确认脚本已启用并硬刷新（`Ctrl+F5`）。仅 `github.com` 与 `docs.github.com` 生效，自建 GitHub Enterprise 域名不支持。
 
-```
-src/
-├── app/                     # 词典采集工作台（Next.js 16 App Router）
-│   ├── api/                 # collect / batch-collect（SSE）+ dictionary/suggest（JSON）
-│   ├── overview|coverage|dictionary/   # 指标 / 覆盖率看板 / 词典助手 + 词库管理台
-│   └── styles/              # 工作台模块化 CSS
-├── components/              # 工作台组件（服务端外壳 + 'use client' 客户端岛）
-├── hooks/                   # 工作台状态 Hook（useCollector 等）
-├── lib/                     # 工作台服务端逻辑（collect/ 采集内核 / dictionary/ 词典与指标 / http/ 守卫与 SSE）
-├── dictionaries/            # 翻译词典（8 分册：nav / repo / pr / issue / miscOrganization / miscMarketing / miscActions / explore）
-├── userscript/             # 用户脚本引擎（main / core / translation-core / page-monitor / ui / config / updateNotification / versionChecker）
-├── utils/                   # 双端共用工具（含 entryRules.js 词条口径）
-└── proxy.ts                 # 安全响应头（Next 16 取代 middleware）
-prototype/                   # 设计系统与高保真原型（单文件自包含 HTML）
-scripts/                     # 构建、行数门禁、版本一致性、词典采集工具链
-server/collect-service/      # 独立采集服务（自托管 Node 服务）
-build/                       # 用户脚本构建产物（纳入版本控制）
-data/                        # 运行期生成数据（collect-history.json，纳入版本控制）
-docs/                        # 项目规范文档（唯一权威正文，入口 docs/README.md）
-```
+**会改写代码块、仓库名或提交信息吗？** 不会。仅替换界面文案与正文命中的词条，代码块、行内代码、链接地址、仓库名、分支名与提交信息保持原文；长英文句子不做整句机翻。
 
-> `prototype/` 是轻量高保真预览（评审 / 演示用途），仅前端静态资源，不接真实采集后端、不含持久化；`src/app` 才是正式的采集 / 审阅 / 词典沉淀运行环境，改造以工作台为准。直接用浏览器打开 [prototype/prototype.html](prototype/prototype.html) 即可预览。
+**和浏览器整页翻译有什么区别？** 整页机翻会连带改写代码、仓库名与分支名；本项目使用本地词典做术语级替换，结果稳定可预期。
 
-## 开发命令
+**会拖慢 GitHub 吗？** 不做全页扫描，只处理可见的直接文本节点，容器节点不做文本快照；长文本不做部分匹配。jsdom 基准中 6000+ 节点、4500 候选元素约 1.3 秒完成首轮翻译。
 
-| 命令 | 说明 |
-|------|------|
-| `npm run build` / `build:web` | 构建 Next.js 采集工作台 |
-| `npm run build:userscript` | 构建用户脚本 → `build/GitHub_zh-cn.user.js`（须纳入版本控制） |
-| `npm run dev` | 启动 Next.js 采集工作台 |
-| `npm run collect-service` | 启动独立采集服务（默认端口 8787） |
-| `npm run lint` / `lint:fix` | 代码检查 / 自动修复 |
-| `npm run lint:length` | 单文件行数门禁（≤ 200 行） |
-| `npm run typecheck` | TypeScript 类型检查 |
-| `npm run lint:dict` / `lint:i18n` | 词典结构校验 / 翻译抽样回归 |
-| `npm run format` / `format:check` | 代码格式化 / 格式校验 |
-| `npm run validate` | 词典完整性 + 翻译抽样校验 |
-| `npm test` | 完整流水线：lint → 长度门禁 → 工作台构建 |
-| `npm run dict:collect -- <文件>` | 采集文本文件中的待翻译词条 |
+**如何更新？** 脚本每 24 小时自动检查一次，也可重新点击「一键安装」。若此前安装的是旧文件名 `GitHub_i18n.user.js` 或 2.2.0 之前指向旧仓库名的 `@namespace` 版本，可能无法自动更新，请通过一键安装链接或 GreasyFork 重新安装新脚本。
+
+**如何补词条或反馈？** 词典按分册位于 `src/dictionaries/`（清单见 `registry.js`），键保持页面原文、值为简体中文；修改后执行 `npm run lint:dict` 与 `npm run lint:i18n`，按 [CONTRIBUTING.md](.github/CONTRIBUTING.md) 提交 PR，或到 [Issues](https://github.com/sutchan/GitHub_CN/issues) 反馈原文与期望译法。
+
+**可以商用或二次分发吗？** 可以，但须遵守 [GPL-2.0](LICENSE)：分发衍生物需保留相同许可并公开源码。
+
+## 开发与验证
 
 ```bash
 git clone https://github.com/sutchan/GitHub_CN.git
@@ -151,7 +96,20 @@ npm ci
 npm test
 ```
 
-贡献流程、提交规范与审查要求见 [CONTRIBUTING.md](.github/CONTRIBUTING.md)，社区行为规范见 [CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md)。
+| 命令 | 说明 |
+|------|------|
+| `npm run build` / `build:web` | 构建 Next.js 工作台 |
+| `npm run build:userscript` | 构建用户脚本 → `build/GitHub_zh-cn.user.js`（须纳入版本控制） |
+| `npm run dev` | 启动工作台（`http://localhost:3000`） |
+| `npm run lint` / `format:check` / `typecheck` | 代码检查 / 格式校验 / TypeScript 类型检查 |
+| `npm run lint:length` | 单文件行数门禁（≤ 200 行） |
+| `npm run lint:dict` / `lint:i18n` | 词典结构校验 / 翻译抽样回归 |
+| `npm run validate` | 词典完整性 + 翻译抽样校验 |
+| `npm test` | lint → 行数门禁 → 词典 / 翻译校验 → 工作台构建 |
+| `npm run dict:collect -- <文件>` | 从指定文本文件采集待翻译词条 |
+| `npm run collect-service` | 启动独立采集服务（默认端口 8787） |
+
+贡献流程与审查要求见 [CONTRIBUTING.md](.github/CONTRIBUTING.md)，行为规范见 [CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md)，开发规范入口见 [docs/development.md](docs/development.md) 与 [docs/coding-style.md](docs/coding-style.md)。
 
 ## 相关链接
 
@@ -159,19 +117,12 @@ npm test
 |------|------|
 | 安装（最新产物） | [build/GitHub_zh-cn.user.js](https://github.com/sutchan/GitHub_CN/raw/refs/heads/main/build/GitHub_zh-cn.user.js) · [GreasyFork](https://greasyfork.org/zh-CN/scripts/610968) |
 | 版本记录 | [CHANGELOG.md](CHANGELOG.md) · [Releases](https://github.com/sutchan/GitHub_CN/releases) |
-| 发版与分发 | [docs/release-process.md](docs/release-process.md)（CI Release / GitHub Release / GreasyFork 同步步骤与检查清单） |
-| 问题反馈 | [Issues](https://github.com/sutchan/GitHub_CN/issues) · [Bug 模板](.github/ISSUE_TEMPLATE/bug_report.md) |
-| 功能建议 | [Feature 模板](.github/ISSUE_TEMPLATE/feature_request.md) |
-| 安全漏洞 | [.github/SECURITY.md](.github/SECURITY.md)（请勿公开提交） |
-| 支持与联系 | [.github/SUPPORT.md](.github/SUPPORT.md) |
-| 文档入口 | [docs/README.md](docs/README.md)（SSOT、术语表、文档地图） |
-| 项目概览 / 架构 | [docs/project.md](docs/project.md) · [docs/architecture.md](docs/architecture.md) |
-| 开发规范 | [docs/development.md](docs/development.md) · [docs/coding-style.md](docs/coding-style.md) |
-| 仓库页 SEO/GEO 方案 | [docs/seo-geo.md](docs/seo-geo.md) |
+| 问题与建议 | [Issues](https://github.com/sutchan/GitHub_CN/issues) · [SUPPORT.md](.github/SUPPORT.md) |
+| 安全漏洞 | [SECURITY.md](.github/SECURITY.md)（请勿公开提交） |
+| 文档与架构 | [docs/README.md](docs/README.md) · [docs/project.md](docs/project.md) · [docs/architecture.md](docs/architecture.md) |
+| 发布流程 | [docs/release-process.md](docs/release-process.md) |
 | AI 可读摘要 | [llms.txt](llms.txt) |
 
 ## 许可证
 
 [GNU General Public License v2.0](LICENSE)。分发衍生物需保留同一许可并公开源码。
-
-<sub>关键词：GitHub 汉化 · GitHub 中文化 · GitHub 简体中文 · GitHub 界面翻译 · GitHub 中文化插件 · 离线词典 · 不动机翻 · 油猴脚本 · Tampermonkey 用户脚本 · GitHub Chinese Localizer · GitHub Chinese · GitHub localization · userscript</sub>
