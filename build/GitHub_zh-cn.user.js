@@ -2,7 +2,7 @@
 // @name         GitHub 汉化插件（离线词典·不动机翻）
 // @name:en      GitHub Chinese Localizer
 // @namespace    https://github.com/sutchan/GitHub_CN
-// @version      2.2.2
+// @version      2.3.0
 // @description  GitHub 界面汉化油猴脚本：内置离线本地词典，翻译过程零网络请求，只翻界面与 README 术语，代码块、仓库名、用户名、提交信息保持原文；跟随 SPA 路由与懒加载内容，带可拖动配置面板。
 // @description:en  Offline local dictionary that localizes the GitHub UI into Simplified Chinese; code blocks, repo names and commit messages stay original. Follows SPA navigation and lazy-loaded content; includes a draggable configuration panel.
 // @author       Sut
@@ -33,7 +33,7 @@
 /**
  * 版本信息模块
  * @file src\userscript\version.js
- * @version 2.2.2
+ * @version 2.3.0
  * @date 2026-12-25
  * @author Sut
  * @description 统一管理 GitHub Chinese 简体中文的版本信息
@@ -44,7 +44,7 @@
  * @type {string}
  * @description 这是项目的单一版本源，所有其他版本号引用都应从此处获取
  */
-const VERSION = '2.2.2';
+const VERSION = '2.3.0';
 
 /**
  * 当前发版日期（YYYY-MM-DD）
@@ -1061,6 +1061,7 @@ const repoDictionary = {
   'releases published': '已发布发行版本',
   'View as data table, Chart': '以数据表查看，图表',
   'End of interactive chart.': '交互式图表结束。',
+  person: '人',
 
   // ===== 提交 =====
   'Commit changes': '提交更改',
@@ -2253,6 +2254,16 @@ const STATS_PATTERN_RULES = [
     name: 'view-as-data-table',
     re: /^View as data table,\s*(.+)$/i,
     build: (m) => `以数据表查看，${m[1]}`,
+  },
+  {
+    name: 'wiki-edited-page',
+    re: /^(.+?)\s+edited this page$/i,
+    build: (m) => `${m[1]} 编辑了此页面`,
+  },
+  {
+    name: 'page-number',
+    re: /^Page\s+(\d+)$/i,
+    build: (m) => `第 ${m[1]} 页`,
   },
   {
     name: 'standalone-and',
