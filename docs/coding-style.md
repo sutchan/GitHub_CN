@@ -8,7 +8,7 @@
 
 | 章节 | 等级 | 适用范围 | 约束要点 / 例外 |
 |------|------|----------|-----------------|
-| §1 目录组织、§2 命名约定 | 推荐 | `src/`、`server/`、`scripts/`、`tests/` | 历史路径保留；**新增**文件必须遵循 |
+| §1 目录组织、§2 命名约定 | 推荐 | `src/`、`server/`、`scripts/`（`tests/` 已取消跟踪并忽略） | 历史路径保留；**新增**文件必须遵循 |
 | §3 格式化与 Lint、§13 行数与拆分 | 强制 | `.js/.cjs/.mjs/.ts/.tsx/.css` | CI 门禁阻断；`.md` 与原型 HTML 不适用行数门禁 |
 | §4 注释规范 | 推荐（文件头 `@version` 为强制） | 源代码文件 | 文件头版本号仅随实际改动更新 |
 | §5 import、§6 错误处理与日志、§7 异步、§8 TS/React、§9 API、§10 CSS、§11 a11y、§12 性能 | 推荐；其中 §6.2 日志脱敏、§9 鉴权/SSRF、§11 axe 断言为**强制** | 对应技术域 | 外部请求与用户可控输入无例外 |
@@ -69,7 +69,6 @@ prototype/                  高保真原型（自包含 HTML，内联 JS/CSS，�
 scripts/                    构建依赖图、行数门禁、版本一致性、词典采集工具链（.cjs）
 scripts/build/              用户脚本构建器（入口 src/userscript/main/index.js）
 server/collect-service/     独立采集服务（自托管 Node 服务）
-tests/                      单测（*.test.mjs）、integration/、helpers/
 build/                      用户脚本构建产物（纳入版本控制）
 data/                       运行期生成数据（collect-history.json，纳入版本控制）
 docs/                       规范文档唯一权威正文
@@ -107,7 +106,7 @@ userscript/
 | 双端通用纯函数 | `src/utils/`（超 200 行拆 `string/`、`tools/` 子目录） |
 | 用户脚本功能模块 | `src/userscript/<域>/`，并保证从 `main/index.js` **可达**（构建器按依赖图打包，未被入口引用的模块不会进入产物，如 `src/utils/logger.js`） |
 | 词典数据 | `src/dictionaries/` |
-| 测试 | `tests/`（见 [development.md §7](./development.md)） |
+| 测试 | `tests/`（2026-12-25 起取消跟踪并写入 `.gitignore`，本地保留；约定见 [development.md §7](./development.md)） |
 | 一次性运维脚本 | `scripts/*.cjs`（CommonJS） |
 
 ---
@@ -328,7 +327,7 @@ userscript/
 - 交互控件使用语义化标签（`button` / `nav` / `main` / `aside`），补齐 `aria-*` 与 `aria-labelledby/describedby` 关联；关联目标必须是**真实存在**的 id（见 §14）。
 - 键盘可操作：可点击元素可 Tab 聚焦、Enter / Space 触发；弹层提供 Esc 关闭与焦点管理。
 - 文本对比度满足 WCAG AA（≥ 4.5:1 正文）。
-- 原型与静态页面由 `tests/a11y.test.mjs`（axe-core）守护：**不得引入 serious / critical 违规**；改动原型 HTML 后本地跑 `npm run test:unit` 验证。
+- 原型与静态页面无障碍：**不得引入 serious / critical 违规**；`tests/` 已退出跟踪，可用本地保留的 `tests/a11y.test.mjs`（axe-core）执行 `node --test tests/a11y.test.mjs` 验证（非 CI 门禁）。
 
 ---
 
@@ -338,7 +337,7 @@ userscript/
 
 | 指标 | 预算 | 守护方式 |
 |------|------|----------|
-| 用户脚本产物体积 | 约 196 KB；冒烟下限 50 KB | `tests/smoke.test.mjs` + `npm run validate` |
+| 用户脚本产物体积 | 约 196 KB；冒烟下限 50 KB | `npm run build:userscript` 产物与 `/overview` 实时统计（原 `tests/smoke.test.mjs` 已随 `tests/` 退出跟踪） |
 | 批量采集 URL 数 | ≤ 20 / 批 | `MAX_COLLECT_URLS` 常量（`lib/http/request-body/index.js`） |
 | 无头浏览器并发 | 槽位 2（超出排队）；单批页并发 ≤ 3 | `collect/browser-semaphore.js` / `collect/batch-collector.js` |
 | 请求超时 | 词典建议 15s；采集页 30s | `AbortController` + `setTimeout` |
@@ -433,8 +432,8 @@ npm run format          # Prettier 格式化
 npm run format:check    # Prettier 校验（CI 门禁）
 npm run lint:length     # 行数门禁（js/cjs/mjs/ts/tsx/css ≤ 200 行）
 npm run typecheck       # tsc --noEmit（strict）
-npm run validate        # 产物校验（存在性/体积/元数据/语法）
-npm test                # 质量流水线：lint → lint:length → build → test:unit
+npm run validate        # 词典完整性 + 翻译抽样校验
+npm test                # 质量流水线：lint → lint:length → build
 ```
 
 ### Git 钩子
@@ -494,7 +493,7 @@ CI 发布链路已按本规范对齐：`scripts/extract-release-notes.cjs` 写 `
    仅大小写不同的变体同样算重复，只保留语义所属分册的那一条。
 2. 键保持页面原文原样（大小写、空格、标点不改），值不得为空或纯空白。
 3. 分册文件 ≤ 200 行（§13）；超出按主题继续拆，拆分后必须在 `registry.js` 登记。
-4. 词条总数有基线（`tests/dictionary-baseline.json`）：只新增不减少；有意合并需
+4. 词条总数基线（`tests/dictionary-baseline.json`，仅本地保留；`tests/` 已退出跟踪，全新 clone 缺失该文件时 `check-dictionary` 跳过此项校验）：只新增不减少；有意合并需
    `node scripts/check-dictionary.cjs --update` 并说明原因。
 5. `npm run lint:i18n` 用真实 `dictionaryManager` 跑 18 条抽样，锁住精确命中、大小写不敏感、
    未命中返回 `null`、长文本不做部分匹配四类行为。

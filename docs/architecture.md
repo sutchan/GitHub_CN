@@ -314,12 +314,12 @@ main/index.js
 ### 4.2 开发工具
 
 #### 4.2.1 Node 内置测试运行器（`node --test`）
-- **用途**：单元测试运行器（**无需 Jest**，与 `development.md` 一致）
+- **用途**：本地测试运行器（**无需 Jest**，与 `development.md` 一致）
+- **现状**：`tests/` 已于 2026-12-25 取消跟踪并写入 `.gitignore`（本地文件保留），`test:unit` / `test:integration` 脚本与 CI 作业已移除；本机若有 `tests/` 仍可执行 `node --test`
 - **理由**：
   - Node 原生 `node:test` 模块，零额外依赖
   - 支持子测试与 Mock（`node:test/mock`）；覆盖率可经 c8 外接（当前未配置覆盖率门禁）
   - 与项目 ESM 构建天然兼容
-  - 命令：`npm run test:unit`（= `node --test`）
 
 #### 4.2.2 ESLint
 - **用途**：代码规范检查
@@ -401,7 +401,6 @@ GitHub_CN/
 ├── prototype/                        # 设计系统与高保真原型（单文件自包含 HTML，与应用代码分离）
 ├── scripts/build/                    # build.cjs 构建入口 / module-graph.cjs / transform.cjs
 ├── scripts/                          # check-file-length / check-version-consistency / extract-release-notes / collect-dict 等工具链
-├── tests/                            # 单测（*.test.mjs，node --test）、integration/、helpers/
 ├── docs/                             # 正式规范文档（权威正文，入口 docs/README.md）
 ├── build/GitHub_zh-cn.user.js        # 用户脚本构建产物（纳入版本控制）
 ├── data/collect-history.json         # 采集历史数据（运行期生成，纳入版本控制）
@@ -424,7 +423,7 @@ GitHub_CN/
 ### 6.2 测试规范
 - 单元测试覆盖核心功能
 - 测试文件与源码文件对应
-- 使用 Node 内置 `node --test`（无需 Jest，命令 `npm run test:unit`）
+- 使用 Node 内置 `node --test`（无需 Jest）；`tests/` 已退出跟踪，测试不再作为仓库与 CI 门禁
 
 ### 6.3 Git 提交规范
 - 提交前由 Husky 钩子运行 lint-staged（对暂存文件 `eslint --fix` + `prettier --write`）

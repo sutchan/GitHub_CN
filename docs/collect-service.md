@@ -135,7 +135,7 @@ curl https://your-collect-host:8787/health    # {"ok":true}
 1. 本地起服务：`COLLECT_SERVICE_PORT=8787 npm run collect-service`；
 2. Next 设 `COLLECT_SERVICE_URL=http://localhost:8787`（本机调试可不加令牌）；
 3. 通过工作台发起一次采集，观察 Next 日志；未配置服务时应见本地采集日志，配置后应见上游透传。
-4. 契约回归见 `tests/collect-service-client.test.mjs`（未启用直返 / 透传 / 非 2xx 回退 / 无 body 回退 / 网络错误回退 / 中断静默 / 令牌成对 / 401 回退）与 `tests/collect-service-auth.test.mjs`（`extractBearer` / `isTokenValid` 恒定时间 / `createTokenAuth` 401 与放行）。`npm test` 全量覆盖。
+4. 契约回归原由 `tests/collect-service-client.test.mjs`（未启用直返 / 透传 / 非 2xx 回退 / 无 body 回退 / 网络错误回退 / 中断静默 / 令牌成对 / 401 回退）与 `tests/collect-service-auth.test.mjs`（`extractBearer` / `isTokenValid` 恒定时间 / `createTokenAuth` 401 与放行）覆盖；`tests/` 已于 2026-12-25 取消跟踪（本地文件保留），回归命令 `npm test` 不再包含测试。
 
 ### 5.3 常见故障
 

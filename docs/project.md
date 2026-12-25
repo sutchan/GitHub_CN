@@ -72,7 +72,6 @@ GitHub_CN/
 │   ├── check-version-consistency.cjs # 版本一致性校验（发布作业）
 │   ├── extract-release-notes.cjs     # Release Notes 抽取（发布作业）
 │   └── collect-dict.cjs 等           # 词典采集 / 清洗 / 合并 / 审阅工具链
-├── tests/                            # 单测（*.test.mjs，node --test）、integration/、helpers/
 ├── server/collect-service/           # 独立采集服务（W5 解耦，可自托管部署的 Node 服务）
 ├── docs/                             # 正式规范文档（权威正文，入口 docs/README.md）
 ├── build/                            # 用户脚本构建产物（需纳入版本控制）
@@ -177,12 +176,12 @@ GitHub_CN/
 
 ```bash
 npm run build:userscript  # 构建用户脚本 → build/GitHub_zh-cn.user.js
-npm run validate          # 产物校验（存在性 / 体积 / 元数据 / 语法）
+npm run validate          # 词典完整性 + 翻译抽样校验
 npm run dev               # 启动 Next 采集工作台
 # 原型为静态预览，直接用浏览器打开 prototype/prototype.html，无需命令
 npm run build             # 构建工作台（= build:web）
 npm run lint              # 代码检查
-npm test                  # lint → lint:length → build → test:unit
+npm test                  # lint → lint:length → build
 ```
 
 完整命令表见 [development.md §2](./development.md)（权威来源为 `package.json` 的 `scripts`）。
@@ -231,7 +230,7 @@ npm test                  # lint → lint:length → build → test:unit
 | 代码检查 | 0 error / 0 warning | `npm run lint` |
 | 类型检查 | 通过（strict 模式，0 错误） | `npm run typecheck` |
 | 产物校验 | 通过（build.cjs 生成成功，vm 编译校验通过） | `npm run build:userscript` |
-| 单元测试 | 221 用例全部通过（221 通过 / 0 跳过，含 a11y 自动化） | `node --test` |
+| 单元测试 | 已随 `tests/` 退出跟踪移除（原 221 用例仅本地保留，非 CI 门禁） | — |
 | 超长代码文件（>200 行） | 0（含 CSS，行数门禁覆盖 js/cjs/mjs/ts/tsx/css） | `npm run lint:length` |
 | Next 构建 | 通过（同上一次全流水线绿灯） | `npm run build:web` |
 

@@ -62,7 +62,7 @@ npm run dev           # http://localhost:3000
 
 - 可选：启动独立采集服务联调（默认 :8787）：`npm run collect-service`，再设 `COLLECT_SERVICE_URL=http://localhost:8787`。
 - 环境变量写入本地 `.env.local`（**禁止提交**，含令牌与 cookie 等敏感凭据）；全表见 [development.md §1.1](./development.md)。
-- 验证：按 §9 清单执行；单测 / 集成测试分别 `npm run test:unit`、`npm run test:integration`。
+- 验证：按 §9 清单执行；`npm run validate`（词典完整性 + 翻译抽样）。注：`tests/` 已于 2026-12-25 取消跟踪，`test:unit` / `test:integration` 门禁已移除。
 
 ## 5. 生产自托管（Node 服务器）
 

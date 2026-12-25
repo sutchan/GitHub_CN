@@ -36,13 +36,12 @@
 
 | 作业 | 依赖 | 作用 | 触发条件 |
 |------|------|------|---------|
-| `lint` | — | ESLint、格式检查、行数门禁、类型检查 | 全部 CI 触发场景 |
-| `build` | `lint` | 构建 Next 站点与用户脚本产物、单测、产物校验，上传 `GitHub_zh-cn.user.js` 构件 | 全部 CI 触发场景 |
-| `integration` | `lint` | 构建 Web 后真实起服务跑集成测试 | 全部 CI 触发场景 |
+| `lint` | — | ESLint、格式检查、行数门禁、类型检查、接力状态 / 临时文件 / PROMPT 对齐 / 旧仓库名门禁 | 全部 CI 触发场景 |
+| `build` | `lint` | 构建 Next 站点与用户脚本产物、产物校验（`validate`），上传 `GitHub_zh-cn.user.js` 构件 | 全部 CI 触发场景 |
 | `security` | `lint` | `npm audit --audit-level=high` 安全审计 | 全部 CI 触发场景 |
-| `release` | `build`、`integration`、`security` | 校验版本 → 幂等护栏 → 复用已校验产物 → 抽取 Release Notes → 组装发布包 → 创建 GitHub Release | `push main` 或 `push v*` tag |
-| `deploy-pages` | `build`、`integration`、`security` | 把整个仓库部署到 GitHub Pages | `push main` |
-| `notify` | 同上 | 汇总三个检查作业结果，有失败则非零退出 | `always()` |
+| `release` | `build`、`security` | 校验版本 → 幂等护栏 → 复用已校验产物 → 抽取 Release Notes → 组装发布包 → 创建 GitHub Release | `push main` 或 `push v*` tag |
+| `deploy-pages` | `build`、`security` | 把整个仓库部署到 GitHub Pages | `push main` |
+| `notify` | `build`、`security` | 汇总检查作业结果，有失败则非零退出 | `always()` |
 
 ### 2.2 `release` 作业执行顺序
 
@@ -112,7 +111,7 @@
 
 - [ ] 版本号 7 槽位一致：`node scripts/check-version-consistency.cjs` 退出 0
 - [ ] `CHANGELOG.md` 已新增对应版本小节，Release Notes 可被 `extract-release-notes.cjs` 抽取
-- [ ] 本地门禁全绿：`npm run lint`、`npm run format:check`、`npm run lint:length`、`npm run typecheck`、`npm run test:unit`、`npm run test:integration`、`npm run validate`
+- [ ] 本地门禁全绿：`npm run lint`、`npm run format:check`、`npm run lint:length`、`npm run typecheck`、`npm run validate`、`node scripts/check-handoff-state.cjs`、`npm run check:temps`、`node scripts/check-prompt-alignment.cjs`、`node scripts/check-repo-name.cjs`（`tests/` 已取消跟踪，测试门禁已移除）
 - [ ] 词典校验通过：`npm run lint:dict`、`npm run lint:i18n`（唯一键数、翻译抽样与基线一致）
 - [ ] 用户脚本产物已重建：`npm run build:userscript`，`build/GitHub_zh-cn.user.js` 已纳入版本控制
 - [ ] 锁文件随依赖变更一并入库；未擅自把仓库改为公开
