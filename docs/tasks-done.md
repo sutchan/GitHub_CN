@@ -1,6 +1,6 @@
 # 已交付任务归档（Task Archive）
 
-> 版本：**v2.0.4** ｜ 更新日期：2026-12-24
+> 版本：**v2.1.0** ｜ 更新日期：2026-12-24
 > 本文件归档 `docs/tasks.md` 中**已交付**的任务，便于追溯。
 > 活跃任务清单见 [`docs/tasks.md`](./tasks.md)（唯一权威来源）。
 
@@ -194,6 +194,8 @@
 > **2026-12-16 任务文档复核（自 `docs/tasks.md` 清理迁入）**：按状态字段逐项核对两份任务文档。已完成项——原三项未完成任务（SEO-1 / SEO-2 / SEO-4）均已闭环并完整归档至 `tasks-done.md` §1/§2，字段含任务编号、描述、交付版本与验收留痕；本轮无新增待迁移的已完成任务（迁移 0 项）。未完成任务——逐项重评后为 0 项，无需推进或调整优先级：SEO-4 站点可达性与 homepage 修正已在上一轮归档；SEO-1 经隐藏文件输入注入真实图片触发 GitHub 官方上传链路，公开视图 `og:image` / `twitter:image` 已指向自定义图；SEO-2 网页端首建 `Home` 后 clone wiki 仓库批量推送其余三页，四页全部就位。原 32 条历史进度日志已于上一轮完整迁移至 `tasks-done.md` §3，本清单不再保留已完成条目与进度日志。两文档经脚本核验：任务编号无遗漏、无重复，日期戳同步为 2026-12-16。
 
 > **2026-12-24 依赖审计修复（未切版本）**：CI `security` 作业 `npm audit --audit-level=high` 因传递依赖 parse5（high）退出码 1；`npm audit fix` 升级 parse5 8.1.0→8.1.1、postcss-selector-parser 6.1.5→6.1.6、semver 6.3.1→6.3.2（removed 1 package / changed 3 packages），`npm audit --audit-level=high` 输出 found 0 vulnerabilities。仅 `package-lock.json` 变更，版本保持 2.0.4。门禁实跑：lint（0 errors / 5 既有 warnings）、format:check、lint:length、typecheck、build、build:userscript（205.84 KB）、validate（3/3）、test:unit（283 用例：282 pass / 1 skipped / 0 fail）、test:integration（10/10）、版本 7 槽位一致均通过。注：npmmirror 审计端点返回 404，需直连官方 registry（清空失效的本地代理环境变量）。
+
+> **2026-12-24 首页顶部项目仓库与一键安装链接（升至 v2.1.0）**：新增服务端组件 `HomeQuickLinks.tsx` 渲染两个外链（`https://github.com/sutchan/GitHub_CN`、`https://github.com/sutchan/GitHub_CN/raw/refs/heads/main/build/GitHub_zh-cn.user.js`，`target="_blank"` + `rel="noopener noreferrer"`）；`Shell` 新增可选 `topbarActions` 插槽，仅 `src/app/page.tsx` 传入，其余 4 页不渲染；样式 `.home-links` / `.home-link` / `.home-link-primary` 写入 `layout.css`（min-height 2.25rem、`--brand-ink` 白字 5.08:1、窄屏 wrap/全宽）。新增 `tests/home-links.test.mjs`（4 例），集成测试补首页链接与其余页面不渲染断言（共 11 例）；版本升至 2.1.0，7 槽位与原型/文档版本行同步并重建 `build/GitHub_zh-cn.user.js`；未推送、未发 Release。
 
 > **2026-12-24 接力推进 T74 与任务文档同步（未切版本）**：按 `PROMPT.md` 推进一轮，`docs/tasks.md` 仅剩 T74；只读核验 GreasyFork 脚本页 1.17.2、GitHub raw `@version 2.0.4` 且 HTTP 200；尝试用 IDE 内置浏览器登录态代配置 GF 源代码同步时页面显示「登录」、无可用登录态，按停止条件停止，未修改线上配置。T74 标题由「到 v2.0.0」更正为「到 v2.0.4」，描述与完成标准统一到 2.0.4；`docs/tasks.md` 清理历史复核段并迁入本文档 §3；本文档版本头校准为 v2.0.4 并补录 2026-12-24 日志；`docs/STATE.md` 与 `PROMPT.md` 同步最新阻塞与已知坑。基线门禁复核通过（v2.0.4，283 单测 / 10 集成测试），版本保持 2.0.4。
 

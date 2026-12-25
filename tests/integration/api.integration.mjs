@@ -1,11 +1,12 @@
 /**
  * 集成测试：真实启动 Next 服务，对 API 路由与页面做真实 HTTP 断言
  * @file tests/integration/api.integration.mjs
- * @version 1.13.22
+ * @version 1.13.23
  * @description 覆盖后端集成层与页面可访问性：
  *   - 启动 `next start`（需先 `next build`）暴露真实 /api/* 路由；
  *   - 对 /api/dictionary/suggest、/api/collect、/api/batch-collect 做真实请求断言；
- *   - 对全部 5 个真实路由的 HTML 运行 axe，避免动态页 a11y 检查被跳过。
+ *   - 对全部 5 个真实路由的 HTML 运行 axe，避免动态页 a11y 检查被跳过；
+ *   - 校验首页顶部含项目仓库与一键安装脚本链接，其余页面不渲染。
  *   鉴权为默认开放模式（未配置 COLLECT_API_TOKEN），无需密钥即可运行。
  *   运行：npm run test:integration（CI 在 integration 作业中执行）。
  */
@@ -164,3 +165,20 @@ for (const page of PAGES) {
     );
   });
 }
+
+test('仅首页顶部渲染项目仓库与一键安装脚本链接', async () => {
+  const homeHtml = await (await fetch(`${BASE}/`)).text();
+  assert.match(homeHtml, /id="home-quick-links"/);
+  assert.match(
+    homeHtml,
+    /href="https:\/\/github\.com\/sutchan\/GitHub_CN"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/,
+  );
+  assert.match(
+    homeHtml,
+    /href="https:\/\/github\.com\/sutchan\/GitHub_CN\/raw\/refs\/heads\/main\/build\/GitHub_zh-cn\.user\.js"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/,
+  );
+  for (const page of PAGES.filter((p) => p !== '/')) {
+    const html = await (await fetch(`${BASE}${page}`)).text();
+    assert.doesNotMatch(html, /home-quick-links/, `${page} 不应渲染首页快捷入口`);
+  }
+});

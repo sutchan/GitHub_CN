@@ -1,11 +1,12 @@
 # 项目接力状态（Handoff State）
 
-> 版本：**v2.0.4** ｜ 更新日期：2026-12-24 ｜ 配套：[tasks.md](./tasks.md)（唯一活动任务清单）、[tasks-done.md](./tasks-done.md)（已交付归档）
+> 版本：**v2.1.0** ｜ 更新日期：2026-12-24 ｜ 配套：[tasks.md](./tasks.md)（唯一活动任务清单）、[tasks-done.md](./tasks-done.md)（已交付归档）
 
 > 本文件仅记录**当前状态**：上轮做了什么、下一步、已知坑。禁止在此维护任务清单、已完成项或历史进度日志；历史日志归入 `tasks-done.md`。接力执行规则见根目录 [`PROMPT.md`](../PROMPT.md)。
 
 ## 上轮完成
 
+- 2026-12-24：首页页头新增「项目仓库」与「一键安装脚本」外链（`HomeQuickLinks.tsx` 经 `Shell.topbarActions` 仅首页渲染，`.home-links` 样式落在 `layout.css`，新窗口 + `noopener noreferrer`，触控目标与 AA 对比度达标）；新增 `tests/home-links.test.mjs`（4 例）与集成断言（共 11 例），版本升至 `2.1.0`（7 槽位同步并重建用户脚本产物，未推送、未发布 Release）。
 - 2026-12-24：P0 采集接口修复（`/api/collect` 进程内词典分析、`/api/batch-collect` 无浏览器 fetch 回退、错误文案脱敏）与 P1 SEO / 静态资源（页面级 canonical / Open Graph / Twitter、站点图标 `icon.svg`、`manifest.webmanifest`、关闭导航预取），版本升至 `2.0.3`；283 单测、10 集成测试、Next 构建与门禁通过，版本与文档同步由 `3299182` 发布并与 `origin/main` 一致。
 - 2026-12-24：校准根目录 `PROMPT.md` 的实测基线并新建本状态文件，同步 `docs/README.md` 索引；清理 47 个历史文件使 `npm run format:check` 全量转绿；新增 `scripts/check-handoff-state.cjs` 并纳入 CI。
 - 2026-12-24：修复 P1/P2 响应式溢出与无障碍（320–414px 探针代码块、历史控件、对比度、触控目标、landmark、水合 `#418`）以及 CSP nonce 拦截客户端脚本问题（首页改 `force-dynamic` + `proxy.ts` 移除 `strict-dynamic`）；浏览器实测 CSP / 水合 / axe 违规均为 0，客户端交互恢复。复核 T74：GF 经代理可达但仍为 1.17.2。

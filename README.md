@@ -9,7 +9,7 @@ GitHub Chinese Localizer —— 把 GitHub 全站界面一键变成简体中文�
 
 ![GitHub 汉化插件：GitHub 全站界面一键汉化，离线词典不动机翻](docs/assets/social-preview.jpg)
 
-> 当前版本：**v2.0.4**（版本单一来源：`src/userscript/version.js`）
+> 当前版本：**v2.1.0**（版本单一来源：`src/userscript/version.js`）
 
 ## 事实卡
 
