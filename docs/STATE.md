@@ -1,11 +1,12 @@
 # 项目接力状态（Handoff State）
 
-> 版本：**v2.4.0** ｜ 更新日期：2026-12-25 ｜ 配套：[tasks.md](./tasks.md)（唯一活动任务清单）、[tasks-done.md](./tasks-done.md)（已交付归档）
+> 版本：**v2.4.1** ｜ 更新日期：2026-12-25 ｜ 配套：[tasks.md](./tasks.md)（唯一活动任务清单）、[tasks-done.md](./tasks-done.md)（已交付归档）
 
 > 本文件仅记录**当前状态**：上轮做了什么、下一步、已知坑。禁止在此维护任务清单、已完成项或历史进度日志；历史日志归入 `tasks-done.md`。接力执行规则见根目录 [`PROMPT.md`](../PROMPT.md)。
 
 ## 上轮完成
 
+- 2026-12-25：版本升至 `2.4.1`（7 槽位同步并重建 `build/GitHub_zh-cn.user.js`），同步 `README.md`、`docs/README.md`、`docs/tasks.md`、`PROMPT.md`、`docs/project.md`、`llms.txt` 的版本与指标；本次仅本地提交，未推送。
 - 2026-12-25：补齐 GitHub Apps 页面（`/settings/apps`）翻译：`settingsDeveloper.js` 新增 41 条（1137 → 1178，14 分册），覆盖页面副标题（`GitHub Apps augment and extend your workflows on GitHub with commercial, open source, and homegrown tools.`）、空态引导（`Want to build something that integrates with and extends GitHub? Register a new GitHub App...` / `You have no GitHub Apps installed on this account.`）、应用/授权页说明与动作（`Configure` / `Configured` / `Advanced` / `Install App` / `Edit GitHub App` / `Delete GitHub App` / `Application settings` / `View and manage all the credentials generated or authorized by your personal account.` 等）及 GitHub App 注册/编辑表单字段（`GitHub App name` / `Description` / `Homepage URL` / `Callback URL` / `Webhook URL` / `Webhook secret` / `Subscribe to events` / `Enable Device Flow` / `Request user authorization (OAuth) during installation` / `Setup URL` / `Make public` / `Make private` 等）；合成 `/settings/apps` DOM 实测通过（无登录态，真实页面未复验）；词典基线与文档同步 1178 / 14 分册（v2.4.0 不变）。
 - 2026-12-25：补齐 GitHub 个人设置（`/settings/profile` 及全部子页面）翻译：新增 6 个页面分册（`settingsProfile` / `settingsPreferences` / `settingsSecurity` / `settingsBilling` / `settingsWorkspace` / `settingsDeveloper`，已登记 `registry.js`），词典新增 359 条（778 → 1137，14 分册），覆盖设置侧栏、公开资料、账户、外观、无障碍、邮箱、通知、密码与双因素验证、会话、SSH/GPG 密钥、互动与审查限制、已保存回复、账单套餐、仓库默认值、代码空间、Copilot、开发者设置与应用，并补充令牌创建/权限范围（Token name / Expiration / Repository access / Repository permissions / Select scopes 等）、Copilot 策略与代码空间高级设置等深层词条；`isHiddenElement` 豁免 `OPTION`/`OPTGROUP` 修复折叠下拉项不翻，`selectors.js` 新增 `dt, dd, legend, summary` 宿主；合成设置页 DOM 实测通过（无登录态，真实 `/settings/*` 未复验）；按用户选择保持 v2.4.0、仅本地提交未推送；词典基线与 README/llms/project/STATE/coding-style/wiki 文档同步 1137 / 14 分册。
 - 2026-12-25：补齐 GitHub「功能预览（Feature preview）」对话框翻译：`miscOrganization.js` 新增 29 条词条（749 → 778），覆盖对话框说明、功能列表、On/Off 状态、BETA、启用/禁用与色盲主题面板；`performance.js` 最小文本长度调为 2 以支持 `On` 等短词精确命中；`selectors.js` 新增 Modal 对话框宿主选择器；版本升至 `2.4.0`（7 槽位同步，重建用户脚本产物）。
@@ -30,7 +31,7 @@
 
 ## 下一步
 
-1. **T74 剩余人工步骤**：v2.4.0 已推送 origin/main，CI 全绿后自动发布 Release v2.4.0，与 `main` raw 产物（2.4.0）对齐；待你在 GreasyFork 网页端登录后「管理 → 源代码同步」填写 `https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js`（旧名 `GitHub_Chinese` 会重定向；2026-12-24 尝试内置浏览器代配置因未登录已停止），配置后复核 GF 脚本页版本变为 2.4.0 与安装直链生效。
+1. **T74 剩余人工步骤**：v2.4.1 目前仅本地提交（`main` 领先 `origin/main`，未推送），需先推送 main 触发 CI 发布 Release v2.4.1，并使 `main` raw 产物（2.4.1）与标签对齐；待你在 GreasyFork 网页端登录后「管理 → 源代码同步」填写 `https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js`（旧名 `GitHub_Chinese` 会重定向；2026-12-24 尝试内置浏览器代配置因未登录已停止），配置后复核 GF 脚本页版本变为 2.4.1 与安装直链生效。
 2. 按 `docs/tasks.md` 取第一条「未完成且未被阻塞」的任务；只剩待拍板项时停下如实汇报，不自行造任务；需用户拍板时用弹窗选项给出 2~4 个互斥方案，等待明确选择。
 
 ## 已知坑

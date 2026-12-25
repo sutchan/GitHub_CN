@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.1] - 2026-12-25
+
+### Changed（版本升级与文档同步）
+- **版本升至 `2.4.1`**：7 个版本槽位同步（`package.json`、`package-lock.json` 顶层与 `packages[""]`、`src/userscript/version.js` 的 `@version` 与 `VERSION`、`CHANGELOG.md`、`README.md`、`build/GitHub_zh-cn.user.js` 头部 `@version`），并重建用户脚本产物。
+- **文档同步**：`docs/README.md`、`docs/STATE.md`、`docs/tasks.md`（T74 同步目标改为 v2.4.1）、`PROMPT.md`、`docs/project.md`、`llms.txt` 的版本与指标同步至 2.4.1；本次仅本地提交，未推送。
+- **内容基线**：沿用 2.4.0 之后已提交的设置页 6 分册（`settingsProfile` / `settingsPreferences` / `settingsSecurity` / `settingsBilling` / `settingsWorkspace` / `settingsDeveloper`）、GitHub Apps 页面 41 条词条、下拉选项 `OPTION`/`OPTGROUP` 豁免及 `dt, dd, legend, summary` 翻译宿主，词典规模 14 分册 / 1178 条。
+
 ## [2.4.0] - 2026-12-25
 
 ### Added（功能预览对话框翻译）
