@@ -12,6 +12,7 @@
 - **CSP 阻断客户端脚本修复**：`proxy.ts` 的 `script-src` 移除 `'strict-dynamic'`（保留 `'self'` + `nonce`），首页 `page.tsx` 改 `force-dynamic` 以支持 `x-nonce` 注入；浏览器实测 CSP 违规 0，客户端标签切换恢复正常。
 - **T74 阻塞复核**：本机经代理可达 `greasyfork.org`，GF #610968 当前仍为 1.17.2（仓库 raw 已 2.0.3、GitHub Release 最新 v2.0.0），已同步任务清单状态，待用户决定自动同步前置条件处理。
 - **工作台文案与死分支清理（P3）**：预览表移除永不触发的「已翻译」状态分支（`TermStatus` 收窄为 `untranslated`，删除未使用的 `.badge.translated` 样式）；更正 Dashboard「自动备份」误导文案为纯内存会话口径；修正历史对比与概览趋势文案，明确历史快照来自命令行采集轮次、工作台在线采集不落 `data/collect-history.json`。纯文案 / 类型 / 样式清理，不影响 userscript 行为，不升版本号。
+- **临时文件入库门禁**：新增 `scripts/check-tracked-temps.cjs`（`npm run check:temps`），扫描 `git ls-files` 禁止 `~syncthing~*`、`*.sync-conflict-*`、`.tmp/` 与 `*.tmp` 被跟踪，纳入 CI lint 作业；纯门禁改动，不升版本号。
 
 ## [2.0.4] - 2026-12-24
 

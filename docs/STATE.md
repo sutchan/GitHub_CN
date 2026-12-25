@@ -11,6 +11,7 @@
 - 2026-12-24：修复 P1/P2 响应式溢出与无障碍（320–414px 探针代码块、历史控件、对比度、触控目标、landmark、水合 `#418`）以及 CSP nonce 拦截客户端脚本问题（首页改 `force-dynamic` + `proxy.ts` 移除 `strict-dynamic`）；浏览器实测 CSP / 水合 / axe 违规均为 0，客户端交互恢复。复核 T74：GF 经代理可达但仍为 1.17.2。
 - 2026-12-24：取消跟踪 8 个误入库的 `~syncthing~*.tmp`（磁盘文件保留）并在 `.gitignore` 补忽略规则；推送 `main` 后 CI 自动发布 GitHub Release **v2.0.3**（含 `GitHub_zh-cn.user.js` 与 zip），raw 产物与 Release 版本已对齐 §4.3 前置条件。
 - 2026-12-24：旧仓库名 `GitHub_Chinese` 收敛为 `GitHub_CN`（package.json、README、llms.txt、docs/wiki、openapi、tests 与产物头 `@homepage`；`@namespace` 经用户确认保留旧名以免脚本管理器把已装用户识别为新脚本），版本升至 `2.0.4` 并重建用户脚本产物。
+- 2026-12-24：新增 `scripts/check-tracked-temps.cjs`（`npm run check:temps`）禁止临时产物被 Git 跟踪，纳入 CI lint 作业与 PROMPT 验收命令。
 
 ## 下一步
 
@@ -26,3 +27,4 @@
 - 会话间隙常有外部/并行会话提交或推送；每轮开始必须实查 `git log`、`git status` 与 `package.json` 版本，不依赖旧快照。
 - 修改后须按需同步 7 个版本槽位（`node scripts/check-version-consistency.cjs`）并重建 `build/GitHub_zh-cn.user.js`；本文件自身由 `node scripts/check-handoff-state.cjs` 在 CI 校验版本行、小节、链接与「不重复任务清单」；未经用户明确要求不 commit、不 push。
 - 远程仓库已更名为 `sutchan/GitHub_CN`（旧 `GitHub_Chinese` 会重定向，推送/raw 链接请用新名）；`~syncthing~*.tmp` 已加入 `.gitignore`，提交前留意 `git status` 不再混入同步临时文件。
+- `npm run check:temps`（`scripts/check-tracked-temps.cjs`）已在 CI 拦截 `~syncthing~*`、`*.sync-conflict-*`、`.tmp/` 与 `*.tmp` 被跟踪；产物头 `@namespace` 仍保留 `GitHub_Chinese`（用户确认，勿擅改）。

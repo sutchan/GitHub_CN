@@ -13,6 +13,7 @@
     "lint": "eslint src/ scripts/ tests/ server/",
     "lint:fix": "eslint src/ scripts/ tests/ server/ --fix",
     "lint:length": "node scripts/check-file-length.cjs",
+    "check:temps": "node scripts/check-tracked-temps.cjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "format": "prettier --write \"src/**/*.{js,ts,tsx}\" \"scripts/**/*.cjs\" \"tests/**/*.{js,cjs,mjs}\"",
     "format:check": "prettier --check \"src/**/*.{js,ts,tsx}\" \"scripts/**/*.cjs\" \"tests/**/*.{js,cjs,mjs}\"",
