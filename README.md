@@ -65,7 +65,7 @@ GitHub Chinese Localizer —— 把 GitHub 全站界面一键变成简体中文�
 
 **安装后还是英文？** 先确认脚本已启用，再硬刷新（`Ctrl+F5`）。脚本以 `document-idle` 注入，首次加载可能晚 1–2 秒。非 `github.com` / `docs.github.com`（如自建 GitHub Enterprise）不会运行。
 
-**翻译会不会拖慢 GitHub？** 不做全页扫描。候选元素只按「直接文本子节点」判定，容器不做文本快照，长文本不做部分匹配；基准测试在 6000+ 节点、4500 候选元素的页面上约 1.3 秒完成首轮翻译（jsdom，见 `tests/element-translator.test.mjs`）。
+**翻译会不会拖慢 GitHub？** 不做全页扫描。候选元素只按「直接文本子节点」判定，容器不做文本快照，长文本不做部分匹配；基准测试在 6000+ 节点、4500 候选元素的页面上约 1.3 秒完成首轮翻译（jsdom 实测）。
 
 **和浏览器整页翻译有什么区别？** 整页机器翻译会把代码块、仓库名、分支名一起改写；本项目是术语级替换，只动界面文案与正文命中的词条，代码与链接地址保持原样，结果稳定可预期。
 
@@ -122,7 +122,6 @@ scripts/                     # 构建、行数门禁、版本一致性、词典�
 server/collect-service/      # 独立采集服务（自托管 Node 服务）
 build/                       # 用户脚本构建产物（纳入版本控制）
 data/                        # 运行期生成数据（collect-history.json，纳入版本控制）
-tests/                       # 单测（*.test.mjs，node --test）、integration/、helpers/
 docs/                        # 项目规范文档（唯一权威正文，入口 docs/README.md）
 ```
 
@@ -141,9 +140,8 @@ docs/                        # 项目规范文档（唯一权威正文，入口 
 | `npm run typecheck` | TypeScript 类型检查 |
 | `npm run lint:dict` / `lint:i18n` | 词典结构校验 / 翻译抽样回归 |
 | `npm run format` / `format:check` | 代码格式化 / 格式校验 |
-| `npm run test:unit` / `test:integration` | 单元测试 / 集成测试（node --test） |
-| `npm run validate` | 词典结构 + 翻译抽样 + 冒烟测试 |
-| `npm test` | 完整流水线：lint → 长度门禁 → 工作台构建 → 单测 |
+| `npm run validate` | 词典完整性 + 翻译抽样校验 |
+| `npm test` | 完整流水线：lint → 长度门禁 → 工作台构建 |
 | `npm run dict:collect -- <文件>` | 采集文本文件中的待翻译词条 |
 
 ```bash

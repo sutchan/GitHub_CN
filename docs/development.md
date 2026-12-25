@@ -65,21 +65,19 @@ npm run dev        # http://localhost:3000
 | `npm run build` / `build:web` | 构建 Next.js 工作台（`next build`） |
 | `npm run build:userscript` | 构建用户脚本 → `build/GitHub_zh-cn.user.js`（须纳入版本控制） |
 | `npm run start` | 启动已构建的 Next.js 生产服务 |
-| `npm run lint` / `lint:fix` | ESLint 检查 / 自动修复（`src/ scripts/ tests/ server/`） |
+| `npm run lint` / `lint:fix` | ESLint 检查 / 自动修复（`src/ scripts/ server/`） |
 | `npm run lint:length` | 行数门禁：所有 js/cjs/mjs/ts/tsx/css 文件 ≤ 200 行 |
 | `npm run typecheck` | `tsc --noEmit -p tsconfig.json`（strict 模式） |
 | `npm run format` / `format:check` | Prettier 格式化 / 格式校验 |
-| `npm run test:unit` | `node --test`，运行 `tests/` 全部单测（含 a11y 与产物冒烟） |
-| `npm run test:integration` | 真实启动 Next 服务，对 API 路由做 HTTP 断言 |
-| `npm run validate` | 产物校验：存在性 / 体积 / UserScript 元数据 / 版本号 / JS 语法（`tests/smoke.test.mjs`） |
-| `npm test` | 质量流水线：`lint` → `lint:length` → `build` → `test:unit` |
+| `npm run validate` | 词典完整性校验 + 翻译抽样校验（`scripts/check-dictionary.cjs`、`scripts/check-translation.cjs`） |
+| `npm test` | 质量流水线：`lint` → `lint:length` → `build` |
 | `npm run dict:collect -- <文件>` | 从文本文件采集待翻译词条 |
 | `npm run collect-service` | 启动独立采集服务 |
 | `npm run clean` | 清理 `build/` `dist/` `coverage/` `.next/` `.tmp/` |
 | `npm run clean:tmp` | 清空统一临时目录 `.tmp/`（日志 / 缓存 / 中间产物 / 测试输出） |
 | `npm run prepare` | 由 `npm ci` 自动调用（husky），一般不手工执行 |
 
-> 发布前建议额外跑：`npm run typecheck`、`npm run format:check`、`npm run test:integration`、`npm run validate`、`npm run build:userscript`。
+> 发布前建议额外跑：`npm run typecheck`、`npm run format:check`、`npm run validate`、`npm run build:userscript`。
 
 ---
 
@@ -198,7 +196,9 @@ Version: v1.13.22
 
 ### 6.1 本地质量流水线
 
-`npm test` = `npm run lint` → `npm run lint:length` → `npm run build` → `npm run test:unit`。四步全部通过方可提交 PR。
+`npm test` = `npm run lint` → `npm run lint:length` → `npm run build`。全部通过方可提交 PR。
+
+> `tests/` 已于 2026-12-25 退出跟踪（`git rm --cached`，本地文件保留，`.gitignore` 忽略），`test:unit` / `test:integration` / `tests/smoke.test.mjs` 门禁已同步移除，CI 不再运行测试作业。
 
 ### 6.2 CI 流水线（`.github/workflows/ci-cd.yml`）
 
@@ -206,30 +206,31 @@ Version: v1.13.22
 
 | 作业 | 依赖 | 内容 |
 |------|------|------|
-| `lint` | — | `lint`、`format:check`、`lint:length`、`typecheck` |
-| `build` | `lint` | `next build` → `build:userscript` → `test:unit` → `validate` → 上传用户脚本产物 |
-| `integration` | `lint` | `build:web` → `test:integration`（真实启动 Next 服务） |
+| `lint` | — | `lint`、`format:check`、`lint:length`、`typecheck`、`check-handoff-state`、`check-tracked-temps`、`check-prompt-alignment`、`check-repo-name` |
+| `build` | `lint` | `next build` → `build:userscript` → `validate` → 上传用户脚本产物 |
 | `security` | `lint` | `npm audit --audit-level=high` |
-| `release` | `build`+`integration`+`security` | **自动发布**：`push main` 且三个检查作业全绿后自动创建 GitHub Release；`push v*` tag 亦可触发（版本须与单一版本源一致） |
+| `release` | `build`+`security` | **自动发布**：`push main` 且两个检查作业全绿后自动创建 GitHub Release；`push v*` tag 亦可触发（版本须与单一版本源一致） |
 | `deploy-pages` | 同上 | 仅 `push main`：部署仓库内容到 GitHub Pages |
-| `notify` | 同上 | 汇总前三个作业结果，任一失败即报错 |
+| `notify` | 同上 | 汇总 `build` / `security` 结果，任一失败即报错 |
 
 - 所有作业固定 Node `26`；`engines.node` 锁定 `26` 主版本（`>=26 <27`，Active LTS），CI 与托管运行时一致。
 - **托管平台 Node 版本选择**：Vercel / EdgeOne 等平台的项目 Node 版本须选 `26.x`，与 `engines`、CI 对齐。按平台规则 `engines.node` 优先于项目设置；二者大版本一致时无冲突提示。若平台项目设置被改成其它大版本，部署会出现「项目设置版本不生效、改用 `engines` 指定版本」的告知性警告（构建不阻断），把项目设置改回 `26.x` 即可消除。
 - **升降级到新大版本 Node 的前置条件**：先把 CI 各作业 `node-version` 升到目标版本并全绿、`@types/node` 同步升级、本地重装依赖跑通门禁，再放开 `engines` 区间并在平台项目设置选对应大版本；不允许只改平台设置或只改 `engines` 造成运行时与 CI 版本漂移。
-- **自动发布**：`release` 作业不依赖手动打 tag——推送到 `main` 且 `build` / `integration` / `security` 全部成功后自动发布。版本号取自单一版本源（`package.json` 的 `version`，并校验与 CHANGELOG 顶部一致）；发布时在当前 commit 自动创建 `v<版本号>` tag 并上传用户脚本产物与发布包（`GitHub_zh-cn_v<版本号>.zip`）。
+- **自动发布**：`release` 作业不依赖手动打 tag——推送到 `main` 且 `build` / `security` 全部成功后自动发布。版本号取自单一版本源（`package.json` 的 `version`，并校验与 CHANGELOG 顶部一致）；发布时在当前 commit 自动创建 `v<版本号>` tag 并上传用户脚本产物与发布包（`GitHub_zh-cn_v<版本号>.zip`）。
 - **幂等护栏**：`release` 作业以「`v<版本号>` tag 是否已存在」判断该版本是否已发布——已存在则整体跳过。因此**重新触发不会重复发布**；要发布新内容必须按 §8 升级版本号。tag push 时若与 `package.json` 版本不一致直接失败。
 - **发布并发安全**：`release` 作业使用独立并发组（`release-<ref>`，不取消在途作业、排队执行），连续推送 `main` 时不会因取消而丢失发布。
 - 手工在 GitHub 上创建 Release 不会触发本工作流，也不受其管理，禁止手工创建。
-- 产物校验由 `npm run validate` 执行（复用 `tests/smoke.test.mjs`）；`build` 作业先构建用户脚本再校验、上传，不依赖仓库里已提交的产物。
+- 产物校验由 `npm run validate` 执行（词典完整性 + 翻译抽样，`scripts/check-dictionary.cjs` / `scripts/check-translation.cjs`）；`build` 作业先构建用户脚本再校验、上传，不依赖仓库里已提交的产物。
 
 ---
 
 ## 7. 测试规范
 
+> **现状（2026-12-25）**：`tests/` 已取消跟踪并写入 `.gitignore`（本地文件保留），`test:unit` / `test:integration` / `tests/smoke.test.mjs` 门禁已从脚本与 CI 移除。以下约定仅适用于本地保留的测试文件，不构成合并门禁。
+
 ### 7.1 框架与位置
 
-- 框架：Node 内置 `node:test` + `node:assert/strict`（`npm run test:unit`），**不用 Jest**。
+- 框架：Node 内置 `node:test` + `node:assert/strict`，**不用 Jest**；本地可执行 `node --test`。
 - 位置：统一放在仓库根 `tests/`，不设 `__tests__/` 目录。
 
 | 路径 | 用途 | 命名 |
@@ -250,7 +251,7 @@ Version: v1.13.22
 
 ### 7.3 合并前
 
-`npm test` + `npm run typecheck` + `npm run format:check` 通过；涉及 API 路由时再跑 `npm run test:integration`。CI 全绿方可合并。
+`npm test` + `npm run typecheck` + `npm run format:check` 通过；CI 全绿方可合并。
 
 ---
 

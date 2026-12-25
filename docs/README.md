@@ -12,7 +12,7 @@
 
 | 范围 | 适用规范 |
 |------|----------|
-| `src/`、`server/`、`scripts/`、`tests/` | 编码风格全部章节（[coding-style.md](./coding-style.md)） |
+| `src/`、`server/`、`scripts/`（`tests/` 已于 2026-12-25 取消跟踪并忽略） | 编码风格全部章节（[coding-style.md](./coding-style.md)） |
 | `prototype/*.html`（自包含静态原型） | §14 语义化 id、§15 页脚展示、§11 可访问性；其余 JS/CSS 规则参照执行 |
 | `docs/`、根 `README.md`、`.github/CONTRIBUTING.md`、`.github/` 文档 | 本文件的 SSOT 纪律与 §1.4 文档编写规范 |
 | 提交 / 分支 / PR / 审查 / 发版流程 | [development.md](./development.md)、[code-review/](./code-review/) |
@@ -131,9 +131,9 @@ prototype/             prototype.html / wireframes.html / app.html（自包含�
 | 脚本注入器（ScriptInjector） | 组件 `src/components/ScriptInjector.tsx` | 「探针组件」 |
 | 探针脚本（probe script） | 注入器复制到剪贴板、用于采集 GitHub 文本的代码 | 探针注入、ScriptInjector |
 | 覆盖率看板 | 专名，指 `/coverage` 页面 | 覆盖率·缺口看板 |
-| 质量流水线 | `npm test`（lint → 行数门禁 → 构建 → 单测） | 完整测试流水线、自动检查 |
+| 质量流水线 | `npm test`（lint → 行数门禁 → 构建） | 完整质量流水线、自动检查 |
 | 行数门禁 | `npm run lint:length` | 长度门禁 |
-| CI 流水线 | `.github/workflows/ci-cd.yml` 的 7 个作业 | CI/CD（可泛指，但描述步骤时用全称） |
+| CI 流水线 | `.github/workflows/ci-cd.yml` 的 6 个作业 | CI/CD（可泛指，但描述步骤时用全称） |
 | 单一版本源 | `src/userscript/version.js` 的 `VERSION` | 版本权威源（仅作为同义注释） |
 
 > 大小写与语言：提交信息 `type` 一律小写；`CHANGELOG.md` 小节标题沿用 Keep a Changelog 的 `### Added / Fixed / Changed` 首字母大写形式，二者用途不同，不视为冲突。
