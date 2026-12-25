@@ -5,7 +5,8 @@
 ### Added（首页顶部项目入口）
 - **首页页头快捷入口**：新增 `src/components/HomeQuickLinks.tsx`（服务端组件），在首页 `/` 页头右侧展示「项目仓库」（`https://github.com/sutchan/GitHub_CN`）与「一键安装脚本」（`https://github.com/sutchan/GitHub_CN/raw/refs/heads/main/build/GitHub_zh-cn.user.js`）两个外链，新窗口打开并带 `noopener noreferrer`；`Shell` 新增可选 `topbarActions` 插槽，仅首页传入，其余 4 个页面不渲染。
 - **样式与无障碍**：`.topbar-actions` / `.home-links` / `.home-link` / `.home-link-primary` 落在 `src/app/styles/layout.css`，链接触控目标 `min-height: 2.25rem`、白字在 `--brand-ink` 上 5.08:1（WCAG AA）、`flex-wrap` 换行且 640px 以下占满整行，不撑破页头。
-- **测试与版本**：新增 `tests/home-links.test.mjs`（4 例，覆盖链接地址 / `rel` / 仅首页渲染 / 样式基线），集成测试补首页链接与其余页面不渲染断言（共 11 例）；版本升至 `2.1.0`（7 槽位同步并重建 `build/GitHub_zh-cn.user.js`，未推送、未发布 Release）。
+- **测试与版本**：新增 `tests/home-links.test.mjs`（4 例，覆盖链接地址 / `rel` / 仅首页渲染 / 样式基线），集成测试补首页链接与其余页面不渲染断言（共 11 例）；版本升至 `2.1.0`（7 槽位同步并重建 `build/GitHub_zh-cn.user.js`，已随提交 `7fee62c` / `3bdc78c` 推送 `origin/main`，由 CI 自动发布 Release v2.1.0）。
+- **文档口径同步**：`docs/tasks.md` 的 T74 目标版本更新为 v2.1.0，`docs/STATE.md` / `PROMPT.md` / `docs/tasks-done.md` 同步已推送状态与最新阻塞说明；纯文档校准，不另升版本号。
 
 ## [Unreleased]
 
