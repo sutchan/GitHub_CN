@@ -26,6 +26,34 @@ const PERIOD_UNITS = {
   years: '年',
 };
 
+/** 图表类型 / 轴标题的中文映射（Highcharts 无障碍描述） */
+const CHART_TYPES = {
+  bar: '柱状图',
+  line: '折线图',
+  area: '面积图',
+  pie: '饼图',
+  scatter: '散点图',
+  column: '柱状图',
+};
+
+const CHART_AXIS_LABELS = {
+  Commits: '提交',
+  Contributions: '贡献',
+  Issues: '问题',
+  'Pull requests': '拉取请求',
+  categories: '分类',
+};
+
+/** 图表类型名 → 中文，未收录回退原文 */
+function chartTypeName(raw) {
+  return CHART_TYPES[String(raw).toLowerCase()] || raw;
+}
+
+/** 轴标题 → 中文，未收录回退原文 */
+function chartAxisLabel(raw) {
+  return CHART_AXIS_LABELS[raw] || raw;
+}
+
 export const STATS_PATTERN_RULES = [
   {
     name: 'pulse-summary',
@@ -82,9 +110,27 @@ export const STATS_PATTERN_RULES = [
     },
   },
   {
+    name: 'chart-summary',
+    re: /^(Bar|Line|Area|Pie|Scatter|Column)\s+chart with\s+([\d,]+)\s+(?:bars?|points?|series|slices?)\.$/i,
+    build: (m) => `${chartTypeName(m[1])}，包含 ${m[2]} 项。`,
+  },
+  {
+    name: 'chart-x-axis',
+    re: /^The chart has (\d+) X axis displaying (.+)\.$/i,
+    build: (m) => `图表有 ${m[1]} 个 X 轴，显示 ${chartAxisLabel(m[2])}。`,
+  },
+  {
+    name: 'chart-y-axis',
+    re: /^The chart has (\d+) Y axis displaying (.+?)\.(?: Data ranges from (.+) to (.+)\.)?$/i,
+    build: (m) => {
+      const base = `图表有 ${m[1]} 个 Y 轴，显示 ${chartAxisLabel(m[2])}。`;
+      return m[3] && m[4] ? `${base}数据范围为 ${m[3]} 至 ${m[4]}。` : base;
+    },
+  },
+  {
     name: 'view-as-data-table',
     re: /^View as data table,\s*(.+)$/i,
-    build: (m) => `以数据表查看，${m[1]}`,
+    build: (m) => `以数据表查看，${m[1] === 'Chart' ? '图表' : m[1]}`,
   },
   {
     name: 'wiki-edited-page',

@@ -2,7 +2,7 @@
 // @name         GitHub 汉化插件（离线词典·不动机翻）
 // @name:en      GitHub Chinese Localizer
 // @namespace    https://github.com/sutchan/GitHub_CN
-// @version      2.3.0
+// @version      2.3.1
 // @description  GitHub 界面汉化油猴脚本：内置离线本地词典，翻译过程零网络请求，只翻界面与 README 术语，代码块、仓库名、用户名、提交信息保持原文；跟随 SPA 路由与懒加载内容，带可拖动配置面板。
 // @description:en  Offline local dictionary that localizes the GitHub UI into Simplified Chinese; code blocks, repo names and commit messages stay original. Follows SPA navigation and lazy-loaded content; includes a draggable configuration panel.
 // @author       Sut
@@ -33,7 +33,7 @@
 /**
  * 版本信息模块
  * @file src\userscript\version.js
- * @version 2.3.0
+ * @version 2.3.1
  * @date 2026-12-25
  * @author Sut
  * @description 统一管理 GitHub Chinese 简体中文的版本信息
@@ -44,7 +44,7 @@
  * @type {string}
  * @description 这是项目的单一版本源，所有其他版本号引用都应从此处获取
  */
-const VERSION = '2.3.0';
+const VERSION = '2.3.1';
 
 /**
  * 当前发版日期（YYYY-MM-DD）
@@ -109,6 +109,8 @@ const selectorsConfig = {
     '.Box-row .mt-2',
     // Issues 列表底部 ProTip 提示容器
     'div[class*="ProTipContainer"]',
+    // Pulse 等页面的 Highcharts 无障碍描述区（柱状图/坐标轴/数据表按钮文案）
+    'div[id^="highcharts-screen-reader-region"] div',
   ],
   popupMenus: [
     '.dropdown-menu',
@@ -2195,6 +2197,34 @@ const PERIOD_UNITS = {
   years: '年',
 };
 
+/** 图表类型 / 轴标题的中文映射（Highcharts 无障碍描述） */
+const CHART_TYPES = {
+  bar: '柱状图',
+  line: '折线图',
+  area: '面积图',
+  pie: '饼图',
+  scatter: '散点图',
+  column: '柱状图',
+};
+
+const CHART_AXIS_LABELS = {
+  Commits: '提交',
+  Contributions: '贡献',
+  Issues: '问题',
+  'Pull requests': '拉取请求',
+  categories: '分类',
+};
+
+/** 图表类型名 → 中文，未收录回退原文 */
+function chartTypeName(raw) {
+  return CHART_TYPES[String(raw).toLowerCase()] || raw;
+}
+
+/** 轴标题 → 中文，未收录回退原文 */
+function chartAxisLabel(raw) {
+  return CHART_AXIS_LABELS[raw] || raw;
+}
+
 const STATS_PATTERN_RULES = [
   {
     name: 'pulse-summary',
@@ -2251,9 +2281,27 @@ const STATS_PATTERN_RULES = [
     },
   },
   {
+    name: 'chart-summary',
+    re: /^(Bar|Line|Area|Pie|Scatter|Column)\s+chart with\s+([\d,]+)\s+(?:bars?|points?|series|slices?)\.$/i,
+    build: (m) => `${chartTypeName(m[1])}，包含 ${m[2]} 项。`,
+  },
+  {
+    name: 'chart-x-axis',
+    re: /^The chart has (\d+) X axis displaying (.+)\.$/i,
+    build: (m) => `图表有 ${m[1]} 个 X 轴，显示 ${chartAxisLabel(m[2])}。`,
+  },
+  {
+    name: 'chart-y-axis',
+    re: /^The chart has (\d+) Y axis displaying (.+?)\.(?: Data ranges from (.+) to (.+)\.)?$/i,
+    build: (m) => {
+      const base = `图表有 ${m[1]} 个 Y 轴，显示 ${chartAxisLabel(m[2])}。`;
+      return m[3] && m[4] ? `${base}数据范围为 ${m[3]} 至 ${m[4]}。` : base;
+    },
+  },
+  {
     name: 'view-as-data-table',
     re: /^View as data table,\s*(.+)$/i,
-    build: (m) => `以数据表查看，${m[1]}`,
+    build: (m) => `以数据表查看，${m[1] === 'Chart' ? '图表' : m[1]}`,
   },
   {
     name: 'wiki-edited-page',
@@ -3035,7 +3083,8 @@ const SKIP_CLASS_PATTERNS = [
   /clipboard/,
   /progress-/,
   /count/,
-  /size/,
+  // 仅跳过独立的 size 语义类（如 file-info-size）；避免误伤 Primer 的 --size-small 等按钮变体类
+  /(?:^|[\s_-])size(?:\s|$)/,
   /time/,
   /date/,
   /sortable/,
@@ -3260,6 +3309,8 @@ function hasSkipClass(className) {
 
 function hasSkipId(id) {
   if (!id) return false;
+  // Highcharts 无障碍节点 id 带序号后缀（hc-linkto-...-0、highcharts-...-0），属于界面文案而非实体编号
+  if (/^(?:hc-linkto-|highcharts-)/i.test(id)) return false;
   return SKIP_ID_PATTERNS.some((pattern) => pattern.test(id));
 }
 

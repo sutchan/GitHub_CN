@@ -24,6 +24,8 @@ export const selectorsConfig = {
     '.Box-row .mt-2',
     // Issues 列表底部 ProTip 提示容器
     'div[class*="ProTipContainer"]',
+    // Pulse 等页面的 Highcharts 无障碍描述区（柱状图/坐标轴/数据表按钮文案）
+    'div[id^="highcharts-screen-reader-region"] div',
   ],
   popupMenus: [
     '.dropdown-menu',

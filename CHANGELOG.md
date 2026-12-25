@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.3.1] - 2026-12-25
+
+### Fixed（细节误判与无障碍文案）
+- **`/size/` 类名跳过规则精确化**：`src/userscript/translation-core/selectorUtils/skipTags.js` 由裸 `/size/` 改为 `/(?:^|[\s_-])size(?:\s|$)/`，不再误伤 Primer 的 `Button--size-small` 等按钮变体类；`Search or jump to, type / to search` 等按钮 `aria-label` 恢复翻译（实测翻为「搜索或跳转，输入 / 即可搜索」），`file-info-size` 等独立 size 语义类仍保持跳过。
+- **Highcharts 无障碍节点 id 误判修复**：`skipTags` 同批的 `matchers.js` 在 `hasSkipId` 中豁免 `hc-linkto-` / `highcharts-` 前缀（其 `-0` 等序号为实例编号，非实体编号），使数据表按钮与图表结束标记可翻译。
+- **Pulse 图表无障碍文案模板**：新增 `div[id^="highcharts-screen-reader-region"] div` 翻译宿主；`patternRulesStats.js` 新增柱状图摘要、X/Y 轴说明（含数据范围）规则及图表类型/轴标题映射（Commits→提交、categories→分类 等），并让 `View as data table, Chart` 模板回填「以数据表查看，图表」。实测图表描述、轴说明、数据表按钮与 `End of interactive chart.` 均译为中文；品牌版权文案（`© 2026 GitHub, Inc.`）保持原文不改。
+- **版本与产物**：版本升至 `2.3.1`（7 槽位同步并重建 `build/GitHub_zh-cn.user.js`），`docs/STATE.md`、`docs/tasks.md`、`PROMPT.md` 版本引用同步。
+
 ## [2.3.0] - 2026-12-25
 
 ### Added（更多仓库页面界面翻译）

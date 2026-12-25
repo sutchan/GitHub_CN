@@ -45,7 +45,8 @@ export const SKIP_CLASS_PATTERNS = [
   /clipboard/,
   /progress-/,
   /count/,
-  /size/,
+  // 仅跳过独立的 size 语义类（如 file-info-size）；避免误伤 Primer 的 --size-small 等按钮变体类
+  /(?:^|[\s_-])size(?:\s|$)/,
   /time/,
   /date/,
   /sortable/,

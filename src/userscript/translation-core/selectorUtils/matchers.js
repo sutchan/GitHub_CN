@@ -16,6 +16,8 @@ export function hasSkipClass(className) {
 
 export function hasSkipId(id) {
   if (!id) return false;
+  // Highcharts 无障碍节点 id 带序号后缀（hc-linkto-...-0、highcharts-...-0），属于界面文案而非实体编号
+  if (/^(?:hc-linkto-|highcharts-)/i.test(id)) return false;
   return SKIP_ID_PATTERNS.some((pattern) => pattern.test(id));
 }
 
