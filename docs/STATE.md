@@ -17,6 +17,7 @@
 - 2026-12-24：依赖审计修复：`npm audit fix` 升级传递依赖 parse5 8.1.0→8.1.1、postcss-selector-parser 6.1.5→6.1.6、semver 6.3.1→6.3.2，`npm audit --audit-level=high` 归零；仅 `package-lock.json` 变更，版本保持 2.0.4。
 - 2026-12-24：任务文档同步：`docs/tasks.md` T74 标题与描述统一到 v2.0.4、迁出历史复核段；`docs/tasks-done.md` 版本头校准 v2.0.4 并补录进度日志；本文件记录最新阻塞与基线。
 - 2026-12-24：新增 `scripts/check-prompt-alignment.cjs`（PROMPT 验收命令与 CI 作业命令对齐）与 `scripts/check-repo-name.cjs`（旧仓库名残留扫描，历史归档与 `@namespace` 豁免），纳入 CI `lint` 作业与 PROMPT 验收命令。
+- 2026-12-25：按用户要求将 `tests/` 57 个测试类文件取消跟踪并写入 `.gitignore`（本地保留，本地提交 `d6cd44e` 未推送）；同步移除 `package.json`、CI（`integration` 作业与 `test:unit` 步骤）、`PROMPT.md` 与 `check-prompt-alignment` 中的测试门禁。
 
 ## 下一步
 
@@ -33,5 +34,6 @@
 - 修改后须按需同步 7 个版本槽位（`node scripts/check-version-consistency.cjs`）并重建 `build/GitHub_zh-cn.user.js`；本文件自身由 `node scripts/check-handoff-state.cjs` 在 CI 校验版本行、小节、链接与「不重复任务清单」；未经用户明确要求不 commit、不 push。
 - 远程仓库已更名为 `sutchan/GitHub_CN`（旧 `GitHub_Chinese` 会重定向，推送/raw 链接请用新名）；`~syncthing~*.tmp` 已加入 `.gitignore`，提交前留意 `git status` 不再混入同步临时文件。
 - `npm run check:temps`（`scripts/check-tracked-temps.cjs`）已在 CI 拦截 `~syncthing~*`、`*.sync-conflict-*`、`.tmp/` 与 `*.tmp` 被跟踪；产物头 `@namespace` 仍保留 `GitHub_Chinese`（用户确认，勿擅改）。
+- `tests/` 自 2026-12-25 起已取消跟踪并写入 `.gitignore`（本地文件保留，仅本地提交未推送）；全新 clone 无 `tests/`，`tests/dictionary-baseline.json` 缺失时 `check-dictionary` 跳过「词条减少」校验，且 `test:unit` / `test:integration` / `tests/smoke.test.mjs` 门禁已从脚本与 CI 移除。
 - GreasyFork 管理配置（源代码同步）需登录态；IDE 内置浏览器当前页面显示「登录」、无可用登录态，禁止绕过登录或伪造，需用户登录后手动配置，或由用户提供可用登录态后再尝试代配置。
 - `npm audit --audit-level=high` 当前 0 漏洞；npmmirror 审计端点返回 404，审计需直连官方 registry（清空失效的本地 `HTTPS_PROXY`/`HTTP_PROXY` 环境变量）。

@@ -45,28 +45,27 @@
 
 ```bash
 # 环境：Node 26（package.json engines >=26 <27），npm ci
-npm run lint                  # ESLint（src/ scripts/ tests/ server/）
+npm run lint                  # ESLint（src/ scripts/ server/）
 npm run lint:length           # 单文件 ≤200 行
 npm run typecheck             # tsc --noEmit
 npm run build                 # next build（工作台）
 npm run build:userscript      # 构建 build/GitHub_zh-cn.user.js
-npm run test:unit             # node --test（全量单元测试）
-npm run validate              # 词典校验 + 翻译抽样 + tests/smoke.test.mjs
+npm run validate              # 词典完整性校验 + 翻译抽样校验
 node scripts/check-version-consistency.cjs   # 7 个版本槽位一致性
 node scripts/check-handoff-state.cjs         # docs/STATE.md 一致性与链接门禁
 npm run check:temps                          # 禁止临时文件（~syncthing~*、*.tmp、.tmp/）被 Git 跟踪
 node scripts/check-prompt-alignment.cjs      # PROMPT 验收命令与 CI 门禁命令对齐
 node scripts/check-repo-name.cjs             # 旧仓库名残留扫描（历史归档与 @namespace 白名单豁免）
-npm run test:integration      # 需先构建（真实启动服务跑 API 集成测试）
 npm run format:check          # Prettier（全量通过）
 ```
 
-- CI 顺序（`.github/workflows/ci-cd.yml`）：`lint` 作业（lint → format:check → lint:length → typecheck → check-handoff-state → check-tracked-temps → check-prompt-alignment → check-repo-name）→ `build` 作业（build → build:userscript → test:unit → validate）→ `integration` / `security` / `release`。
-- 只改文档/测试/局部代码时至少运行受影响的最小集合；交付前应跑对应完整集合，并以 CI 全绿为最终门禁。本机无满足版本要求的 Node 时不得声称测试通过。
+- CI 顺序（`.github/workflows/ci-cd.yml`）：`lint` 作业（lint → format:check → lint:length → typecheck → check-handoff-state → check-tracked-temps → check-prompt-alignment → check-repo-name）→ `build` 作业（build → build:userscript → validate）→ `security` / `release`。
+- 测试文件 `tests/` 已于 2026-12-25 从版本库取消跟踪并写入 `.gitignore`（本地文件保留），`test:unit` / `test:integration` / `tests/smoke.test.mjs` 门禁已同步移除，勿在验收命令中恢复。
+- 只改文档/局部代码时至少运行受影响的最小集合；交付前应跑对应完整集合，并以 CI 全绿为最终门禁。本机无满足版本要求的 Node 时不得声称测试通过。
 
 ## 已知基线（2026-12-24 实测）
 
-- `npm run lint`、`lint:length`、`typecheck`、`build:userscript`、`validate`、`test:unit`（287 例）、`build`、`check-version-consistency`、`check-handoff-state`、`check:temps`、`test:integration`（11 例）均通过（版本一致 `2.1.0`，7 槽位；实测 Node `v26.13.1`）。
+- `npm run lint`、`lint:length`、`typecheck`、`build:userscript`、`validate`、`build`、`check-version-consistency`、`check-handoff-state`、`check:temps` 均通过（版本一致 `2.1.0`，7 槽位；实测 Node `v26.13.1`）。
 - `npm run format:check` 已全量转绿（2026-12-24 清理 47 个历史文件）；后续改动须保持 `npm run format:check` 通过，实现文件与脚本文件均在检查范围内。
 - 工作区状态以 `git status --short` 实测为准（外部会话会并行提交或留下未提交改动，2026-12-24 实测 HEAD `0df9ae2`、工作区含外部会话未提交的文档与依赖审计改动）；不覆盖非本轮改动，未经用户明确要求不 commit、不 push。
 - 外部代理/并行会话可能随时提交或推送（历史上代码重构曾被外部提交 `c7fa531` 收走），每轮务必重新核对 `git log`、`git status` 与 `package.json` 版本，不依赖旧快照。

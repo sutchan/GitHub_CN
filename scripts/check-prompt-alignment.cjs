@@ -31,9 +31,7 @@ const REQUIRED_CI = [
   'npm run typecheck',
   'node scripts/check-handoff-state.cjs',
   'node scripts/check-tracked-temps.cjs',
-  'npm run test:unit',
   'npm run validate',
-  'npm run test:integration',
 ];
 
 const errors = [];

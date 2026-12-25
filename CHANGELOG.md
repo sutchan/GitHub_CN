@@ -24,6 +24,7 @@
 - **临时文件入库门禁**：新增 `scripts/check-tracked-temps.cjs`（`npm run check:temps`），扫描 `git ls-files` 禁止 `~syncthing~*`、`*.sync-conflict-*`、`.tmp/` 与 `*.tmp` 被跟踪，纳入 CI lint 作业；纯门禁改动，不升版本号。
 - **包名对齐仓库名**：`package.json` 与 `package-lock.json` 的 `name` 由 `github-chinese` 改为 `github-cn`（与仓库 `GitHub_CN` 对齐；npm 包未对外发布，无运行时引用）；纯配置改动，不升版本号。
 - **PROMPT 与仓库名门禁**：新增 `scripts/check-prompt-alignment.cjs`（CI 门禁命令须全部出现在 `PROMPT.md`「验收命令」，核心门禁不得从 CI 缺失）与 `scripts/check-repo-name.cjs`（扫描已跟踪文件禁止旧仓库名残留，历史归档与产物头 `@namespace` 按白名单豁免），纳入 CI `lint` 作业与 PROMPT 验收命令；纯门禁改动，不升版本号。
+- **tests/ 退出跟踪与测试门禁移除**：`tests/` 全部 57 个测试类文件取消跟踪（`git rm --cached`，本地文件保留），`.gitignore` 追加 `/tests/`、`__tests__/`、`*.test.*`、`*.spec.*`；同步移除 `package.json` 的 `test:unit` / `test:integration` 与 `lint`、`format`、`format:check` 的 tests 路径，`validate` 去掉 `tests/smoke.test.mjs`；CI 删除 `integration` 作业与 `test:unit` 步骤并调整 `release` / `deploy-pages` / `notify` 依赖；PROMPT 验收命令与 `check-prompt-alignment` 核心门禁清单同步更新；纯测试基建变更，不升版本号。
 - **任务文档与依赖审计同步**：`docs/tasks.md` 的 T74 标题与描述统一为 v2.0.4 目标并将历史复核段迁入 `docs/tasks-done.md` §3；`docs/tasks-done.md` 版本头校准为 v2.0.4 并补录 2026-12-24 依赖审计与接力推进日志；`docs/STATE.md` 记录最新阻塞与审计已知坑；`PROMPT.md` 已知现状同步。另 `npm audit fix` 修复传递依赖漏洞：parse5 8.1.0→8.1.1、postcss-selector-parser 6.1.5→6.1.6、semver 6.3.1→6.3.2（仅 `package-lock.json` 变更），`npm audit --audit-level=high` 归零。纯文档与 lockfile 修正，不升版本号。
 
 ## [2.0.4] - 2026-12-24
