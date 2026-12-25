@@ -1,8 +1,8 @@
 /**
  * GitHub Chinese 简体中文构建脚本
  * @file scripts/build/build.cjs
- * @version 2.0.2
- * @date 2026-09-19
+ * @version 2.0.3
+ * @date 2026-12-25
  * @author Sut
  * @description 从入口自动解析模块依赖并拼接为单文件用户脚本（依赖 scripts/build/ 下的图谱与转换模块）
  */
@@ -22,7 +22,7 @@ const ENTRY_FILE = path.join(SRC_DIR, 'userscript', 'main', 'index.js');
 const USER_SCRIPT_HEADER = `// ==UserScript==
 // @name         GitHub 汉化插件（离线词典·不动机翻）
 // @name:en      GitHub Chinese Localizer
-// @namespace    https://github.com/sutchan/GitHub_Chinese
+// @namespace    https://github.com/sutchan/GitHub_CN
 // @version      {VERSION}
 // @description  GitHub 界面汉化油猴脚本：内置离线本地词典，翻译过程零网络请求，只翻界面与 README 术语，代码块、仓库名、用户名、提交信息保持原文；跟随 SPA 路由与懒加载内容，带可拖动配置面板。
 // @description:en  Offline local dictionary that localizes the GitHub UI into Simplified Chinese; code blocks, repo names and commit messages stay original. Follows SPA navigation and lazy-loaded content; includes a draggable configuration panel.

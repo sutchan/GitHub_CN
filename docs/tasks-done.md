@@ -1,6 +1,6 @@
 # 已交付任务归档（Task Archive）
 
-> 版本：**v2.1.0** ｜ 更新日期：2026-12-24
+> 版本：**v2.2.0** ｜ 更新日期：2026-12-25
 > 本文件归档 `docs/tasks.md` 中**已交付**的任务，便于追溯。
 > 活跃任务清单见 [`docs/tasks.md`](./tasks.md)（唯一权威来源）。
 
@@ -199,3 +199,4 @@
 
 > **2026-12-24 接力推进 T74 与任务文档同步（未切版本）**：按 `PROMPT.md` 推进一轮，`docs/tasks.md` 仅剩 T74；只读核验 GreasyFork 脚本页 1.17.2、GitHub raw `@version 2.0.4` 且 HTTP 200；尝试用 IDE 内置浏览器登录态代配置 GF 源代码同步时页面显示「登录」、无可用登录态，按停止条件停止，未修改线上配置。T74 标题由「到 v2.0.0」更正为「到 v2.0.4」，描述与完成标准统一到 2.0.4；`docs/tasks.md` 清理历史复核段并迁入本文档 §3；本文档版本头校准为 v2.0.4 并补录 2026-12-24 日志；`docs/STATE.md` 与 `PROMPT.md` 同步最新阻塞与已知坑。基线门禁复核通过（v2.0.4，283 单测 / 10 集成测试），版本保持 2.0.4。
 
+> **2026-12-25 用户脚本 @namespace 更新（升至 v2.2.0）**：按用户要求将 `scripts/build/build.cjs` 的 `@namespace` 由 `https://github.com/sutchan/GitHub_Chinese` 改为 `https://github.com/sutchan/GitHub_CN`，与仓库名 / `@homepage` / 更新地址一致；`scripts/check-repo-name.cjs` 移除 `@namespace` 旧名白名单豁免并同步历史归档豁免说明。版本升至 2.2.0：7 槽位、原型与文档版本行同步，重建 `build/GitHub_zh-cn.user.js`；`docs/STATE.md` 记录已知坑「旧 @namespace 用户需重新安装」。纯元数据与配置改动。

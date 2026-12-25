@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.0] - 2026-12-25
+
+### Changed（用户脚本 @namespace 对齐新仓库名）
+- **`@namespace` 由 `https://github.com/sutchan/GitHub_Chinese` 更新为 `https://github.com/sutchan/GitHub_CN`**：与仓库名、`@homepage`、`@updateURL` / `@downloadURL` 保持一致；脚本管理器按 `@namespace` + `@name` 识别脚本，已安装旧版用户可能被视为新脚本，需通过一键安装链接或 GreasyFork 重新安装以恢复自动更新。
+- **仓库名门禁收敛**：`scripts/check-repo-name.cjs` 移除 `@namespace` 旧名白名单豁免，改为全量扫描（历史归档白名单保持不变）；`docs/STATE.md` 已知坑同步去掉「`@namespace` 保留旧名」例外。
+- **版本与产物**：版本升至 `2.2.0`（7 槽位、原型与文档版本行同步，重建 `build/GitHub_zh-cn.user.js`）；`scripts/build/build.cjs` 文件头版本同步 `2.0.3`。
+
 ## [2.1.0] - 2026-12-24
 
 ### Added（首页顶部项目入口）
