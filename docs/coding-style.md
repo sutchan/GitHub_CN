@@ -60,7 +60,7 @@ src/                        应用与脚本源码
 ├── components/             工作台组件（服务端外壳 + 'use client' 客户端岛）
 ├── hooks/                  工作台状态 Hook（useCollector 等）
 ├── lib/                    工作台服务端逻辑（collect/ 采集内核、dictionary/ 词典与指标、http/ 守卫与 SSE；共享 build-id / temp-paths / download-json）
-├── dictionaries/           翻译词典（registry 分册清单 + common[+common/ 分册] + explore）
+├── dictionaries/           翻译词典（registry 分册清单 + common[+common/ 分册] + explore + settings* 页面分册）
 ├── types/                  类型声明（如 puppeteer-core.d.ts）
 ├── userscript/             用户脚本引擎（见 1.2）
 ├── utils/                  双端共用工具（string/、tools/ 分片 + entryRules.js 词条口径）
@@ -337,7 +337,7 @@ userscript/
 
 | 指标 | 预算 | 守护方式 |
 |------|------|----------|
-| 用户脚本产物体积 | 约 196 KB；冒烟下限 50 KB | `npm run build:userscript` 产物与 `/overview` 实时统计（原 `tests/smoke.test.mjs` 已随 `tests/` 退出跟踪） |
+| 用户脚本产物体积 | 约 238 KB；冒烟下限 50 KB | `npm run build:userscript` 产物与 `/overview` 实时统计（原 `tests/smoke.test.mjs` 已随 `tests/` 退出跟踪） |
 | 批量采集 URL 数 | ≤ 20 / 批 | `MAX_COLLECT_URLS` 常量（`lib/http/request-body/index.js`） |
 | 无头浏览器并发 | 槽位 2（超出排队）；单批页并发 ≤ 3 | `collect/browser-semaphore.js` / `collect/batch-collector.js` |
 | 请求超时 | 词典建议 15s；采集页 30s | `AbortController` + `setTimeout` |
@@ -486,6 +486,12 @@ CI 发布链路已按本规范对齐：`scripts/extract-release-notes.cjs` 写 `
 | `common/miscMarketing` | 首页、产品、解决方案营销区块 | 通用 UI 动作 |
 | `common/miscActions` | 通用动作按钮、状态、错误提示 | 任一页面专有文案 |
 | `explore` | Explore 页专有营销区块 | 其他页面也出现的通用词 |
+| `settingsProfile` | 设置侧栏 / 公开资料 / 账户 | 其他设置子页专有文案 |
+| `settingsPreferences` | 外观 / 无障碍 / 邮箱 | 其他设置子页专有文案 |
+| `settingsSecurity` | 通知 / 密码与身份验证 / 会话 / SSH 与 GPG / 审核限制 / 已保存的回复 | 通用动作按钮 |
+| `settingsBilling` | 账单和套餐 | 其他设置子页专有文案 |
+| `settingsWorkspace` | 组织与企业 / 仓库 / 代码空间 / Copilot | 开发者设置 |
+| `settingsDeveloper` | 开发者设置与应用 | 通用动作按钮 |
 
 **硬约束**
 

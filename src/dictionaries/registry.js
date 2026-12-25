@@ -13,6 +13,12 @@ import { miscOrganizationDictionary } from './common/miscOrganization.js';
 import { miscMarketingDictionary } from './common/miscMarketing.js';
 import { miscActionsDictionary } from './common/miscActions.js';
 import { exploreDictionary } from './explore.js';
+import { settingsProfileDictionary } from './settingsProfile.js';
+import { settingsPreferencesDictionary } from './settingsPreferences.js';
+import { settingsSecurityDictionary } from './settingsSecurity.js';
+import { settingsBillingDictionary } from './settingsBilling.js';
+import { settingsWorkspaceDictionary } from './settingsWorkspace.js';
+import { settingsDeveloperDictionary } from './settingsDeveloper.js';
 
 /**
  * @typedef {{ group: 'common'|'page', name: string, dict: Record<string, string> }} DictionaryPart
@@ -28,6 +34,12 @@ export const DICTIONARY_PARTS = [
   { group: 'common', name: 'miscMarketing', dict: miscMarketingDictionary },
   { group: 'common', name: 'miscActions', dict: miscActionsDictionary },
   { group: 'page', name: 'explore', dict: exploreDictionary },
+  { group: 'page', name: 'settingsProfile', dict: settingsProfileDictionary },
+  { group: 'page', name: 'settingsPreferences', dict: settingsPreferencesDictionary },
+  { group: 'page', name: 'settingsSecurity', dict: settingsSecurityDictionary },
+  { group: 'page', name: 'settingsBilling', dict: settingsBillingDictionary },
+  { group: 'page', name: 'settingsWorkspace', dict: settingsWorkspaceDictionary },
+  { group: 'page', name: 'settingsDeveloper', dict: settingsDeveloperDictionary },
 ];
 
 /** 全站通用分册（跨页面复用，不含页面专有文案） */

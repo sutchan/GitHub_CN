@@ -16,8 +16,14 @@
 | `common/miscMarketing.js` | 营销文案与首页 |
 | `common/miscActions.js` | 通用操作与状态（含保存 / 取消 / 加载中） |
 | `explore.js` | Explore 页专有文案 |
+| `settingsProfile.js` | 设置侧栏、公开资料、账户 |
+| `settingsPreferences.js` | 外观、无障碍、邮箱 |
+| `settingsSecurity.js` | 通知、密码与身份验证、会话、SSH/GPG 密钥、互动与审查限制、已保存的回复 |
+| `settingsBilling.js` | 账单和套餐 |
+| `settingsWorkspace.js` | 组织与企业、仓库、代码空间、Copilot |
+| `settingsDeveloper.js` | 开发者设置与应用 |
 
-规模：8 个分册、628 条词条，跨分册重复键为 0。
+规模：14 个分册、1137 条词条，跨分册重复键为 0。
 
 ## 二、加一条词条
 

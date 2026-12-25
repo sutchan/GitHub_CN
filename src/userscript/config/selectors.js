@@ -9,6 +9,8 @@ export const selectorsConfig = {
     'p, span, a, button',
     'label, strong, em',
     'li, td, th, option',
+    // 设置页等表单/说明列表：定义列表与 details 摘要标题
+    'dt, dd, legend, summary',
     // 仓库卡片的元信息行（div.f6 内含「Updated <relative-time>」等），不是 span/p 包裹
     'div.f6',
     // GitHub 的相对时间组件：「Updated <relative-time>Dec 8, 2026</relative-time>」

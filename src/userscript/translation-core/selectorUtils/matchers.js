@@ -44,6 +44,11 @@ export function isHiddenElement(element) {
   if (!element) return true;
   if (element.hidden) return true;
 
+  // 折叠状态的下拉选项不在渲染树中（checkVisibility 返回 false），
+  // 但其文本属于界面文案（外观主题、公开邮箱、密钥类型等下拉项），必须翻译
+  const tagName = element.tagName;
+  if (tagName === 'OPTION' || tagName === 'OPTGROUP') return false;
+
   // checkVisibility 是浏览器内建判定，走渲染树的可见性缓存；
   // 旧实现对每个候选元素调用 getComputedStyle，数千元素会强制反复样式计算，
   // 主线程被占满后 GitHub 的懒加载与骨架屏替换无法完成（页面看起来没加载完）

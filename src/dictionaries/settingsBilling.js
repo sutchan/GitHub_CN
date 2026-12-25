@@ -1,0 +1,46 @@
+/**
+ * GitHub 个人设置词典 — 账单和套餐（/settings/billing）
+ * @file src/dictionaries/settingsBilling.js
+ */
+
+export const settingsBillingDictionary = {
+  // 账单和套餐
+  Billing: '账单',
+  'Plans and usage': '套餐和用量',
+  'Payment information': '付款信息',
+  'Payment method': '付款方式',
+  'Payment history': '付款记录',
+  'Billing history': '账单历史',
+  'Budgets and alerts': '预算和提醒',
+  Budgets: '预算',
+  Budget: '预算',
+  'Add payment method': '添加付款方式',
+  'Update payment method': '更新付款方式',
+  'Remove payment method': '移除付款方式',
+  'Default payment method': '默认付款方式',
+  'Spending limits': '支出限额',
+  Usage: '用量',
+  'Usage report': '用量报告',
+  Plans: '套餐',
+  Plan: '套餐',
+  'Current plan': '当前套餐',
+  Upgrade: '升级',
+  Downgrade: '降级',
+  'Change plan': '更改套餐',
+  'Cancel plan': '取消套餐',
+  'Manage subscription': '管理订阅',
+  'Billing email': '账单邮箱',
+  'Billing information': '账单信息',
+  'Additional billing details': '其他账单信息',
+  'Tax information': '税务信息',
+  'Education benefits': '教育优惠',
+  Licensing: '许可',
+  'Next payment due': '下次付款日期',
+  'You have not added a payment method.': '您还没有添加付款方式。',
+  'You have not made any payments.': '您还没有进行任何付款。',
+  'Loading payment information…': '正在加载付款信息…',
+  'Usage by products': '按产品查看用量',
+  'Usage by repository': '按仓库查看用量',
+  'Copilot usage': 'Copilot 用量',
+  'Premium requests': '高级请求',
+};

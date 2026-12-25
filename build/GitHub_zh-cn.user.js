@@ -95,6 +95,8 @@ const selectorsConfig = {
     'p, span, a, button',
     'label, strong, em',
     'li, td, th, option',
+    // 设置页等表单/说明列表：定义列表与 details 摘要标题
+    'dt, dd, legend, summary',
     // 仓库卡片的元信息行（div.f6 内含「Updated <relative-time>」等），不是 span/p 包裹
     'div.f6',
     // GitHub 的相对时间组件：「Updated <relative-time>Dec 8, 2026</relative-time>」
@@ -1543,6 +1545,15 @@ const miscActionsDictionary = {
   'Sponsor this project': '赞助此项目',
   'Become a sponsor': '成为赞助者',
   'View sponsors': '查看赞助者',
+  // 设置页等表单的通用动作与验证状态
+  Remove: '移除',
+  Add: '添加',
+  Change: '更改',
+  Back: '返回',
+  Dismiss: '忽略',
+  Reply: '回复',
+  Verified: '已验证',
+  Unverified: '未验证',
   // 加载态与骨架屏读屏文本
   Loading: '加载中',
 };
@@ -1682,6 +1693,467 @@ const exploreDictionary = {
 };
 
 /**
+ * GitHub 个人设置词典 — 设置侧栏 / 公开资料 / 账户
+ * @file src/dictionaries/settingsProfile.js
+ */
+
+const settingsProfileDictionary = {
+  // 设置侧栏
+  'Personal settings': '个人设置',
+  'Public profile': '公开资料',
+  Account: '账户',
+  'Billing and plans': '账单和套餐',
+  Emails: '邮箱',
+  'Password and authentication': '密码和身份验证',
+  Sessions: '会话',
+  'SSH and GPG keys': 'SSH 和 GPG 密钥',
+  'Saved replies': '已保存的回复',
+  'Scheduled reminders': '定时提醒',
+  'Security log': '安全日志',
+  'Sponsorship log': '赞助日志',
+  'Blocked users': '已屏蔽的用户',
+  'Interaction limits': '互动限制',
+  'Code review limits': '代码审查限制',
+  'Developer settings': '开发者设置',
+  Applications: '应用程序',
+
+  // 公开资料（/settings/profile）
+  'Profile picture': '头像',
+  'Change avatar': '更换头像',
+  'Enter your name': '输入您的名字',
+  'Your name may appear around GitHub where you contribute or are mentioned. You can remove it at any time.':
+    '您的名字可能会显示在您贡献或被提及的 GitHub 各处。您可以随时移除它。',
+  'Public email': '公开邮箱',
+  'Select a verified email to display': '选择要显示的已验证邮箱',
+  'You can manage verified email addresses in your email settings.':
+    '您可以在邮箱设置中管理已验证的邮箱地址。',
+  "Don't show my email": '不显示我的邮箱',
+  'Tell us a little about yourself': '简单介绍一下您自己',
+  URL: '网址',
+  'Available for hire': '可接单',
+  'Update profile': '更新资料',
+  'Contributions & activity': '贡献与活动',
+  'Include private contributions on my profile': '在我的个人资料中包含私有贡献',
+  'Contributions settings': '贡献设置',
+  'Change username': '更改用户名',
+  'Profile README': '个人资料 README',
+
+  // 账户（/settings/admin）
+  'Account settings': '账户设置',
+  'Your account': '您的账户',
+  'Changing your username can have unintended side effects.':
+    '更改用户名可能会产生意想不到的副作用。',
+  'Really change your username?': '真的要更改您的用户名吗？',
+  "I understand, let's change my username": '我了解，更改我的用户名',
+  'Enter a new username': '输入新用户名',
+  'Change my username': '更改我的用户名',
+  'Delete your account': '删除您的账户',
+  'Danger zone': '危险区域',
+  'Once you delete your account, there is no going back. Please be certain.':
+    '删除账户后无法恢复。请务必确认。',
+  'Delete account': '删除账户',
+  "You'll be prompted to verify your identity before account deletion.":
+    '删除账户前，系统会提示您验证身份。',
+  'Export account data': '导出账户数据',
+  'Start export': '开始导出',
+};
+
+/**
+ * GitHub 个人设置词典 — 外观 / 无障碍 / 邮箱
+ * @file src/dictionaries/settingsPreferences.js
+ */
+
+const settingsPreferencesDictionary = {
+  // 外观（/settings/appearance）
+  'Theme preferences': '主题偏好',
+  'Theme mode': '主题模式',
+  Theme: '主题',
+  'Choose how GitHub looks to you. Select a single theme, or sync with your system and automatically switch between day and night themes. Selections are applied immediately and saved automatically.':
+    '选择 GitHub 的显示方式。选择单一主题，或与系统同步并在浅色和深色主题之间自动切换。选择会立即生效并自动保存。',
+  'Single theme': '单一主题',
+  'Sync with system': '与系统同步',
+  System: '系统',
+  Light: '浅色',
+  Dark: '深色',
+  'Light theme': '浅色主题',
+  'Dark theme': '深色主题',
+  'GitHub Light': 'GitHub 浅色',
+  'GitHub Dark': 'GitHub 深色',
+  'GitHub Dark Dimmed': 'GitHub 深色柔和',
+  'GitHub Dark High Contrast': 'GitHub 深色高对比度',
+  'GitHub Light High Contrast': 'GitHub 浅色高对比度',
+  'GitHub Light Colorblind': 'GitHub 浅色色盲',
+  'GitHub Dark Colorblind': 'GitHub 深色色盲',
+  'GitHub Light Tritanopia': 'GitHub 浅色蓝黄色盲',
+  'GitHub Dark Tritanopia': 'GitHub 深色蓝黄色盲',
+  'This theme will be active when your system is set to "light mode"':
+    '当您的系统设置为“浅色模式”时，此主题将生效',
+  'This theme will be active when your system is set to "dark mode"':
+    '当您的系统设置为“深色模式”时，此主题将生效',
+  'GitHub theme will match your system active settings': 'GitHub 主题将跟随您的系统当前设置',
+  'Tab size preference': '制表符宽度偏好',
+  'Tab size': '制表符宽度',
+  'Choose the number of spaces a tab is equal to when rendering code.':
+    '选择渲染代码时一个制表符等于多少个空格。',
+
+  // 无障碍（/settings/accessibility）
+  'Keyboard shortcuts': '键盘快捷键',
+  'Enable keyboard shortcuts': '启用键盘快捷键',
+  'Disable keyboard shortcuts': '禁用键盘快捷键',
+  'Character key shortcuts': '字符键快捷键',
+  'Underline links': '为链接添加下划线',
+  'Link underlines': '链接下划线',
+  Hovercards: '悬浮卡片',
+  Motion: '动态效果',
+  'Reduce motion': '减少动态效果',
+  'Save keyboard shortcut preferences': '保存键盘快捷键偏好',
+  'View all keyboard shortcuts': '查看所有键盘快捷键',
+  'Keyboard shortcuts could not be loaded due to an unknown error. If the problem persists, please contact support.':
+    '由于未知错误，无法加载键盘快捷键。如果问题持续存在，请联系支持。',
+
+  // 邮箱（/settings/emails）
+  'Email settings': '邮箱设置',
+  'Add email address': '添加邮箱地址',
+  'Add email': '添加邮箱',
+  'New email address': '新邮箱地址',
+  'Primary email address': '主邮箱地址',
+  'Primary email': '主邮箱',
+  'Make primary': '设为主邮箱',
+  'Resend verification email': '重新发送验证邮件',
+  'Keep my email addresses private': '保密我的邮箱地址',
+  'Email preferences': '邮箱偏好',
+  'Default notifications email': '默认通知邮箱',
+};
+
+/**
+ * GitHub 个人设置词典 — 通知 / 密码与身份验证 / 会话 / SSH 与 GPG / 审核限制 / 已保存的回复
+ * @file src/dictionaries/settingsSecurity.js
+ */
+
+const settingsSecurityDictionary = {
+  // 通知（/settings/notifications）
+  'Notification settings': '通知设置',
+  'Default notification settings': '默认通知设置',
+  'Notification preferences': '通知偏好',
+  'Email notifications': '邮箱通知',
+  Email: '邮箱',
+  'Participating, @mentions and custom': '参与、@提及 和自定义',
+  'Only receive notifications for threads I participate in': '仅接收我参与的讨论串的通知',
+  'Include your unread notifications in the daily digest email': '在每日摘要邮件中包含您的未读通知',
+  'Daily digest': '每日摘要',
+  'You must be signed in to change notification settings': '您必须登录才能更改通知设置',
+  Ignoring: '忽略',
+
+  // 密码和身份验证（/settings/security）
+  'Change password': '更改密码',
+  'Current password': '当前密码',
+  'New password': '新密码',
+  'Confirm new password': '确认新密码',
+  'Update password': '更新密码',
+  'Old password': '旧密码',
+  Password: '密码',
+  'Forgot password?': '忘记密码？',
+  'Two-factor authentication': '双因素身份验证',
+  'Enable two-factor authentication': '启用双因素身份验证',
+  'Disable two-factor authentication': '禁用双因素身份验证',
+  'Two-factor methods': '双因素验证方式',
+  'Authenticator app': '身份验证器应用',
+  'SMS/Text message': '短信/文本消息',
+  'Security keys': '安全密钥',
+  'Security key': '安全密钥',
+  'GitHub Mobile': 'GitHub Mobile',
+  'Recovery codes': '恢复码',
+  'View recovery codes': '查看恢复码',
+  'Generate new recovery codes': '生成新的恢复码',
+  'Enable two-factor authentication (2FA)': '启用双因素身份验证（2FA）',
+  'Two-factor authentication is not enabled yet.': '尚未启用双因素身份验证。',
+  'Two-factor authentication adds an additional layer of security to your account by requiring more than just a password to sign in.':
+    '双因素身份验证要求登录时不仅需要密码，为您的账户增加了一层额外的安全保障。',
+  'Are you sure you want to disable two-factor authentication?': '您确定要禁用双因素身份验证吗？',
+  'Set your preferred method to use for two-factor authentication when signing into GitHub.':
+    '设置登录 GitHub 时双因素身份验证首选使用的方式。',
+  'Passwordless sign-in with biometrics or security keys': '使用生物识别或安全密钥进行无密码登录',
+  Passkeys: '通行密钥',
+  'Add a passkey': '添加通行密钥',
+  'Sudo mode': 'Sudo 模式',
+  'Confirm your password': '确认您的密码',
+  'Confirm password': '确认密码',
+
+  // 会话（/settings/sessions）
+  'Web sessions': '网页会话',
+  'Active sessions': '活动会话',
+  Revoke: '撤销',
+  'Revoke all': '全部撤销',
+  'Revoke session': '撤销会话',
+  'Sign out all other sessions': '退出所有其他会话',
+  'Last accessed': '最近访问',
+  'Current session': '当前会话',
+  'This is a list of devices that have logged into your account. Revoke any sessions that you do not recognize.':
+    '这是已登录您账户的设备列表。请撤销任何您不认识的会话。',
+  'GitHub CLI': 'GitHub CLI',
+  'GitHub Desktop': 'GitHub Desktop',
+
+  // SSH 和 GPG 密钥（/settings/keys）
+  'SSH keys': 'SSH 密钥',
+  'SSH key': 'SSH 密钥',
+  'New SSH key': '新建 SSH 密钥',
+  'Add SSH key': '添加 SSH 密钥',
+  'GPG keys': 'GPG 密钥',
+  'GPG key': 'GPG 密钥',
+  'New GPG key': '新建 GPG 密钥',
+  'Add GPG key': '添加 GPG 密钥',
+  'There are no SSH keys associated with your account.': '您的账户没有关联 SSH 密钥。',
+  'There are no GPG keys associated with your account.': '您的账户没有关联 GPG 密钥。',
+  'Flag unsigned commits as unverified': '将未签名提交标记为未验证',
+  'Vigilant mode': '警惕模式',
+  'Key type': '密钥类型',
+  'Authentication key': '身份验证密钥',
+  'Signing key': '签名密钥',
+  Key: '密钥',
+
+  // 审核 / 互动限制 / 代码审查限制
+  'Block a user': '屏蔽用户',
+  Unblock: '取消屏蔽',
+  'Manage blocked users': '管理被屏蔽的用户',
+  'Warn me when blocked users have contributed to a repository':
+    '当被屏蔽的用户在仓库中有贡献时警告我',
+  'Additionally, blocked users are not able to:': '此外，被屏蔽的用户无法：',
+  'Enable interaction limits for:': '为以下对象启用互动限制：',
+  'Enable interaction limit to existing users': '对现有用户启用互动限制',
+  'Enable interaction limit to prior contributors': '对既往贡献者启用互动限制',
+  'Enable interaction limit to repository collaborators': '对仓库协作者启用互动限制',
+  'Code review limits are currently managed individually for all repositories. Enable limits to permit only users who have explicitly been granted access to each repository to submit reviews that "approve" or "request changes". Remove limits to allow all users to submit pull request reviews. All users able to submit comment pull request reviews will continue to be able to do so.':
+    '代码审查限制目前针对所有仓库单独管理。启用限制以仅允许已被明确授予每个仓库访问权限的用户提交“批准”或“请求更改”的审查。移除限制以允许所有用户提交拉取请求审查。所有能够提交评论式拉取请求审查的用户将继续可以这样做。',
+  'Code review limits may already be specified by individual repositories. Any changes here will override those limits until unset.':
+    '代码审查限制可能已由各个仓库指定。此处的任何更改都将覆盖这些限制，直到取消设置。',
+
+  // 已保存的回复与定时提醒（/settings/replies、/settings/reminders）
+  'Saved reply': '已保存的回复',
+  'New saved reply': '新建已保存的回复',
+  'Add a saved reply': '添加已保存的回复',
+  'Create a new saved reply': '创建新的已保存回复',
+  'Add saved reply': '添加已保存回复',
+  'Add your saved reply': '添加您的已保存回复',
+  'Saved reply title': '已保存回复的标题',
+  'Edit saved reply': '编辑已保存的回复',
+  'Delete saved reply': '删除已保存的回复',
+  'No saved replies yet.': '还没有已保存的回复。',
+  'Search saved replies': '搜索已保存的回复',
+  "Saved replies are re-usable text snippets that you can use throughout GitHub comment fields. Saved replies can save you time if you're often typing similar responses.":
+    '已保存的回复是可复用的文本片段，您可以在 GitHub 的各个评论字段中使用。如果您经常输入类似的回复，已保存的回复可以节省您的时间。',
+  'Learn more about working with saved replies': '了解关于使用已保存回复的更多信息',
+  'New reminder': '新建提醒',
+
+  // 设置页补充词条（2FA / 邮箱 / 账户数据）
+  'Recovery code': '恢复码',
+  'Add security key': '添加安全密钥',
+  'Phone number': '电话号码',
+  'Email address': '邮箱地址',
+  'Verify email address': '验证邮箱地址',
+  'Participating and @mentions': '参与和 @提及',
+  'Account data export': '账户数据导出',
+  'Remove photo': '移除照片',
+  'Are you sure?': '您确定吗？',
+  Resend: '重新发送',
+};
+
+/**
+ * GitHub 个人设置词典 — 账单和套餐（/settings/billing）
+ * @file src/dictionaries/settingsBilling.js
+ */
+
+const settingsBillingDictionary = {
+  // 账单和套餐
+  Billing: '账单',
+  'Plans and usage': '套餐和用量',
+  'Payment information': '付款信息',
+  'Payment method': '付款方式',
+  'Payment history': '付款记录',
+  'Billing history': '账单历史',
+  'Budgets and alerts': '预算和提醒',
+  Budgets: '预算',
+  Budget: '预算',
+  'Add payment method': '添加付款方式',
+  'Update payment method': '更新付款方式',
+  'Remove payment method': '移除付款方式',
+  'Default payment method': '默认付款方式',
+  'Spending limits': '支出限额',
+  Usage: '用量',
+  'Usage report': '用量报告',
+  Plans: '套餐',
+  Plan: '套餐',
+  'Current plan': '当前套餐',
+  Upgrade: '升级',
+  Downgrade: '降级',
+  'Change plan': '更改套餐',
+  'Cancel plan': '取消套餐',
+  'Manage subscription': '管理订阅',
+  'Billing email': '账单邮箱',
+  'Billing information': '账单信息',
+  'Additional billing details': '其他账单信息',
+  'Tax information': '税务信息',
+  'Education benefits': '教育优惠',
+  Licensing: '许可',
+  'Next payment due': '下次付款日期',
+  'You have not added a payment method.': '您还没有添加付款方式。',
+  'You have not made any payments.': '您还没有进行任何付款。',
+  'Loading payment information…': '正在加载付款信息…',
+  'Usage by products': '按产品查看用量',
+  'Usage by repository': '按仓库查看用量',
+  'Copilot usage': 'Copilot 用量',
+  'Premium requests': '高级请求',
+};
+
+/**
+ * GitHub 个人设置词典 — 组织 / 企业 / 仓库 / 代码空间 / Copilot
+ * @file src/dictionaries/settingsWorkspace.js
+ */
+
+const settingsWorkspaceDictionary = {
+  // 组织与企业（/settings/organizations 等）
+  'Organization settings': '组织设置',
+  'Enterprise settings': '企业设置',
+  'Leave organization': '离开组织',
+  'Create organization': '创建组织',
+  'Verified domains': '已验证的域名',
+  'There are no verified domains.': '没有已验证的域名。',
+  'Verify domains to restrict who can publish GitHub Pages on them.':
+    '验证域名以限制谁可以在这些域名上发布 GitHub Pages。',
+
+  // 仓库（/settings/repositories）
+  'Repository defaults': '仓库默认设置',
+  'Default branch name': '默认分支名称',
+  'Update defaults': '更新默认设置',
+  'Manage repositories': '管理仓库',
+  'Repository settings': '仓库设置',
+
+  // 代码空间（/settings/codespaces）
+  'Codespaces settings': '代码空间设置',
+  'Default editor': '默认编辑器',
+  Editor: '编辑器',
+  Dotfiles: '点文件',
+  'Dotfiles repository': '点文件仓库',
+  'Automatically install dotfiles': '自动安装点文件',
+  'Default region': '默认区域',
+  Region: '区域',
+  'Default machine type': '默认机器类型',
+  'Machine type': '机器类型',
+  'Idle timeout': '空闲超时',
+  'Default idle timeout': '默认空闲超时',
+  'Retention period': '保留期限',
+  'Codespace retention period': '代码空间保留期限',
+  'Codespaces can have GPG commit signing capabilities so that GitHub can verify that commits made in the codespace come from a trusted source. When enabled, this setting will be applied to your list of trusted repositories.':
+    '代码空间可以具备 GPG 提交签名能力，以便 GitHub 验证代码空间中进行的提交来自可信来源。启用后，此设置将应用于您的可信仓库列表。',
+  'GPG signing will be available in Codespaces': 'GPG 签名将在代码空间中可用',
+
+  // Copilot（/settings/copilot）
+  'GitHub Copilot': 'GitHub Copilot',
+  Features: '功能',
+  'Copilot Chat': 'Copilot 聊天',
+  'Copilot code review': 'Copilot 代码审查',
+  'Copilot content exclusion': 'Copilot 内容排除',
+  'Copilot cloud agent': 'Copilot 云代理',
+  'Copilot in the cloud': '云端 Copilot',
+  'Copilot can search the web': 'Copilot 可以搜索网络',
+  'Suggestions matching public code': '匹配公共代码的建议',
+  Allowed: '已允许',
+  Blocked: '已阻止',
+  Allow: '允许',
+  Block: '阻止',
+  Models: '模型',
+  Model: '模型',
+  'Premium request analytics': '高级请求分析',
+
+  // Copilot 策略与内容排除
+  'Copilot policies': 'Copilot 策略',
+  Policy: '策略',
+  Policies: '策略',
+  'Organization policies': '组织策略',
+  'Auto model selection': '自动模型选择',
+  'Copilot auto model selection': 'Copilot 自动模型选择',
+  'Enable Copilot code review': '启用 Copilot 代码审查',
+  'Allow suggestions matching public code': '允许匹配公共代码的建议',
+  'Block suggestions matching public code': '阻止匹配公共代码的建议',
+
+  // 代码空间高级设置
+  'Trusted repositories': '受信任的仓库',
+  'GPG verification': 'GPG 验证',
+  'Add repositories': '添加仓库',
+  'Search repositories': '搜索仓库',
+  'No repositories selected': '未选择仓库',
+  'Default retention period': '默认保留期限',
+  'Codespaces secrets': '代码空间密钥',
+};
+
+/**
+ * GitHub 个人设置词典 — 开发者设置 / 应用
+ * @file src/dictionaries/settingsDeveloper.js
+ */
+
+const settingsDeveloperDictionary = {
+  // 开发者设置与应用（/settings/developers 等）
+  'Personal access tokens': '个人访问令牌',
+  'Personal access token': '个人访问令牌',
+  'Personal access tokens (classic)': '经典个人访问令牌',
+  'Fine-grained personal access tokens': '精细化个人访问令牌',
+  'Fine-grained personal access tokens generated by your personal account.':
+    '由您的个人账户生成的精细化个人访问令牌。',
+  'Personal access tokens (classic) generated by your personal account.':
+    '由您的个人账户生成的经典个人访问令牌。',
+  'Tokens (classic)': '令牌（经典）',
+  'Fine-grained tokens': '精细化令牌',
+  'Generate new token': '生成新令牌',
+  'Generate new token (classic)': '生成新令牌（经典）',
+  'New personal access token': '新建个人访问令牌',
+  'New fine-grained personal access token': '新建精细化个人访问令牌',
+  'OAuth Apps': 'OAuth 应用',
+  'New OAuth app': '新建 OAuth 应用',
+  'OAuth apps are used to access the GitHub API. Read the docs to find out more.':
+    'OAuth 应用用于访问 GitHub API。阅读文档了解更多。',
+  'No OAuth apps': '没有 OAuth 应用',
+  'GitHub App': 'GitHub 应用',
+  'New GitHub App': '新建 GitHub 应用',
+  'Create GitHub App': '创建 GitHub 应用',
+  'No GitHub Apps': '没有 GitHub 应用',
+  'Authorized OAuth Apps': '已授权的 OAuth 应用',
+  'Authorized GitHub Apps': '已授权的 GitHub 应用',
+  'Installed GitHub Apps': '已安装的 GitHub 应用',
+  'No installed GitHub Apps': '没有已安装的 GitHub 应用',
+  'Register a new application': '注册新应用',
+  'OAuth app': 'OAuth 应用',
+
+  // 令牌创建与权限范围（fine-grained / classic 个人访问令牌）
+  'Fine-grained personal access token': '精细化个人访问令牌',
+  'Token name': '令牌名称',
+  Expiration: '有效期',
+  'Select an expiration for the token': '为令牌选择有效期',
+  'Repository access': '仓库访问权限',
+  'Only select repositories': '仅选定的仓库',
+  'Public repositories (read-only)': '公共仓库（只读）',
+  'Repository permissions': '仓库权限',
+  'Account permissions': '账户权限',
+  Permissions: '权限',
+  'Read-only': '只读',
+  'Read and write': '读写',
+  'No access': '无访问权限',
+  Metadata: '元数据',
+  'Generate token': '生成令牌',
+  'Regenerate token': '重新生成令牌',
+  'Delete token': '删除令牌',
+  'Select scopes': '选择权限范围',
+
+  // 设置表单通用动作
+  'Saving...': '正在保存…',
+  'Saving…': '正在保存…',
+  Reset: '重置',
+  Apply: '应用',
+  Discard: '放弃',
+  'Update settings': '更新设置',
+  Ports: '端口',
+  'Default port visibility': '默认端口可见性',
+};
+
+/**
  * 词典分册清单（唯一来源）
  * @file src/dictionaries/registry.js
  * @description 所有词典分册在此登记：构建合并、覆盖率看板、门禁脚本共用同一份清单，
@@ -1703,6 +2175,12 @@ const DICTIONARY_PARTS = [
   { group: 'common', name: 'miscMarketing', dict: miscMarketingDictionary },
   { group: 'common', name: 'miscActions', dict: miscActionsDictionary },
   { group: 'page', name: 'explore', dict: exploreDictionary },
+  { group: 'page', name: 'settingsProfile', dict: settingsProfileDictionary },
+  { group: 'page', name: 'settingsPreferences', dict: settingsPreferencesDictionary },
+  { group: 'page', name: 'settingsSecurity', dict: settingsSecurityDictionary },
+  { group: 'page', name: 'settingsBilling', dict: settingsBillingDictionary },
+  { group: 'page', name: 'settingsWorkspace', dict: settingsWorkspaceDictionary },
+  { group: 'page', name: 'settingsDeveloper', dict: settingsDeveloperDictionary },
 ];
 
 /** 全站通用分册（跨页面复用，不含页面专有文案） */
@@ -3373,6 +3851,11 @@ function isUserLabelElement(element) {
 function isHiddenElement(element) {
   if (!element) return true;
   if (element.hidden) return true;
+
+  // 折叠状态的下拉选项不在渲染树中（checkVisibility 返回 false），
+  // 但其文本属于界面文案（外观主题、公开邮箱、密钥类型等下拉项），必须翻译
+  const tagName = element.tagName;
+  if (tagName === 'OPTION' || tagName === 'OPTGROUP') return false;
 
   // checkVisibility 是浏览器内建判定，走渲染树的可见性缓存；
   // 旧实现对每个候选元素调用 getComputedStyle，数千元素会强制反复样式计算，

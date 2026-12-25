@@ -14,7 +14,7 @@ GitHub 简体中文用户脚本：内置本地词典，将 `github.com` 与 `doc
 
 | 特性 | 说明 |
 |------|------|
-| 离线词典汉化 | 内置 8 个分册、778 条界面词条，本地查表翻译；仅「检查更新」访问 `raw.githubusercontent.com` |
+| 离线词典汉化 | 内置 14 个分册、1137 条界面词条，本地查表翻译；仅「检查更新」访问 `raw.githubusercontent.com` |
 | 覆盖范围 | 仓库、Issues、Pull Request、Actions、Projects、设置、通知、Codespaces、Explore、Wiki；私有仓库可用，自建 GitHub Enterprise 不支持 |
 | 正文术语补译 | 仅对 README / 文件页 / Wiki 的 `.markdown-body` 做词典命中词的替换，跳过代码块、行内代码与链接地址；可单独关闭 |
 | 部分匹配 | 基于 Trie 的句内词汇替换，可关闭；超过 120 字符的长文本只做精确匹配，避免误伤 |

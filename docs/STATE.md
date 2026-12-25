@@ -6,6 +6,7 @@
 
 ## 上轮完成
 
+- 2026-12-25：补齐 GitHub 个人设置（`/settings/profile` 及全部子页面）翻译：新增 6 个页面分册（`settingsProfile` / `settingsPreferences` / `settingsSecurity` / `settingsBilling` / `settingsWorkspace` / `settingsDeveloper`，已登记 `registry.js`），词典新增 359 条（778 → 1137，14 分册），覆盖设置侧栏、公开资料、账户、外观、无障碍、邮箱、通知、密码与双因素验证、会话、SSH/GPG 密钥、互动与审查限制、已保存回复、账单套餐、仓库默认值、代码空间、Copilot、开发者设置与应用，并补充令牌创建/权限范围（Token name / Expiration / Repository access / Repository permissions / Select scopes 等）、Copilot 策略与代码空间高级设置等深层词条；`isHiddenElement` 豁免 `OPTION`/`OPTGROUP` 修复折叠下拉项不翻，`selectors.js` 新增 `dt, dd, legend, summary` 宿主；合成设置页 DOM 实测通过（无登录态，真实 `/settings/*` 未复验）；按用户选择保持 v2.4.0、仅本地提交未推送；词典基线与 README/llms/project/STATE/coding-style/wiki 文档同步 1137 / 14 分册。
 - 2026-12-25：补齐 GitHub「功能预览（Feature preview）」对话框翻译：`miscOrganization.js` 新增 29 条词条（749 → 778），覆盖对话框说明、功能列表、On/Off 状态、BETA、启用/禁用与色盲主题面板；`performance.js` 最小文本长度调为 2 以支持 `On` 等短词精确命中；`selectors.js` 新增 Modal 对话框宿主选择器；版本升至 `2.4.0`（7 槽位同步，重建用户脚本产物）。
 - 2026-12-25：修复 `/size/` 类名误跳过（精确化正则，恢复按钮 `aria-label` 翻译）与 Highcharts 无障碍节点 id 误判（豁免 `hc-linkto-` / `highcharts-` 前缀），补齐 Pulse 图表无障碍文案模板（柱状图/坐标轴/数据表按钮/结束标记）；品牌版权文案保持原文。版本升至 `2.3.1`（7 槽位同步，重建用户脚本产物）。
 - 2026-12-25：补齐 Issues / Pull requests / Actions / Projects / Wiki / Security / Pulse 7 个仓库页面界面翻译：词典新增 101 条词条（647 → 749，`data/dictionary-baseline.json` 同步 749）、新增 `patternRulesStats.js` 动态模板规则、扩展翻译宿主选择器、`hidden`（`hidden="until-found"`）显露补翻；版本升至 `2.3.0`（7 槽位同步，重建用户脚本产物），文档词条规模同步。
@@ -41,6 +42,6 @@
 - 修改后须按需同步 7 个版本槽位（`node scripts/check-version-consistency.cjs`）并重建 `build/GitHub_zh-cn.user.js`；本文件自身由 `node scripts/check-handoff-state.cjs` 在 CI 校验版本行、小节、链接与「不重复任务清单」；未经用户明确要求不 commit、不 push。
 - 远程仓库已更名为 `sutchan/GitHub_CN`（旧 `GitHub_Chinese` 会重定向，推送/raw 链接请用新名）；`~syncthing~*.tmp` 已加入 `.gitignore`，提交前留意 `git status` 不再混入同步临时文件。
 - `npm run check:temps`（`scripts/check-tracked-temps.cjs`）已在 CI 拦截 `~syncthing~*`、`*.sync-conflict-*`、`.tmp/` 与 `*.tmp` 被跟踪；产物头 `@namespace` 已更新为 `https://github.com/sutchan/GitHub_CN`（2026-12-25 用户确认，勿改回旧名），已安装旧 `@namespace` 的用户需重新安装。
-- `tests/` 自 2026-12-25 起已取消跟踪、写入 `.gitignore` 且本地目录已删除；`test:unit` / `test:integration` / `tests/smoke.test.mjs` 门禁已从脚本与 CI 移除。词典词条基线已迁至 `data/dictionary-baseline.json`（纳入版本控制，当前 `total=uniqueKeys=778`），`check-dictionary` 的词条减少校验继续生效。
+- `tests/` 自 2026-12-25 起已取消跟踪、写入 `.gitignore` 且本地目录已删除；`test:unit` / `test:integration` / `tests/smoke.test.mjs` 门禁已从脚本与 CI 移除。词典词条基线已迁至 `data/dictionary-baseline.json`（纳入版本控制，当前 `total=uniqueKeys=1137`），`check-dictionary` 的词条减少校验继续生效。
 - GreasyFork 管理配置（源代码同步）需登录态；IDE 内置浏览器当前页面显示「登录」、无可用登录态，禁止绕过登录或伪造，需用户登录后手动配置，或由用户提供可用登录态后再尝试代配置。
 - `npm audit --audit-level=high` 当前 0 漏洞；npmmirror 审计端点返回 404，审计需直连官方 registry（清空失效的本地 `HTTPS_PROXY`/`HTTP_PROXY` 环境变量）。

@@ -77,6 +77,15 @@ export const miscActionsDictionary = {
   'Sponsor this project': '赞助此项目',
   'Become a sponsor': '成为赞助者',
   'View sponsors': '查看赞助者',
+  // 设置页等表单的通用动作与验证状态
+  Remove: '移除',
+  Add: '添加',
+  Change: '更改',
+  Back: '返回',
+  Dismiss: '忽略',
+  Reply: '回复',
+  Verified: '已验证',
+  Unverified: '未验证',
   // 加载态与骨架屏读屏文本
   Loading: '加载中',
 };
