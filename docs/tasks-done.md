@@ -1,6 +1,6 @@
 # 已交付任务归档（Task Archive）
 
-> 版本：**v2.0.0** ｜ 更新日期：2026-12-17
+> 版本：**v2.0.4** ｜ 更新日期：2026-12-24
 > 本文件归档 `docs/tasks.md` 中**已交付**的任务，便于追溯。
 > 活跃任务清单见 [`docs/tasks.md`](./tasks.md)（唯一权威来源）。
 
@@ -190,4 +190,10 @@
 > **2026-12-15 README 结构优化与 llms.txt 事实同步（T70，未切版本）**：按 SEO §5 结构补齐 README——bullet 元信息改事实卡表格、新增目录 TOC 与「使用示例」节；正文补译去重描述由过时 `WeakSet` 校正为 `WeakMap` 文本基线比对；词典分册注释、userscript 子目录清单校准；开发命令表补 `typecheck` / `test:unit` / `test:integration` / `validate` / `collect-service`；相关链接补 `docs/发布流程.md`。`llms.txt` 同步滞后事实：版本 1.13.35→1.17.2、词条 458→628（8 分册），补 GreasyFork #610968 链接、正文补译口径与发布流程链接。门禁：版本 7 槽位一致 1.17.2、词典 628 唯一键、翻译抽样 18 条、229 单测绿、README 21 条相对链接 0 失效；无功能与词条变化，未切版本、未发 Release。详见 `tasks-done.md`。
 
 > **2026-12-24 工作台 P3 文案与死分支清理（T75，未切版本）**：审查采集工具箱后按确认范围只修 P3，不动采集逻辑、不补历史写入。① 预览表移除永不触发的「已翻译」状态分支：`TermStatus` 收窄为 `'untranslated'`，删除未使用的 `STATUS_LABELS` 与 `.badge.translated` 样式；② 更正 Dashboard「自动备份」误导文案为纯内存会话口径（词条仅保留当前会话，导出 JSON 后人工入库）；③ 修正历史对比与概览趋势文案，明确历史快照来自命令行采集轮次（`data/collect-history.json`），工作台在线采集不落历史；④ 同步 CollectorConsole 两处过时文案。门禁（E 盘本地副本，采集核心 lib 与 HEAD 一致）：typecheck 0 错、ESLint 0 错（5 条 userscript 引擎侧既有 warn）、词典 647 唯一键、翻译抽样 18 条、行数门禁通过、`test:unit` 283 用例全绿；未跑 `next build` / `build:userscript` / `test:integration`（工作区并行会话改动未收口，完整构建以 CI Node 26 背书）。纯文案 / 类型 / 样式清理，不影响 userscript 行为，未升版本号、未发 Release。详见 CHANGELOG.md `[Unreleased]`。
+
+> **2026-12-16 任务文档复核（自 `docs/tasks.md` 清理迁入）**：按状态字段逐项核对两份任务文档。已完成项——原三项未完成任务（SEO-1 / SEO-2 / SEO-4）均已闭环并完整归档至 `tasks-done.md` §1/§2，字段含任务编号、描述、交付版本与验收留痕；本轮无新增待迁移的已完成任务（迁移 0 项）。未完成任务——逐项重评后为 0 项，无需推进或调整优先级：SEO-4 站点可达性与 homepage 修正已在上一轮归档；SEO-1 经隐藏文件输入注入真实图片触发 GitHub 官方上传链路，公开视图 `og:image` / `twitter:image` 已指向自定义图；SEO-2 网页端首建 `Home` 后 clone wiki 仓库批量推送其余三页，四页全部就位。原 32 条历史进度日志已于上一轮完整迁移至 `tasks-done.md` §3，本清单不再保留已完成条目与进度日志。两文档经脚本核验：任务编号无遗漏、无重复，日期戳同步为 2026-12-16。
+
+> **2026-12-24 依赖审计修复（未切版本）**：CI `security` 作业 `npm audit --audit-level=high` 因传递依赖 parse5（high）退出码 1；`npm audit fix` 升级 parse5 8.1.0→8.1.1、postcss-selector-parser 6.1.5→6.1.6、semver 6.3.1→6.3.2（removed 1 package / changed 3 packages），`npm audit --audit-level=high` 输出 found 0 vulnerabilities。仅 `package-lock.json` 变更，版本保持 2.0.4。门禁实跑：lint（0 errors / 5 既有 warnings）、format:check、lint:length、typecheck、build、build:userscript（205.84 KB）、validate（3/3）、test:unit（283 用例：282 pass / 1 skipped / 0 fail）、test:integration（10/10）、版本 7 槽位一致均通过。注：npmmirror 审计端点返回 404，需直连官方 registry（清空失效的本地代理环境变量）。
+
+> **2026-12-24 接力推进 T74 与任务文档同步（未切版本）**：按 `PROMPT.md` 推进一轮，`docs/tasks.md` 仅剩 T74；只读核验 GreasyFork 脚本页 1.17.2、GitHub raw `@version 2.0.4` 且 HTTP 200；尝试用 IDE 内置浏览器登录态代配置 GF 源代码同步时页面显示「登录」、无可用登录态，按停止条件停止，未修改线上配置。T74 标题由「到 v2.0.0」更正为「到 v2.0.4」，描述与完成标准统一到 2.0.4；`docs/tasks.md` 清理历史复核段并迁入本文档 §3；本文档版本头校准为 v2.0.4 并补录 2026-12-24 日志；`docs/STATE.md` 与 `PROMPT.md` 同步最新阻塞与已知坑。基线门禁复核通过（v2.0.4，283 单测 / 10 集成测试），版本保持 2.0.4。
 

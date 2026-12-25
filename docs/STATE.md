@@ -13,6 +13,8 @@
 - 2026-12-24：旧仓库名 `GitHub_Chinese` 收敛为 `GitHub_CN`（package.json、README、llms.txt、docs/wiki、openapi、tests 与产物头 `@homepage`；`@namespace` 经用户确认保留旧名以免脚本管理器把已装用户识别为新脚本），版本升至 `2.0.4` 并重建用户脚本产物。
 - 2026-12-24：新增 `scripts/check-tracked-temps.cjs`（`npm run check:temps`）禁止临时产物被 Git 跟踪，纳入 CI lint 作业与 PROMPT 验收命令；`package.json` / `package-lock.json` 包名由 `github-chinese` 改为 `github-cn` 对齐仓库名。
 - 2026-12-24：接力推进一轮：T74 剩余步骤需 GF 网页端配置源代码同步，尝试用 IDE 内置浏览器代配置时页面显示「登录」、无可用登录态，按停止条件停下；基线门禁复核全通过（v2.0.4：lint / format / length / typecheck / version / handoff / temps / build / build:userscript / validate / 283 单测 / 10 集成测试）。
+- 2026-12-24：依赖审计修复：`npm audit fix` 升级传递依赖 parse5 8.1.0→8.1.1、postcss-selector-parser 6.1.5→6.1.6、semver 6.3.1→6.3.2，`npm audit --audit-level=high` 归零；仅 `package-lock.json` 变更，版本保持 2.0.4。
+- 2026-12-24：任务文档同步：`docs/tasks.md` T74 标题与描述统一到 v2.0.4、迁出历史复核段；`docs/tasks-done.md` 版本头校准 v2.0.4 并补录进度日志；本文件记录最新阻塞与基线。
 
 ## 下一步
 
@@ -30,3 +32,4 @@
 - 远程仓库已更名为 `sutchan/GitHub_CN`（旧 `GitHub_Chinese` 会重定向，推送/raw 链接请用新名）；`~syncthing~*.tmp` 已加入 `.gitignore`，提交前留意 `git status` 不再混入同步临时文件。
 - `npm run check:temps`（`scripts/check-tracked-temps.cjs`）已在 CI 拦截 `~syncthing~*`、`*.sync-conflict-*`、`.tmp/` 与 `*.tmp` 被跟踪；产物头 `@namespace` 仍保留 `GitHub_Chinese`（用户确认，勿擅改）。
 - GreasyFork 管理配置（源代码同步）需登录态；IDE 内置浏览器当前页面显示「登录」、无可用登录态，禁止绕过登录或伪造，需用户登录后手动配置，或由用户提供可用登录态后再尝试代配置。
+- `npm audit --audit-level=high` 当前 0 漏洞；npmmirror 审计端点返回 404，审计需直连官方 registry（清空失效的本地 `HTTPS_PROXY`/`HTTP_PROXY` 环境变量）。
