@@ -16,6 +16,14 @@ export const selectorsConfig = {
     '.btn, .button',
     '.link, .text',
     '.nav-item, .menu-item',
+    // Primer ActionList 标签文本包在内部 div 里（Issues 侧栏：Issues / Assigned to me / …）
+    'span[class*="ActionList-ItemLabel"] > div',
+    // 状态标签页 Open / Closed 文本包在 a[data-component="Text"] > div 里（issues / pulls / projects）
+    'a[data-component="Text"] > div',
+    // Pulse 统计卡片文本：`<div class="mt-2"><span>0</span> Active pull requests</div>`
+    '.Box-row .mt-2',
+    // Issues 列表底部 ProTip 提示容器
+    'div[class*="ProTipContainer"]',
   ],
   popupMenus: [
     '.dropdown-menu',

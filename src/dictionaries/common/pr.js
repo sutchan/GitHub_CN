@@ -49,4 +49,12 @@ export const prDictionary = {
   Commented: '已评论',
   'Pending review': '待审查',
   'Review has been dismissed': '审查已被驳回',
+
+  // ===== 拉取请求列表与筛选 =====
+  'New pull request': '新建拉取请求',
+  'Search pull requests': '搜索拉取请求',
+  descending: '降序',
+  'Pull request filters': '拉取请求筛选器',
+  'Pull requests display density': '拉取请求显示密度',
+  'No pull requests matched your search': '没有与搜索匹配的拉取请求',
 };

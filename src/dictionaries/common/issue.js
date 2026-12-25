@@ -42,6 +42,20 @@ export const issueDictionary = {
   'Lock conversation': '锁定对话',
   'Unlock conversation': '解锁对话',
 
+  // ===== 问题列表与筛选 =====
+  'Search issues': '搜索问题',
+  'Issue filters': '问题筛选器',
+  'Issue list controls': '问题列表控件',
+  'Issues sidebar navigation': '问题侧边栏导航',
+  'Issues display density': '问题显示密度',
+  'Filter issues by state': '按状态筛选问题',
+  'No results matched your search': '没有与搜索匹配的结果',
+  'Try a different search query.': '请尝试其他搜索查询。',
+  'Learn more about searching and filtering': '详细了解搜索和筛选',
+  'Learn more about searching and filtering issues and pull requests.':
+    '详细了解搜索和筛选问题与拉取请求。',
+  'issues and pull requests': '问题和拉取请求',
+
   // ===== 标签类型 =====
   bug: '错误',
   documentation: '文档',

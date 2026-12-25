@@ -8,6 +8,7 @@
  */
 
 import { MONTH_NAMES, monthNumber, formatMonthDay, formatFullDate } from './patternDates.js';
+import { STATS_PATTERN_RULES } from './patternRulesStats.js';
 
 /** 英文类数字串：可含千分位逗号 */
 const NUM = '[\\d,]+';
@@ -54,6 +55,7 @@ function relativeTime(match, amountIndex, unitIndex) {
 
 /** 规则表：re 负责识别，build 负责回填 */
 export const PATTERN_RULES = [
+  ...STATS_PATTERN_RULES,
   {
     name: 'contributions-in-last-year',
     re: new RegExp(`^(${NUM})\\s*contributions?\\s*in\\s*the\\s*last\\s*year$`, 'i'),

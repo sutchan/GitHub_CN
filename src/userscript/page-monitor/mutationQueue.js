@@ -44,9 +44,10 @@ export function enqueueMutations(records) {
     }
 
     if (record.type === 'attributes' && target.nodeType === 1) {
-      // details[open] 展开的弹层没有子节点变更，必须按子树重新对账
-      if (record.attributeName === 'open') subtrees.add(target);
-      else elements.add(target);
+      // details[open] 展开或 hidden="until-found" 显露的弹层没有子节点变更，必须按子树重新对账
+      if (record.attributeName === 'open' || record.attributeName === 'hidden') {
+        subtrees.add(target);
+      } else elements.add(target);
     }
   }
 }

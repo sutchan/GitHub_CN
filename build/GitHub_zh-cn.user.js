@@ -101,6 +101,14 @@ const selectorsConfig = {
     '.btn, .button',
     '.link, .text',
     '.nav-item, .menu-item',
+    // Primer ActionList 标签文本包在内部 div 里（Issues 侧栏：Issues / Assigned to me / …）
+    'span[class*="ActionList-ItemLabel"] > div',
+    // 状态标签页 Open / Closed 文本包在 a[data-component="Text"] > div 里（issues / pulls / projects）
+    'a[data-component="Text"] > div',
+    // Pulse 统计卡片文本：`<div class="mt-2"><span>0</span> Active pull requests</div>`
+    '.Box-row .mt-2',
+    // Issues 列表底部 ProTip 提示容器
+    'div[class*="ProTipContainer"]',
   ],
   popupMenus: [
     '.dropdown-menu',
@@ -913,7 +921,7 @@ const repoDictionary = {
   Webhooks: 'Webhook',
   Planning: '规划',
   Environments: '环境',
-  Pages: 'Pages',
+  Pages: '页面',
   'Advanced Security': '高级安全',
   'Deploy keys': '部署密钥',
   'Secrets and variables': '密钥和变量',
@@ -982,6 +990,78 @@ const repoDictionary = {
   'Showing recent branches': '显示最近的分支',
   'Default branch': '默认分支',
 
+  // ===== 仓库侧栏 / 筛选器通用 =====
+  'Repository navigation': '仓库导航',
+  'Collapse sidebar': '收起侧边栏',
+  'Assigned to me': '分配给我的',
+  'Created by me': '由我创建',
+  Mentioned: '提及我的',
+  'Recent activity': '近期活动',
+  Views: '视图',
+  Milestones: '里程碑',
+  Author: '作者',
+  Types: '类型',
+  Newest: '最新',
+  Label: '标签',
+  Reviews: '审核',
+  Assignee: '负责人',
+  'ProTip!': '小提示！',
+  'What’s not been updated in a month:': '如果一个月内没有更新：',
+  'Close navigation menu': '关闭导航菜单',
+  'Global navigation menu': '全局导航菜单',
+  Breadcrumbs: '面包屑导航',
+  Repository: '仓库',
+  Suggestions: '建议',
+  'Filter by author': '按作者筛选',
+  'Filter by labels': '按标签筛选',
+  'Filter by projects': '按项目筛选',
+  'Filter by milestones': '按里程碑筛选',
+  'Filter by assignees': '按负责人筛选',
+  'Filter by issue type': '按问题类型筛选',
+  'Filter by label': '按标签筛选',
+  'Filter by reviews': '按审核筛选',
+  'Filter by assignee': '按负责人筛选',
+  'Sort by Newest descending': '按最新降序排序',
+
+  // ===== 项目 / Wiki / 安全 =====
+  'No projects found': '未找到项目',
+  'There are no projects linked to this repository.': '此仓库未关联任何项目。',
+  'Repository projects': '仓库项目',
+  'Recently updated': '最近更新',
+  'Filter projects by state': '按状态筛选项目',
+  'Search by name…': '按名称搜索…',
+  'Clone this wiki locally': '在本地克隆此 Wiki',
+  'Find a page or section…': '查找页面或章节…',
+  'Find a page or section': '查找页面或章节',
+  'Clone URL for this wiki': '此 Wiki 的克隆 URL',
+  'Copy to clipboard': '复制到剪贴板',
+  "There aren't any published security advisories": '尚未发布任何安全公告',
+
+  // ===== 洞察（Pulse 等） =====
+  Pulse: '脉冲',
+  Contributors: '贡献者',
+  'Dependency graph': '依赖关系图',
+  Network: '网络',
+  'Period:': '周期：',
+  'Active pull requests': '活跃拉取请求',
+  'Active issues': '活跃问题',
+  'Merged pull requests': '已合并拉取请求',
+  'New issues': '新问题',
+  'Open pull requests': '打开的拉取请求',
+  'Closed issues': '已关闭问题',
+  Summary: '摘要',
+  'Top committers': '提交排行',
+  additions: '新增',
+  deletions: '删除',
+  'have changed and there have been': '有变更，并有',
+  'Excluding merges,': '排除合并后，',
+  'has pushed': '已推送',
+  'to all branches.': '至所有分支。',
+  'Insights:': '洞察：',
+  'releases published': '已发布发行版本',
+  'View as data table, Chart': '以数据表查看，图表',
+  'End of interactive chart.': '交互式图表结束。',
+
   // ===== 提交 =====
   'Commit changes': '提交更改',
   'Commit directly to the main branch.': '直接提交到 main 分支。',
@@ -1047,6 +1127,14 @@ const prDictionary = {
   Commented: '已评论',
   'Pending review': '待审查',
   'Review has been dismissed': '审查已被驳回',
+
+  // ===== 拉取请求列表与筛选 =====
+  'New pull request': '新建拉取请求',
+  'Search pull requests': '搜索拉取请求',
+  descending: '降序',
+  'Pull request filters': '拉取请求筛选器',
+  'Pull requests display density': '拉取请求显示密度',
+  'No pull requests matched your search': '没有与搜索匹配的拉取请求',
 };
 
 /**
@@ -1092,6 +1180,20 @@ const issueDictionary = {
   'Unpin issue': '取消置顶问题',
   'Lock conversation': '锁定对话',
   'Unlock conversation': '解锁对话',
+
+  // ===== 问题列表与筛选 =====
+  'Search issues': '搜索问题',
+  'Issue filters': '问题筛选器',
+  'Issue list controls': '问题列表控件',
+  'Issues sidebar navigation': '问题侧边栏导航',
+  'Issues display density': '问题显示密度',
+  'Filter issues by state': '按状态筛选问题',
+  'No results matched your search': '没有与搜索匹配的结果',
+  'Try a different search query.': '请尝试其他搜索查询。',
+  'Learn more about searching and filtering': '详细了解搜索和筛选',
+  'Learn more about searching and filtering issues and pull requests.':
+    '详细了解搜索和筛选问题与拉取请求。',
+  'issues and pull requests': '问题和拉取请求',
 
   // ===== 标签类型 =====
   bug: '错误',
@@ -1360,6 +1462,26 @@ const miscActionsDictionary = {
   // 需按整串匹配，单行版本另有词条覆盖
   'Uh oh!\n\n              There was an error while loading. Please reload this page.':
     '哎呀！\n\n              加载时发生错误。请重新加载此页面。',
+
+  // ===== Actions 工作流 =====
+  'All workflows': '所有工作流',
+  Workflows: '工作流',
+  Management: '管理',
+  Caches: '缓存',
+  Deployments: '部署',
+  Lockfile: '锁文件',
+  'Showing runs from all workflows': '显示所有工作流的运行记录',
+  'Workflow runs': '工作流运行',
+  Workflow: '工作流',
+  Event: '事件',
+  Actor: '操作者',
+  pushed: '推送了',
+  'Search runs': '搜索运行记录',
+  'Filter workflow runs': '筛选工作流运行',
+  'Workflow run filters': '工作流运行筛选器',
+  'Workflow runs results': '工作流运行结果',
+  'completed successfully:': '已成功完成：',
+  'failed:': '失败：',
 
   // ===== 其他常见文本 =====
   'About this repository': '关于此仓库',
@@ -2045,6 +2167,101 @@ function formatFullDate(monthName, day, year) {
 }
 
 /**
+ * 统计与列表动态文案规则表
+ * @file src/userscript/translation-core/patternRulesStats.js
+ * @description Insights（Pulse）、Actions、Wiki 等页面的计数与周期类动态文案；
+ *   由 patternRules.js 合并进主规则表，匹配逻辑与回填约定保持一致。
+ */
+
+/** 英文类数字串：可含千分位逗号 */
+const STATS_NUM = '[\\d,]+';
+
+/** Pulse 汇总句：Excluding merges, 1 author has pushed 37 commits to main and ... */
+const PULSE_SUMMARY_RE = new RegExp(
+  `^Excluding merges,\\s*(\\d+)\\s+authors?\\s+(?:has|have)\\s+pushed\\s+(${STATS_NUM})\\s+commits?\\s+to\\s+(\\S+)\\s+and\\s+(${STATS_NUM})\\s+commits?\\s+to all branches\\.$`,
+  'i',
+);
+
+/** 周期时长单位 → 中文 */
+const PERIOD_UNITS = {
+  day: '天',
+  days: '天',
+  week: '周',
+  weeks: '周',
+  month: '个月',
+  months: '个月',
+  year: '年',
+  years: '年',
+};
+
+const STATS_PATTERN_RULES = [
+  {
+    name: 'pulse-summary',
+    re: PULSE_SUMMARY_RE,
+    build: (m) =>
+      `排除合并后，${m[1]} 位作者向 ${m[3]} 推送了 ${m[2]} 次提交，并向所有分支推送了 ${m[4]} 次提交。`,
+  },
+  {
+    name: 'author-count',
+    re: new RegExp(`^(${STATS_NUM})\\s+authors?$`, 'i'),
+    build: (m) => `${m[1]} 位作者`,
+  },
+  {
+    name: 'file-count',
+    re: new RegExp(`^(${STATS_NUM})\\s+files?$`, 'i'),
+    build: (m) => `${m[1]} 个文件`,
+  },
+  {
+    name: 'commit-count',
+    re: new RegExp(`^(${STATS_NUM})\\s+commits?$`, 'i'),
+    build: (m) => `${m[1]} 次提交`,
+  },
+  {
+    name: 'on-branch',
+    re: /^On\s+([^,]+),$/i,
+    build: (m) => `在 ${m[1]} 上，`,
+  },
+  {
+    name: 'to-branch-and',
+    re: /^to\s+(\S+)\s+and$/i,
+    build: (m) => `至 ${m[1]}，并`,
+  },
+  {
+    name: 'workflow-run-count',
+    re: new RegExp(`^(${STATS_NUM})\\s+workflow run(?:s)?$`, 'i'),
+    build: (m) => `${m[1]} 个工作流运行`,
+  },
+  {
+    name: 'auto-refresh',
+    re: /^Auto-refresh:\s*(\d+)s$/i,
+    build: (m) => `自动刷新：${m[1]} 秒`,
+  },
+  {
+    name: 'revision-count',
+    re: new RegExp(`^(${STATS_NUM})\\s+revisions?$`, 'i'),
+    build: (m) => `${m[1]} 个修订版本`,
+  },
+  {
+    name: 'period-duration',
+    re: /^(\d+)\s+(days?|weeks?|months?|years?)$/i,
+    build: (m) => {
+      const unit = PERIOD_UNITS[String(m[2]).toLowerCase()];
+      return unit ? `${m[1]} ${unit}` : null;
+    },
+  },
+  {
+    name: 'view-as-data-table',
+    re: /^View as data table,\s*(.+)$/i,
+    build: (m) => `以数据表查看，${m[1]}`,
+  },
+  {
+    name: 'standalone-and',
+    re: /^and$/i,
+    build: () => '和',
+  },
+];
+
+/**
  * 动态文案规则表
  * @file src/userscript/translation-core/patternRules.js
  * @description 与 patternTranslations.js 分工：这里只放「怎么识别、怎么回填」，
@@ -2098,6 +2315,7 @@ function relativeTime(match, amountIndex, unitIndex) {
 
 /** 规则表：re 负责识别，build 负责回填 */
 const PATTERN_RULES = [
+  ...STATS_PATTERN_RULES,
   {
     name: 'contributions-in-last-year',
     re: new RegExp(`^(${NUM})\\s*contributions?\\s*in\\s*the\\s*last\\s*year$`, 'i'),
@@ -6399,9 +6617,10 @@ function enqueueMutations(records) {
     }
 
     if (record.type === 'attributes' && target.nodeType === 1) {
-      // details[open] 展开的弹层没有子节点变更，必须按子树重新对账
-      if (record.attributeName === 'open') subtrees.add(target);
-      else elements.add(target);
+      // details[open] 展开或 hidden="until-found" 显露的弹层没有子节点变更，必须按子树重新对账
+      if (record.attributeName === 'open' || record.attributeName === 'hidden') {
+        subtrees.add(target);
+      } else elements.add(target);
     }
   }
 }
@@ -6447,8 +6666,9 @@ const OBSERVER_OPTIONS = {
   characterData: true,
   characterDataOldValue: true,
   attributes: true,
-  // open：details 弹层展开时触发子树补翻；lang：相对时间组件被回写后恢复中文 locale
-  attributeFilter: ['placeholder', 'title', 'aria-label', 'open', 'lang'],
+  // open / hidden：details 弹层展开或 hidden="until-found" 容器显露时触发子树补翻
+  // lang：相对时间组件被回写后恢复中文 locale；data-content：导航占位宽度属性回写后补翻
+  attributeFilter: ['placeholder', 'title', 'aria-label', 'open', 'hidden', 'lang', 'data-content'],
 };
 
 /** 单批处理后的让出间隔（毫秒） */

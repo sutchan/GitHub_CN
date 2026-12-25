@@ -38,6 +38,6 @@
 - 修改后须按需同步 7 个版本槽位（`node scripts/check-version-consistency.cjs`）并重建 `build/GitHub_zh-cn.user.js`；本文件自身由 `node scripts/check-handoff-state.cjs` 在 CI 校验版本行、小节、链接与「不重复任务清单」；未经用户明确要求不 commit、不 push。
 - 远程仓库已更名为 `sutchan/GitHub_CN`（旧 `GitHub_Chinese` 会重定向，推送/raw 链接请用新名）；`~syncthing~*.tmp` 已加入 `.gitignore`，提交前留意 `git status` 不再混入同步临时文件。
 - `npm run check:temps`（`scripts/check-tracked-temps.cjs`）已在 CI 拦截 `~syncthing~*`、`*.sync-conflict-*`、`.tmp/` 与 `*.tmp` 被跟踪；产物头 `@namespace` 已更新为 `https://github.com/sutchan/GitHub_CN`（2026-12-25 用户确认，勿改回旧名），已安装旧 `@namespace` 的用户需重新安装。
-- `tests/` 自 2026-12-25 起已取消跟踪、写入 `.gitignore` 且本地目录已删除；`test:unit` / `test:integration` / `tests/smoke.test.mjs` 门禁已从脚本与 CI 移除。词典词条基线已迁至 `data/dictionary-baseline.json`（纳入版本控制，当前 `total=uniqueKeys=647`），`check-dictionary` 的词条减少校验继续生效。
+- `tests/` 自 2026-12-25 起已取消跟踪、写入 `.gitignore` 且本地目录已删除；`test:unit` / `test:integration` / `tests/smoke.test.mjs` 门禁已从脚本与 CI 移除。词典词条基线已迁至 `data/dictionary-baseline.json`（纳入版本控制，当前 `total=uniqueKeys=749`），`check-dictionary` 的词条减少校验继续生效。
 - GreasyFork 管理配置（源代码同步）需登录态；IDE 内置浏览器当前页面显示「登录」、无可用登录态，禁止绕过登录或伪造，需用户登录后手动配置，或由用户提供可用登录态后再尝试代配置。
 - `npm audit --audit-level=high` 当前 0 漏洞；npmmirror 审计端点返回 404，审计需直连官方 registry（清空失效的本地 `HTTPS_PROXY`/`HTTP_PROXY` 环境变量）。
