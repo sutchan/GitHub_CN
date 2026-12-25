@@ -204,7 +204,7 @@ npm test                  # lint → lint:length → build
 
 ### 当前版本与双链路
 
-- 当前版本 **v2.4.1**（2026-12-25）。
+- 当前版本 **v2.4.2**（2026-12-25）。
 - 双链路：① 用户脚本引擎（核心交付物 `build/GitHub_zh-cn.user.js`，Tampermonkey / Greasemonkey）；② 词典采集工作台（Next.js 16 App Router，五页 `/`、`/overview`、`/coverage`、`/dictionary`、`/dictionary/manage`）。两链路仅共享词典数据。
 
 ### 量化指标
@@ -214,13 +214,13 @@ npm test                  # lint → lint:length → build
 | 指标 | 数值 | 采集方式 |
 |------|------|---------|
 | `src/` 源码文件数 | 194 | 递归统计 `.js/.cjs/.mjs/.ts/.tsx/.css` |
-| `src/` 源码总行数 | 15278 | 同上，按非空行计数 |
+| `src/` 源码总行数 | 15495 | 同上，按非空行计数 |
 | 用户脚本源码规模 | 64 文件 / 5221 行 | `src/userscript/**/*.js`（非空行，含注释） |
 | 用户脚本纳入模块数 | 87 | `node scripts/build/build.cjs` 输出 |
 | 用户脚本孤立模块数 | 2（`utils/logger.js`、`utils/tools/dictionaryStats.js`，均为工作台侧活代码） | 同上 |
 | 构建期循环引用 | 0 | 同上 |
-| 用户脚本产物大小 | 242.77 KB（build.cjs 输出） | `build/GitHub_zh-cn.user.js` |
-| 翻译词典词条数 | 1178 | `mergeAllDictionaries()` 合并计数（`npm run lint:dict`） |
+| 用户脚本产物大小 | 255.25 KB（build.cjs 输出） | `build/GitHub_zh-cn.user.js` |
+| 翻译词典词条数 | 1385 | `mergeAllDictionaries()` 合并计数（`npm run lint:dict`） |
 | 词典分册数 | 14（nav / repo / pr / issue / miscOrganization / miscMarketing / miscActions / explore / settingsProfile / settingsPreferences / settingsSecurity / settingsBilling / settingsWorkspace / settingsDeveloper） | `src/dictionaries/registry.js` |
 | 词典跨分册重复键 | 0 | `npm run lint:dict` |
 | 翻译抽样回归 | 18 条通过 | `npm run lint:i18n` |
@@ -412,7 +412,7 @@ npm test                  # lint → lint:length → build
 |------|------|
 | **项目名称** | GitHub Chinese 简体中文 |
 | **仓库** | https://github.com/sutchan/GitHub_CN |
-| **当前版本** | 2.4.1 |
+| **当前版本** | 2.4.2 |
 | **核心语言** | JavaScript (ES6+) / TypeScript |
 | **目标平台** | 浏览器用户脚本 + Next.js 采集工作台 |
 | **默认署名** | Sut |

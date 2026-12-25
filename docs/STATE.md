@@ -1,11 +1,12 @@
 # 项目接力状态（Handoff State）
 
-> 版本：**v2.4.1** ｜ 更新日期：2026-12-25 ｜ 配套：[tasks.md](./tasks.md)（唯一活动任务清单）、[tasks-done.md](./tasks-done.md)（已交付归档）
+> 版本：**v2.4.2** ｜ 更新日期：2026-12-25 ｜ 配套：[tasks.md](./tasks.md)（唯一活动任务清单）、[tasks-done.md](./tasks-done.md)（已交付归档）
 
 > 本文件仅记录**当前状态**：上轮做了什么、下一步、已知坑。禁止在此维护任务清单、已完成项或历史进度日志；历史日志归入 `tasks-done.md`。接力执行规则见根目录 [`PROMPT.md`](../PROMPT.md)。
 
 ## 上轮完成
 
+- 2026-12-25：补齐设置页深层词条 207 条（1178 → 1385，14 分册）：`settingsProfile`（+10）、`settingsPreferences`（+16）、`settingsSecurity`（+38）、`settingsBilling`（+41）、`settingsWorkspace`（+77）、`settingsDeveloper`（+25）新增主题选择器、2FA/通行密钥、会话与 SSH、预算与用量、域名/组织企业/代码空间预构建/Copilot 策略、令牌确认与 GitHub App 安装等文案；`data/dictionary-baseline.json` 刷新为 1385；版本升至 `2.4.2`（7 槽位同步并重建产物 255.25 KB），文档指标同步为 1385 / 14 分册；仅本地提交，未推送。
 - 2026-12-25：版本升至 `2.4.1`（7 槽位同步并重建 `build/GitHub_zh-cn.user.js`），同步 `README.md`、`docs/README.md`、`docs/tasks.md`、`PROMPT.md`、`docs/project.md`、`llms.txt` 的版本与指标；本次仅本地提交，未推送。
 - 2026-12-25：补齐 GitHub Apps 页面（`/settings/apps`）翻译：`settingsDeveloper.js` 新增 41 条（1137 → 1178，14 分册），覆盖页面副标题（`GitHub Apps augment and extend your workflows on GitHub with commercial, open source, and homegrown tools.`）、空态引导（`Want to build something that integrates with and extends GitHub? Register a new GitHub App...` / `You have no GitHub Apps installed on this account.`）、应用/授权页说明与动作（`Configure` / `Configured` / `Advanced` / `Install App` / `Edit GitHub App` / `Delete GitHub App` / `Application settings` / `View and manage all the credentials generated or authorized by your personal account.` 等）及 GitHub App 注册/编辑表单字段（`GitHub App name` / `Description` / `Homepage URL` / `Callback URL` / `Webhook URL` / `Webhook secret` / `Subscribe to events` / `Enable Device Flow` / `Request user authorization (OAuth) during installation` / `Setup URL` / `Make public` / `Make private` 等）；合成 `/settings/apps` DOM 实测通过（无登录态，真实页面未复验）；词典基线与文档同步 1178 / 14 分册（v2.4.0 不变）。
 - 2026-12-25：补齐 GitHub 个人设置（`/settings/profile` 及全部子页面）翻译：新增 6 个页面分册（`settingsProfile` / `settingsPreferences` / `settingsSecurity` / `settingsBilling` / `settingsWorkspace` / `settingsDeveloper`，已登记 `registry.js`），词典新增 359 条（778 → 1137，14 分册），覆盖设置侧栏、公开资料、账户、外观、无障碍、邮箱、通知、密码与双因素验证、会话、SSH/GPG 密钥、互动与审查限制、已保存回复、账单套餐、仓库默认值、代码空间、Copilot、开发者设置与应用，并补充令牌创建/权限范围（Token name / Expiration / Repository access / Repository permissions / Select scopes 等）、Copilot 策略与代码空间高级设置等深层词条；`isHiddenElement` 豁免 `OPTION`/`OPTGROUP` 修复折叠下拉项不翻，`selectors.js` 新增 `dt, dd, legend, summary` 宿主；合成设置页 DOM 实测通过（无登录态，真实 `/settings/*` 未复验）；按用户选择保持 v2.4.0、仅本地提交未推送；词典基线与 README/llms/project/STATE/coding-style/wiki 文档同步 1137 / 14 分册。
@@ -31,7 +32,7 @@
 
 ## 下一步
 
-1. **T74 剩余人工步骤**：v2.4.1 目前仅本地提交（`main` 领先 `origin/main`，未推送），需先推送 main 触发 CI 发布 Release v2.4.1，并使 `main` raw 产物（2.4.1）与标签对齐；待你在 GreasyFork 网页端登录后「管理 → 源代码同步」填写 `https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js`（旧名 `GitHub_Chinese` 会重定向；2026-12-24 尝试内置浏览器代配置因未登录已停止），配置后复核 GF 脚本页版本变为 2.4.1 与安装直链生效。
+1. **T74 剩余人工步骤**：v2.4.2 目前仅本地提交（`main` 领先 `origin/main`，未推送），需先推送 main 触发 CI 发布 Release v2.4.2，并使 `main` raw 产物（2.4.2）与标签对齐；待你在 GreasyFork 网页端登录后「管理 → 源代码同步」填写 `https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js`（旧名 `GitHub_Chinese` 会重定向；2026-12-24 尝试内置浏览器代配置因未登录已停止），配置后复核 GF 脚本页版本变为 2.4.2 与安装直链生效。
 2. 按 `docs/tasks.md` 取第一条「未完成且未被阻塞」的任务；只剩待拍板项时停下如实汇报，不自行造任务；需用户拍板时用弹窗选项给出 2~4 个互斥方案，等待明确选择。
 
 ## 已知坑
@@ -44,6 +45,6 @@
 - 修改后须按需同步 7 个版本槽位（`node scripts/check-version-consistency.cjs`）并重建 `build/GitHub_zh-cn.user.js`；本文件自身由 `node scripts/check-handoff-state.cjs` 在 CI 校验版本行、小节、链接与「不重复任务清单」；未经用户明确要求不 commit、不 push。
 - 远程仓库已更名为 `sutchan/GitHub_CN`（旧 `GitHub_Chinese` 会重定向，推送/raw 链接请用新名）；`~syncthing~*.tmp` 已加入 `.gitignore`，提交前留意 `git status` 不再混入同步临时文件。
 - `npm run check:temps`（`scripts/check-tracked-temps.cjs`）已在 CI 拦截 `~syncthing~*`、`*.sync-conflict-*`、`.tmp/` 与 `*.tmp` 被跟踪；产物头 `@namespace` 已更新为 `https://github.com/sutchan/GitHub_CN`（2026-12-25 用户确认，勿改回旧名），已安装旧 `@namespace` 的用户需重新安装。
-- `tests/` 自 2026-12-25 起已取消跟踪、写入 `.gitignore` 且本地目录已删除；`test:unit` / `test:integration` / `tests/smoke.test.mjs` 门禁已从脚本与 CI 移除。词典词条基线已迁至 `data/dictionary-baseline.json`（纳入版本控制，当前 `total=uniqueKeys=1178`），`check-dictionary` 的词条减少校验继续生效。
+- `tests/` 自 2026-12-25 起已取消跟踪、写入 `.gitignore` 且本地目录已删除；`test:unit` / `test:integration` / `tests/smoke.test.mjs` 门禁已从脚本与 CI 移除。词典词条基线已迁至 `data/dictionary-baseline.json`（纳入版本控制，当前 `total=uniqueKeys=1385`），`check-dictionary` 的词条减少校验继续生效。
 - GreasyFork 管理配置（源代码同步）需登录态；IDE 内置浏览器当前页面显示「登录」、无可用登录态，禁止绕过登录或伪造，需用户登录后手动配置，或由用户提供可用登录态后再尝试代配置。
 - `npm audit --audit-level=high` 当前 0 漏洞；npmmirror 审计端点返回 404，审计需直连官方 registry（清空失效的本地 `HTTPS_PROXY`/`HTTP_PROXY` 环境变量）。

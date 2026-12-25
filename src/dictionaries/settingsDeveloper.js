@@ -112,4 +112,33 @@ export const settingsDeveloperDictionary = {
   'Permissions & events': '权限与事件',
   'Organization permissions': '组织权限',
   'Expire user authorization tokens': '使用户授权令牌过期',
+
+  // 令牌确认 / 访问记录 / GitHub App 安装深层
+  'OAuth access token': 'OAuth 访问令牌',
+  'OAuth access tokens': 'OAuth 访问令牌',
+  'Confirm token deletion': '确认删除令牌',
+  'Are you sure you want to delete this token?': '您确定要删除此令牌吗？',
+  'I understand, delete this token': '我了解，删除此令牌',
+  'Remove token': '移除令牌',
+  'No fine-grained tokens created': '尚未创建精细化令牌',
+  'Personal access token activity': '个人访问令牌动态',
+  'Personal access token request': '个人访问令牌请求',
+  'Personal access token requests': '个人访问令牌请求',
+  'Regenerate personal access token (classic)': '重新生成个人访问令牌（经典）',
+  'The token will expire on the selected date': '令牌将在所选日期过期',
+  'This token has no expiration date': '此令牌没有过期日期',
+  'This token will be ready for use immediately.': '此令牌将立即可用。',
+  'Your new personal access token': '您的新个人访问令牌',
+  'Any applications or scripts using this token will no longer be able to access the GitHub API. You cannot undo this action.':
+    '任何使用此令牌的应用或脚本将无法再访问 GitHub API。此操作无法撤销。',
+  'GitHub App installation repository access': 'GitHub 应用安装的仓库访问权限',
+  'Installation target': '安装目标',
+  'A GitHub App installation target is renamed.': 'GitHub 应用安装目标已重命名。',
+  'Allow this GitHub App to be installed by any user or organization.':
+    '允许任何用户或组织安装此 GitHub 应用。',
+  "The full URL to your GitHub App's website.": '您的 GitHub 应用网站的完整 URL。',
+  'The name of your GitHub App.': '您的 GitHub 应用的名称。',
+  'This is displayed to users of your GitHub App': '这会显示给您的 GitHub 应用的用户',
+  'device flow': '设备流程',
+  Refresh: '刷新',
 };

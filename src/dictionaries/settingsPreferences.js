@@ -63,4 +63,22 @@ export const settingsPreferencesDictionary = {
   'Keep my email addresses private': '保密我的邮箱地址',
   'Email preferences': '邮箱偏好',
   'Default notifications email': '默认通知邮箱',
+
+  // 外观选择器 / 无障碍深层 / 邮箱验证
+  'Dark theme picker': '深色主题选择器',
+  'Light theme picker': '浅色主题选择器',
+  'Single theme picker': '单一主题选择器',
+  'Selected theme:': '已选主题：',
+  'GitHub will use your selected theme': 'GitHub 将使用您选择的主题',
+  'Show link underlines': '显示链接下划线',
+  'Hide link underlines': '隐藏链接下划线',
+  'Show hovercards': '显示悬浮卡片',
+  'Save hovercard preferences': '保存悬浮卡片偏好',
+  'Press escape to close this hovercard': '按 Esc 关闭此悬浮卡片',
+  'Save motion preferences': '保存动态效果偏好',
+  'Adopts your system preference for reduced motion': '采用您系统的减少动态效果偏好',
+  'Accessibility Statement': '无障碍声明',
+  'Email addresses': '邮箱地址',
+  'Verify via email': '通过邮箱验证',
+  Verify: '验证',
 };

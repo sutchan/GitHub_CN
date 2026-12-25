@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.2] - 2026-12-25
+
+### Added（设置页深层词条补齐）
+- **设置页深层词条 207 条（1178 → 1385，14 分册）**：在 `settingsProfile`（+10：头像 / 备用邮箱 / 创建个人资料 README / 导出结果与超时提示 / 成就与主页展示）、`settingsPreferences`（+16：主题选择器 / 已选主题 / 链接下划线 / 悬浮卡片偏好 / 动态效果偏好 / 无障碍声明 / 邮箱验证）、`settingsSecurity`（+38：2FA 与通行密钥 / 取消与恢复码 / 密码错误与 Sudo 失败 / CLI·VS Code·JetBrains·GitHub Mobile 会话 / SSH 问题与签名密钥 / 屏蔽限制）、`settingsBilling`（+41：账单与许可 / 预算管理 / 订阅与发票 / 包含用量与计量用量 / 用量详情与报告）、`settingsWorkspace`（+77：域名 / 组织与企业 / 代码空间预构建与保留期 / Copilot 策略与能力）、`settingsDeveloper`（+25：令牌确认与访问记录 / GitHub App 安装目标与表单说明）中补充跨页面深层文案；`data/dictionary-baseline.json` 同步为 1385。
+- **文档同步**：`README.md`、`llms.txt`、`docs/project.md`（源码行数 15495、产物 255.25 KB、词条 1385）、`docs/STATE.md`、`docs/wiki/Home.md`、`docs/wiki/Dictionary-Contribution.md` 指标同步为 1385 / 14 分册。
+- **版本与提交**：7 槽位升至 `2.4.2` 并重建 `build/GitHub_zh-cn.user.js`；按用户选择仅本地提交，未推送。
+
 ## [2.4.1] - 2026-12-25
 
 ### Changed（版本升级与文档同步）

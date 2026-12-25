@@ -62,4 +62,16 @@ export const settingsProfileDictionary = {
     '删除账户前，系统会提示您验证身份。',
   'Export account data': '导出账户数据',
   'Start export': '开始导出',
+
+  // 个人资料深层（头像 / 导出 / 成就 / 主页展示）
+  Avatar: '头像',
+  'Backup email address': '备用邮箱地址',
+  'Create a profile README': '创建个人资料 README',
+  'Exports will be available for 7 days.': '导出文件将在 7 天内可用。',
+  'Too many exports in progress. Please try again later.': '进行中的导出过多，请稍后重试。',
+  'Make profile private and hide activity': '将个人资料设为私有并隐藏活动',
+  'Show Achievements on my profile': '在我的个人资料上显示成就',
+  'Your achievements will be shown on your profile.': '您的成就将显示在您的个人资料上。',
+  'View profile': '查看个人资料',
+  'Your GitHub profile': '您的 GitHub 个人资料',
 };
