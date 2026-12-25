@@ -2115,6 +2115,9 @@ const settingsDeveloperDictionary = {
   'New GitHub App': '新建 GitHub 应用',
   'Create GitHub App': '创建 GitHub 应用',
   'No GitHub Apps': '没有 GitHub 应用',
+  'Want to build something that integrates with and extends GitHub? Register a new GitHub App to get started developing on the GitHub API.':
+    '想构建与 GitHub 集成并扩展 GitHub 的应用？注册一个新的 GitHub 应用，开始使用 GitHub API 进行开发。',
+  'My GitHub Apps': '我的 GitHub 应用',
   'Authorized OAuth Apps': '已授权的 OAuth 应用',
   'Authorized GitHub Apps': '已授权的 GitHub 应用',
   'Installed GitHub Apps': '已安装的 GitHub 应用',

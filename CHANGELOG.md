@@ -14,6 +14,10 @@
 - **验证与限制**：合成 `/settings/profile` DOM（含表单、`<option>`、模态 `dialog` 与动态插入节点）实测侧栏、标签、占位符、按钮、下拉选项全部译为中文，`<pre><code>` 保持原文；本机无 GitHub 登录态（`/settings/*` 重定向 `/login`），真实登录态设置页未复验。
 - **版本与文档**：按用户选择保持版本 2.4.0 不升级、仅本地提交；词典基线刷新为 1137；同步 `README.md`、`llms.txt`、`docs/project.md`、`docs/STATE.md`、`docs/coding-style.md` §20 分册表、`docs/wiki/Home.md`、`docs/wiki/Dictionary-Contribution.md`。
 
+### Added（GitHub Apps 页面翻译）
+- **GitHub Apps 页面（`/settings/apps`）词条**：`settingsDeveloper.js` 新增 41 条（1137 → 1178，14 分册），覆盖页面副标题（`GitHub Apps augment and extend your workflows on GitHub with commercial, open source, and homegrown tools.`）、空态引导（`Want to build something that integrates with and extends GitHub? Register a new GitHub App to get started developing on the GitHub API.` / `You have no GitHub Apps installed on this account.` / `My GitHub Apps`）、应用列表与授权说明/动作（`Configure` / `Configured` / `Access` / `Application settings` / `Advanced` / `Visibility` / `Install` / `Installed` / `Authorized` / `Install App` / `Edit GitHub App` / `Delete GitHub App` / `OAuth apps that have been authorized to access your account.` / `GitHub Apps that have been authorized to access your account.`）及 GitHub App 注册/编辑表单字段（`GitHub App name` / `Description` / `Homepage URL` / `Callback URL` / `Webhook URL` / `Webhook secret` / `Subscribe to events` / `Where can this GitHub App be installed?` / `Only on this account` / `Any account` / `Enable Device Flow` / `Request user authorization (OAuth) during installation` / `Identifying and authorizing users` / `Post installation` / `Setup URL` / `Redirect on update` / `Make public` / `Make private` / `Optional features` / `Permissions & events` / `Organization permissions` / `Expire user authorization tokens`）。合成 `/settings/apps` DOM 实测通过；本机无 GitHub 登录态，真实页面未复验。
+- **文档**：词典基线刷新为 1178；同步 `README.md`、`llms.txt`、`docs/project.md`、`docs/STATE.md`、`docs/wiki/Home.md`、`docs/wiki/Dictionary-Contribution.md`；版本保持 2.4.0。
+
 ## [2.3.1] - 2026-12-25
 
 ### Fixed（细节误判与无障碍文案）
