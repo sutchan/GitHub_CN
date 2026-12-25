@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.1] - 2026-12-25
+
+### Fixed（顶部导航翻译后间距不一致）
+- **根因**：GitHub 顶部 UnderlineNav / 子导航的 `span[data-component="text"]` 带 `data-content` 属性，CSS 通过 `[data-content]::before { content: attr(data-content) }` 渲染隐藏的粗体英文占位宽度（避免激活态加粗时 tab 抖动）。旧版脚本只翻译可见文本节点、未同步 `data-content`，导致 tab 宽度仍按英文原文占位，中文变短后右侧残留不等量空白。
+- **修复**：`src/userscript/translation-core/engine/policy.js` 将 `data-content` 纳入属性翻译白名单，并限制仅对 `span[data-component="text"]` 生效（避免误改其他 `data-content` 负载）；属性对账沿用既有原文/译文记录，React 回写英文后可自动恢复中文。实测仓库顶导航各 tab 宽度由英文占位（如「拉取请求」81.2px、「安全与质量」125.8px）恢复为中文实际宽度（56px、70px），间距均匀。
+- **版本与产物**：版本升至 `2.2.1`（7 槽位同步并重建 `build/GitHub_zh-cn.user.js`）。
+
 ## [2.2.0] - 2026-12-25
 
 ### Changed（用户脚本 @namespace 对齐新仓库名）

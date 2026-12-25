@@ -26,7 +26,7 @@ const CONTENT_SELECTOR = '.markdown-body';
 /** 正文里的代码/高亮容器类名 */
 const CONTENT_SKIP_CLASS = /highlight|token|language-|blob-code|code-line|diff-line/;
 /** 属性翻译白名单 */
-export const TRANSLATABLE_ATTRIBUTES = ['placeholder', 'title', 'aria-label'];
+export const TRANSLATABLE_ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'data-content'];
 /** 属性值长度上限，超过视为正文/描述，不碰 */
 const MAX_ATTRIBUTE_LENGTH = 120;
 
@@ -154,6 +154,11 @@ export function canTranslateAttribute(element, name, value) {
     return element.tagName === 'INPUT' || element.tagName === 'TEXTAREA';
   }
   if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') return true;
+  // Top nav / sub nav 用 [data-content]::before 渲染隐藏的粗体原文占位宽度；
+  // 只同步 Primer 文本容器（span[data-component="text"]），避免误改其他 data 负载
+  if (name === 'data-content') {
+    return element.tagName === 'SPAN' && element.getAttribute('data-component') === 'text';
+  }
   if (isUiHost(element)) return !isSkippedElement(element);
   // aria-label / title 常挂在 nav、svg 图标等非 UI 宿主上；调用方只做精确查询，不会部分误伤
   return !element.closest('code, pre, script, style');

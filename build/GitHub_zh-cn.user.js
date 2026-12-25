@@ -2,7 +2,7 @@
 // @name         GitHub 汉化插件（离线词典·不动机翻）
 // @name:en      GitHub Chinese Localizer
 // @namespace    https://github.com/sutchan/GitHub_CN
-// @version      2.2.0
+// @version      2.2.1
 // @description  GitHub 界面汉化油猴脚本：内置离线本地词典，翻译过程零网络请求，只翻界面与 README 术语，代码块、仓库名、用户名、提交信息保持原文；跟随 SPA 路由与懒加载内容，带可拖动配置面板。
 // @description:en  Offline local dictionary that localizes the GitHub UI into Simplified Chinese; code blocks, repo names and commit messages stay original. Follows SPA navigation and lazy-loaded content; includes a draggable configuration panel.
 // @author       Sut
@@ -33,8 +33,8 @@
 /**
  * 版本信息模块
  * @file src\userscript\version.js
- * @version 2.2.0
- * @date 2026-12-24
+ * @version 2.2.1
+ * @date 2026-12-25
  * @author Sut
  * @description 统一管理 GitHub Chinese 简体中文的版本信息
  */
@@ -44,14 +44,14 @@
  * @type {string}
  * @description 这是项目的单一版本源，所有其他版本号引用都应从此处获取
  */
-const VERSION = '2.2.0';
+const VERSION = '2.2.1';
 
 /**
  * 当前发版日期（YYYY-MM-DD）
  * @type {string}
  * @description 用户脚本元数据与文档使用；工作台页脚改由构建流程注入 build 编号展示。
  */
-const BUILD_DATE = '2026-12-24';
+const BUILD_DATE = '2026-12-25';
 
 /**
  * 性能相关配置
@@ -3116,7 +3116,7 @@ const CONTENT_SELECTOR = '.markdown-body';
 /** 正文里的代码/高亮容器类名 */
 const CONTENT_SKIP_CLASS = /highlight|token|language-|blob-code|code-line|diff-line/;
 /** 属性翻译白名单 */
-const TRANSLATABLE_ATTRIBUTES = ['placeholder', 'title', 'aria-label'];
+const TRANSLATABLE_ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'data-content'];
 /** 属性值长度上限，超过视为正文/描述，不碰 */
 const MAX_ATTRIBUTE_LENGTH = 120;
 
@@ -3244,6 +3244,11 @@ function canTranslateAttribute(element, name, value) {
     return element.tagName === 'INPUT' || element.tagName === 'TEXTAREA';
   }
   if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') return true;
+  // Top nav / sub nav 用 [data-content]::before 渲染隐藏的粗体原文占位宽度；
+  // 只同步 Primer 文本容器（span[data-component="text"]），避免误改其他 data 负载
+  if (name === 'data-content') {
+    return element.tagName === 'SPAN' && element.getAttribute('data-component') === 'text';
+  }
   if (isUiHost(element)) return !isSkippedElement(element);
   // aria-label / title 常挂在 nav、svg 图标等非 UI 宿主上；调用方只做精确查询，不会部分误伤
   return !element.closest('code, pre, script, style');
