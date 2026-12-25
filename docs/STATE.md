@@ -25,7 +25,7 @@
 
 ## 下一步
 
-1. **T74 剩余人工步骤**：v2.2.1 已推送 origin/main，CI 全绿后自动发布 Release v2.2.1，与 `main` raw 产物（2.2.1）对齐；待你在 GreasyFork 网页端登录后「管理 → 源代码同步」填写 `https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js`（旧名 `GitHub_Chinese` 会重定向；2026-12-24 尝试内置浏览器代配置因未登录已停止），配置后复核 GF 脚本页版本变为 2.2.1 与安装直链生效。
+1. **T74 剩余人工步骤**：v2.2.2 已推送 origin/main，CI 全绿后自动发布 Release v2.2.2，与 `main` raw 产物（2.2.2）对齐；待你在 GreasyFork 网页端登录后「管理 → 源代码同步」填写 `https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js`（旧名 `GitHub_Chinese` 会重定向；2026-12-24 尝试内置浏览器代配置因未登录已停止），配置后复核 GF 脚本页版本变为 2.2.2 与安装直链生效。
 2. 按 `docs/tasks.md` 取第一条「未完成且未被阻塞」的任务；只剩待拍板项时停下如实汇报，不自行造任务；需用户拍板时用弹窗选项给出 2~4 个互斥方案，等待明确选择。
 
 ## 已知坑
