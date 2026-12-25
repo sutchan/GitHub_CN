@@ -1,11 +1,12 @@
 # 项目接力状态（Handoff State）
 
-> 版本：**v2.2.1** ｜ 更新日期：2026-12-25 ｜ 配套：[tasks.md](./tasks.md)（唯一活动任务清单）、[tasks-done.md](./tasks-done.md)（已交付归档）
+> 版本：**v2.2.2** ｜ 更新日期：2026-12-25 ｜ 配套：[tasks.md](./tasks.md)（唯一活动任务清单）、[tasks-done.md](./tasks-done.md)（已交付归档）
 
 > 本文件仅记录**当前状态**：上轮做了什么、下一步、已知坑。禁止在此维护任务清单、已完成项或历史进度日志；历史日志归入 `tasks-done.md`。接力执行规则见根目录 [`PROMPT.md`](../PROMPT.md)。
 
 ## 上轮完成
 
+- 2026-12-25：`data-content` 属性翻译范围由 `span[data-component="text"]` 放宽为任意标签 `[data-component="text"]`，兼容 GitHub 未来更换导航文本容器标签；版本升至 `2.2.2`（7 槽位同步，重建用户脚本产物）。
 - 2026-12-25：修复顶部导航（UnderlineNav / 子导航）翻译后间距不一致：`policy.js` 将 `data-content` 纳入属性白名单（仅 `span[data-component="text"]`），同步 CSS `[data-content]::before` 隐藏粗体占位宽度的中文译文，tab 宽度由英文占位恢复为中文实际宽度；版本升至 `2.2.1`（7 槽位同步，重建用户脚本产物）。
 - 2026-12-25：用户脚本 `@namespace` 由 `https://github.com/sutchan/GitHub_Chinese` 更新为 `https://github.com/sutchan/GitHub_CN`（与仓库名 / `@homepage` 对齐），`scripts/check-repo-name.cjs` 移除 `@namespace` 旧名豁免；版本升至 `2.2.0`（7 槽位同步，重建用户脚本产物）。注意：已装旧版用户可能被视为新脚本，需要重新安装。
 - 2026-12-24：首页页头新增「项目仓库」与「一键安装脚本」外链（`HomeQuickLinks.tsx` 经 `Shell.topbarActions` 仅首页渲染，`.home-links` 样式落在 `layout.css`，新窗口 + `noopener noreferrer`，触控目标与 AA 对比度达标）；新增 `tests/home-links.test.mjs`（4 例）与集成断言（共 11 例），版本升至 `2.1.0`（7 槽位同步并重建用户脚本产物，已随提交 7fee62c / 3bdc78c 推送 origin/main，CI 自动发布 Release v2.1.0）。

@@ -8,7 +8,7 @@ GitHub 简体中文用户脚本：内置本地词典，将 `github.com` 与 `doc
 
 ![GitHub 汉化插件：GitHub 全站界面一键汉化，离线词典不动机翻](docs/assets/social-preview.jpg)
 
-> 当前版本：**v2.2.1**（版本单一来源：`src/userscript/version.js`）
+> 当前版本：**v2.2.2**（版本单一来源：`src/userscript/version.js`）
 
 ## 核心特性
 

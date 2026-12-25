@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.2.2] - 2026-12-25
+
+### Changed（data-content 翻译范围放宽）
+- **`data-content` 属性翻译由仅 `span[data-component="text"]` 放宽为任意标签的 `[data-component="text"]`**：覆盖 GitHub 未来将导航文本容器改为 `div` 等标签时隐藏粗体占位宽度不随译文更新的回归；其他 `data-content` 负载仍不受影响。版本升至 `2.2.2`（7 槽位同步并重建 `build/GitHub_zh-cn.user.js`）。
+
 ## [2.2.1] - 2026-12-25
 
 ### Fixed（顶部导航翻译后间距不一致）
