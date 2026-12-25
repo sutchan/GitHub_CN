@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.4.0] - 2026-12-25
+
+### Added（功能预览对话框翻译）
+- **Feature preview（功能预览）界面词条**：词典新增 29 条（749 → 778，8 分册），覆盖对话框说明（`Get early access to new features and give feedback`、`Help us improve this and make your experience even better.`、`Give feedback`）、左侧功能列表（`Colorblind themes`、`Organization Custom Instructions`、`Rich Jupyter Notebook Diffs`、`New Issue Timeline`、`New Pull Requests Overview`、`New Files Changed Experience`、`Pull Request Artifacts`、`New Files Changed Perf Experiment`、`New Repository Pull Requests Dashboard`、`Slash Commands`）、状态与操作（`On` / `Off`、`Enabled` / `Disabled`、`Enable` / `Disable`、`BETA`、`Learn more`）及色盲主题面板（浅色/深色红色盲与绿色盲、浅色/深色蓝色盲、说明段落与两条要点）。
+- **2 字符开关状态支持**：`performance.js` 的 `minTextLengthToTranslate` 由 3 调整为 2（部分匹配自身要求长度 ≥5、不会误拆短词），使 `On` →「开启」等极短状态文案可精确命中词条；`On` / `Off` 等词条同步写入 `miscOrganization` 分册。
+- **对话框宿主选择器**：`selectors.js` 新增 `dialog, [role="dialog"], dialog div, [role="dialog"] div`，覆盖模态对话框内裸 `div` 标签与说明文案；合成功能预览对话框实测全部译为中文（顶部说明、功能列表、On/Off、BETA、色盲主题卡片与正文）。
+- **版本与文档**：词典基线刷新为 778；同步 `README.md`、`llms.txt`、`docs/project.md`、`docs/STATE.md` 的词典规模；版本升至 `2.4.0`（7 槽位同步并重建 `build/GitHub_zh-cn.user.js`）。
+
 ## [2.3.1] - 2026-12-25
 
 ### Fixed（细节误判与无障碍文案）

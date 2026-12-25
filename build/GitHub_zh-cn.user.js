@@ -2,7 +2,7 @@
 // @name         GitHub 汉化插件（离线词典·不动机翻）
 // @name:en      GitHub Chinese Localizer
 // @namespace    https://github.com/sutchan/GitHub_CN
-// @version      2.3.1
+// @version      2.4.0
 // @description  GitHub 界面汉化油猴脚本：内置离线本地词典，翻译过程零网络请求，只翻界面与 README 术语，代码块、仓库名、用户名、提交信息保持原文；跟随 SPA 路由与懒加载内容，带可拖动配置面板。
 // @description:en  Offline local dictionary that localizes the GitHub UI into Simplified Chinese; code blocks, repo names and commit messages stay original. Follows SPA navigation and lazy-loaded content; includes a draggable configuration panel.
 // @author       Sut
@@ -33,7 +33,7 @@
 /**
  * 版本信息模块
  * @file src\userscript\version.js
- * @version 2.3.1
+ * @version 2.4.0
  * @date 2026-12-25
  * @author Sut
  * @description 统一管理 GitHub Chinese 简体中文的版本信息
@@ -44,7 +44,7 @@
  * @type {string}
  * @description 这是项目的单一版本源，所有其他版本号引用都应从此处获取
  */
-const VERSION = '2.3.1';
+const VERSION = '2.4.0';
 
 /**
  * 当前发版日期（YYYY-MM-DD）
@@ -64,7 +64,8 @@ const performanceConfig = {
   enablePartialMatch: true,
   maxDictSize: 2000,
   enableTranslationCache: true,
-  minTextLengthToTranslate: 3,
+  // 允许 2 字符界面词（如开关状态 On）精确命中；部分匹配自身仍有长度 ≥5 门槛
+  minTextLengthToTranslate: 2,
   // 正文内容翻译：README / 文件页的 .markdown-body 内做本地词典术语补译
   enableContentTranslation: true,
 
@@ -111,6 +112,8 @@ const selectorsConfig = {
     'div[class*="ProTipContainer"]',
     // Pulse 等页面的 Highcharts 无障碍描述区（柱状图/坐标轴/数据表按钮文案）
     'div[id^="highcharts-screen-reader-region"] div',
+    // 功能预览等模态对话框：Primer Dialog 内裸 div 标签/描述文案
+    'dialog, [role="dialog"], dialog div, [role="dialog"] div',
   ],
   popupMenus: [
     '.dropdown-menu',
@@ -1257,6 +1260,40 @@ const miscOrganizationDictionary = {
   API: 'API',
   Training: '培训',
   Shop: '商店',
+
+  // ===== 功能预览（Feature preview） =====
+  'Get early access to new features and give feedback': '抢先体验新功能并提供反馈',
+  'Help us improve this and make your experience even better.':
+    '帮助我们改进，让您的体验更上一层楼。',
+  'Give feedback': '提供反馈',
+  Enabled: '已启用',
+  Disabled: '已禁用',
+  Enable: '启用',
+  Disable: '禁用',
+  'Learn more': '了解更多',
+  BETA: '测试版',
+  On: '开启',
+  Off: '关闭',
+  'Colorblind themes': '色盲主题',
+  'Colorblind theme': '色盲主题',
+  'Organization Custom Instructions': '组织自定义指令',
+  'Rich Jupyter Notebook Diffs': '丰富的 Jupyter Notebook 差异',
+  'New Issue Timeline': '新问题时间线',
+  'New Pull Requests Overview': '新拉取请求概览',
+  'New Files Changed Experience': '新文件更改体验',
+  'Pull Request Artifacts': '拉取请求产物',
+  'New Files Changed Perf Experiment': '新文件更改性能实验',
+  'New Repository Pull Requests Dashboard': '新仓库拉取请求仪表板',
+  'Slash Commands': '斜杠命令',
+  'Light Protanopia & Deuteranopia': '浅色红色盲与绿色盲',
+  'Dark Protanopia & Deuteranopia': '深色红色盲与绿色盲',
+  'Light Tritanopia': '浅色蓝色盲',
+  'Dark Tritanopia': '深色蓝色盲',
+  'Varying by gender and geography, color blindness can affect on average 8% of men and up to 0.5% of women. Our previous colorblind theme has been split into two new themes:':
+    '受性别和地域影响，色盲平均可影响 8% 的男性和多达 0.5% 的女性。我们之前的色盲主题已拆分为两个新主题：',
+  'Light/dark Protanopia & Deuteranopia for red/green color blindness.':
+    '浅色/深色红色盲与绿色盲主题，适用于红绿色盲。',
+  'Light/dark Tritanopia for blue/yellow color blindness.': '浅色/深色蓝色盲主题，适用于蓝黄色盲。',
 
   // ===== 提示信息 =====
   'You signed in with another tab or window. Reload to refresh your session.':

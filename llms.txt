@@ -18,7 +18,7 @@
 - 运行时依赖：无（仅需浏览器 + 脚本管理器）
 - 生效域名：`github.com`、`docs.github.com`
 - 覆盖页面：仓库、Issues、Pull Request、设置、通知、Codespaces、Explore、Wiki、Actions、Projects
-- 词典规模：8 个分册 / 749 条界面词条
+- 词典规模：8 个分册 / 778 条界面词条
 
 ## 安装
 

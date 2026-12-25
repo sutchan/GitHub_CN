@@ -26,6 +26,8 @@ export const selectorsConfig = {
     'div[class*="ProTipContainer"]',
     // Pulse 等页面的 Highcharts 无障碍描述区（柱状图/坐标轴/数据表按钮文案）
     'div[id^="highcharts-screen-reader-region"] div',
+    // 功能预览等模态对话框：Primer Dialog 内裸 div 标签/描述文案
+    'dialog, [role="dialog"], dialog div, [role="dialog"] div',
   ],
   popupMenus: [
     '.dropdown-menu',

@@ -9,7 +9,8 @@ export const performanceConfig = {
   enablePartialMatch: true,
   maxDictSize: 2000,
   enableTranslationCache: true,
-  minTextLengthToTranslate: 3,
+  // 允许 2 字符界面词（如开关状态 On）精确命中；部分匹配自身仍有长度 ≥5 门槛
+  minTextLengthToTranslate: 2,
   // 正文内容翻译：README / 文件页的 .markdown-body 内做本地词典术语补译
   enableContentTranslation: true,
 
