@@ -493,7 +493,7 @@ CI 发布链路已按本规范对齐：`scripts/extract-release-notes.cjs` 写 `
    仅大小写不同的变体同样算重复，只保留语义所属分册的那一条。
 2. 键保持页面原文原样（大小写、空格、标点不改），值不得为空或纯空白。
 3. 分册文件 ≤ 200 行（§13）；超出按主题继续拆，拆分后必须在 `registry.js` 登记。
-4. 词条总数基线（`tests/dictionary-baseline.json`，仅本地保留；`tests/` 已退出跟踪，全新 clone 缺失该文件时 `check-dictionary` 跳过此项校验）：只新增不减少；有意合并需
+4. 词条总数基线（`data/dictionary-baseline.json`，纳入版本控制；`tests/` 已于 2026-12-25 取消跟踪并删除本地副本）：只新增不减少；有意合并需
    `node scripts/check-dictionary.cjs --update` 并说明原因。
 5. `npm run lint:i18n` 用真实 `dictionaryManager` 跑 18 条抽样，锁住精确命中、大小写不敏感、
    未命中返回 `null`、长文本不做部分匹配四类行为。

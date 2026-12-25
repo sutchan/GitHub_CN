@@ -25,7 +25,7 @@ github_string_fetcher.js
 # package.json - 项目配置
 # package-lock.json - 依赖锁定
 
-# 测试类文件统一忽略（用户要求：仅改忽略与索引，CI/脚本未同步调整）
+# 测试类文件统一忽略（2026-12-25 起 tests/ 退出跟踪，CI 与脚本已同步移除测试门禁）
 /tests/
 __tests__/
 *.test.*

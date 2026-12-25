@@ -95,26 +95,4 @@ export default [
       'no-undef': 'off',
     },
   },
-  {
-    // 测试文件（node:test；.mjs 直跑、.cjs 走 CommonJS 块、TS 由 Node 原生类型擦除执行）
-    files: ['**/*.test.js', '**/*.test.mjs', '**/*.integration.mjs', '**/__tests__/**/*.js'],
-    languageOptions: {
-      globals: {
-        ...globals.node,
-        ...globals.jest,
-        describe: 'readonly',
-        it: 'readonly',
-        expect: 'readonly',
-        beforeEach: 'readonly',
-        afterEach: 'readonly',
-        beforeAll: 'readonly',
-        afterAll: 'readonly',
-        jest: 'readonly',
-      },
-    },
-    rules: {
-      'no-console': 'off',
-      'max-lines-per-function': 'off',
-    },
-  },
 ];

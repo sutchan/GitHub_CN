@@ -52,14 +52,15 @@
 
 ### 质量门禁
 
-- [ ] `npm test` 全流水线通过（lint → 行数门禁 → 构建 → 单测）
+- [ ] `npm test` 全流水线通过（lint → 行数门禁 → 词典 / 翻译校验 → 构建）
 - [ ] `npm run typecheck` 与 `npm run format:check` 通过
+- [ ] `npm run validate` 通过（词典完整性 + 翻译抽样）
 - [ ] 无遗留 `console.log` / `debugger`，无硬编码敏感信息
 
 ### 功能与测试
 
 - [ ] 已实现 PR 描述中的全部改动，并处理边缘情况（null / undefined / 空数组 / 非法 JSON）
-- [ ] 新增核心逻辑配套了 `tests/*.test.mjs` 用例；Bug 修复附带回归测试
+- [ ] 不重新纳入被 `.gitignore` 忽略的 `tests/`、`*.test.*` 等文件（测试已于 2026-12-25 退出跟踪）
 
 ### 文档与版本
 

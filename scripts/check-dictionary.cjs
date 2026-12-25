@@ -5,7 +5,7 @@
  *   1. 未登记分册：磁盘上存在但 registry.js 未登记的词典文件（新增分册忘了接线的静默漏统计）
  *   2. 跨分册重复键：同一键（大小写不敏感）出现在多个分册，合并时后者静默覆盖
  *   3. 非法词条：值非字符串 / 空白 / 空
- *   4. 词条减少：合并键数低于 tests/dictionary-baseline.json 记录的基线
+ *   4. 词条减少：合并键数低于 data/dictionary-baseline.json 记录的基线
  *   用法：node scripts/check-dictionary.cjs [--update]
  */
 const fs = require('fs');
@@ -13,7 +13,7 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const DICT_DIR = path.join(ROOT, 'src', 'dictionaries');
-const BASELINE_FILE = path.join(ROOT, 'tests', 'dictionary-baseline.json');
+const BASELINE_FILE = path.join(ROOT, 'data', 'dictionary-baseline.json');
 /** 非分册文件：对外入口 / 通用门面 / 分册清单 */
 const NON_PART_FILES = ['index.js', 'common.js', 'registry.js'];
 

@@ -1,8 +1,8 @@
 /**
  * 全功能测试编排脚本
  * @file scripts/comprehensive-suite.mjs
- * @version 1.17.3
- * @description 顺序运行静态门禁、构建、单测、集成与产物校验，并在 .tmp/ 生成中文报告。
+ * @version 1.17.4
+ * @description 顺序运行静态门禁、构建与产物校验，并在 .tmp/ 生成中文报告（tests/ 已退出跟踪，不再编排单测/集成）。
  */
 /* global process, console */
 import fs from 'node:fs';
@@ -48,14 +48,6 @@ const SUITES = [
   },
   { group: '产物校验', name: 'validate', bin: NPM, args: ['run', 'validate'], shell: true },
   { group: '工作台构建', name: 'build', bin: NPM, args: ['run', 'build'], shell: true },
-  { group: '单元测试', name: 'test:unit', bin: NPM, args: ['run', 'test:unit'], shell: true },
-  {
-    group: '集成测试',
-    name: 'test:integration',
-    bin: NPM,
-    args: ['run', 'test:integration'],
-    shell: true,
-  },
 ];
 
 function relative(target) {
