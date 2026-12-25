@@ -15,6 +15,7 @@
 - 2026-12-24：接力推进一轮：T74 剩余步骤需 GF 网页端配置源代码同步，尝试用 IDE 内置浏览器代配置时页面显示「登录」、无可用登录态，按停止条件停下；基线门禁复核全通过（v2.0.4：lint / format / length / typecheck / version / handoff / temps / build / build:userscript / validate / 283 单测 / 10 集成测试）。
 - 2026-12-24：依赖审计修复：`npm audit fix` 升级传递依赖 parse5 8.1.0→8.1.1、postcss-selector-parser 6.1.5→6.1.6、semver 6.3.1→6.3.2，`npm audit --audit-level=high` 归零；仅 `package-lock.json` 变更，版本保持 2.0.4。
 - 2026-12-24：任务文档同步：`docs/tasks.md` T74 标题与描述统一到 v2.0.4、迁出历史复核段；`docs/tasks-done.md` 版本头校准 v2.0.4 并补录进度日志；本文件记录最新阻塞与基线。
+- 2026-12-24：新增 `scripts/check-prompt-alignment.cjs`（PROMPT 验收命令与 CI 作业命令对齐）与 `scripts/check-repo-name.cjs`（旧仓库名残留扫描，历史归档与 `@namespace` 豁免），纳入 CI `lint` 作业与 PROMPT 验收命令。
 
 ## 下一步
 

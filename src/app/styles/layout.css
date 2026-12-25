@@ -1,9 +1,9 @@
 /*
  * GitHub 中文 · 采集工作台 — 布局（顶栏 / 内容 / 步骤条 / 栅格 / 响应式）
  * @file src/app/styles/layout.css
- * @version 1.13.23
+ * @version 1.13.24
  * @date 2026-12-24
- * @description 应用外壳布局；页脚样式见 footer.css（按职责拆分）。
+ * @description 应用外壳布局；页脚样式见 footer.css（按职责拆分）。首页顶部快捷入口样式 .home-links 亦在此。
  */
 /* 应用外壳：顶栏 + 主区（纵向排布，上下布局） */
 .app-shell {
@@ -47,6 +47,50 @@
 
 .topbar h1 {
   font-size: 1.35rem;
+}
+
+/* 首页顶部快捷入口：项目仓库 + 一键安装脚本（仅首页渲染） */
+.topbar-actions {
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.home-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.home-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: .4rem .8rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: .82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background .15s, border-color .15s;
+}
+
+.home-link:hover {
+  background: var(--canvas);
+}
+
+.home-link-primary {
+  background: var(--brand-ink);
+  border-color: var(--brand-strong);
+  color: #fff;
+}
+
+.home-link-primary:hover {
+  background: var(--brand-ink);
+  /* hover 不降对比度：白字在 --brand-ink 上保持 5.08:1，仅用阴影反馈 */
+  box-shadow: 0 1px 0 rgba(27, 31, 36, .1), 0 4px 14px rgba(26, 127, 55, .3);
 }
 
 .topbar-sub {
@@ -144,6 +188,10 @@
     align-items: flex-start;
     gap: .6rem;
     padding: 1rem;
+  }
+
+  .topbar-actions {
+    width: 100%;
   }
 
   .content {

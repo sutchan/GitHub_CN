@@ -56,7 +56,7 @@ node scripts/check-version-consistency.cjs   # 7 个版本槽位一致性
 node scripts/check-handoff-state.cjs         # docs/STATE.md 一致性与链接门禁
 npm run check:temps                          # 禁止临时文件（~syncthing~*、*.tmp、.tmp/）被 Git 跟踪
 node scripts/check-prompt-alignment.cjs      # PROMPT 验收命令与 CI 门禁命令对齐
-node scripts/check-repo-name.cjs             # 当前事实文档/代码不得残留旧仓库名 GitHub_Chinese
+node scripts/check-repo-name.cjs             # 旧仓库名残留扫描（历史归档与 @namespace 白名单豁免）
 npm run test:integration      # 需先构建（真实启动服务跑 API 集成测试）
 npm run format:check          # Prettier（全量通过）
 ```

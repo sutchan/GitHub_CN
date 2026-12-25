@@ -1,11 +1,12 @@
 /**
  * 工作台外壳
  * @file src/components/Shell.tsx
- * @version 1.13.29
+ * @version 1.13.30
  * @date 2026-12-24
  * @author Sut
  * @description 服务端组件：顶部导航（上下布局）+ 内容区的公共骨架，供各页面复用。
  *              contentClass 仅用于采集页承接 prototype.css 的组件级视觉对齐，不改变应用外壳本身。
+ *              topbarActions 供页面在页头右侧追加操作区（仅首页传入项目仓库 / 一键安装入口）。
  *              页脚链接关闭预取，避免与顶栏叠加产生多余 ?_rsc= 请求。
  *              页脚按 docs/coding-style.md §15 展示「V<版本>· build <10 位构建编号>」。
  */
@@ -30,6 +31,8 @@ interface ShellProps {
   subtitle: string;
   /** 顶栏右侧徽标，缺省为「本地优先 · 离线可用」 */
   badge?: ReactNode;
+  /** 页头右侧操作区（仅首页传入快捷入口，其余页面不渲染） */
+  topbarActions?: ReactNode;
   /** 内容区附加类名（如 proto-page：采集页组件对齐原型视觉，不影响应用外壳） */
   contentClass?: string;
   children: ReactNode;
@@ -40,6 +43,7 @@ export default function Shell({
   title,
   subtitle,
   badge,
+  topbarActions,
   contentClass = '',
   children,
 }: ShellProps) {
@@ -62,6 +66,7 @@ export default function Shell({
               <h1>{title}</h1>
               <p className='topbar-sub'>{subtitle}</p>
             </div>
+            {topbarActions && <div className='topbar-actions'>{topbarActions}</div>}
           </div>
         </header>
 

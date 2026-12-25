@@ -12,7 +12,7 @@ const { execFileSync } = require('child_process');
 
 const OLD_NAME = 'GitHub_Chinese';
 
-/** 历史归档/审计快照与说明性文档（按「历史不追溯篡改」豁免） */
+/** 历史归档/审计快照与说明性文档（按「历史不追溯篡改」豁免），以及本脚本自身 */
 const ALLOWLIST_FILES = new Set([
   'CHANGELOG.md',
   'docs/tasks-done.md',
@@ -21,6 +21,7 @@ const ALLOWLIST_FILES = new Set([
   'docs/seo-geo.md',
   'docs/refactor-plan.md',
   'docs/STATE.md',
+  'scripts/check-repo-name.cjs',
 ]);
 
 /** 同一行含 @namespace 时允许（产物头身份字段刻意保留旧名） */
