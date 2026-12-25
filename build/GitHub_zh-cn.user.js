@@ -2151,6 +2151,51 @@ const settingsDeveloperDictionary = {
   'Update settings': '更新设置',
   Ports: '端口',
   'Default port visibility': '默认端口可见性',
+
+  // GitHub Apps 页面（/settings/apps）与应用设置
+  'GitHub Apps augment and extend your workflows on GitHub with commercial, open source, and homegrown tools.':
+    'GitHub 应用让您能用商业、开源和自研工具增强并扩展 GitHub 上的工作流。',
+  Configure: '配置',
+  Configured: '已配置',
+  Access: '访问',
+  'Application settings': '应用设置',
+  'You have no GitHub Apps installed on this account.': '您在此账户上未安装 GitHub 应用。',
+  'OAuth apps that have been authorized to access your account.':
+    '已被授权访问您账户的 OAuth 应用。',
+  'GitHub Apps that have been authorized to access your account.':
+    '已被授权访问您账户的 GitHub 应用。',
+  'View and manage all the credentials generated or authorized by your personal account.':
+    '查看并管理由您的个人账户生成或授权的所有凭据。',
+  'Install App': '安装应用',
+  'Delete GitHub App': '删除 GitHub 应用',
+  'Edit GitHub App': '编辑 GitHub 应用',
+  Advanced: '高级',
+  Visibility: '可见性',
+  Install: '安装',
+  Installed: '已安装',
+  Authorized: '已授权',
+  'GitHub App name': 'GitHub 应用名称',
+  Description: '描述',
+  'Homepage URL': '主页 URL',
+  'Callback URL': '回调 URL',
+  'Webhook URL': 'Webhook URL',
+  'Webhook secret': 'Webhook 密钥',
+  'Subscribe to events': '订阅事件',
+  'Where can this GitHub App be installed?': '此 GitHub 应用可以安装在哪些地方？',
+  'Only on this account': '仅在此账户',
+  'Any account': '任何账户',
+  'Enable Device Flow': '启用设备流',
+  'Request user authorization (OAuth) during installation': '安装期间请求用户授权（OAuth）',
+  'Identifying and authorizing users': '识别与授权用户',
+  'Post installation': '安装后设置',
+  'Setup URL': '设置 URL',
+  'Redirect on update': '更新时重定向',
+  'Make public': '设为公开',
+  'Make private': '设为私有',
+  'Optional features': '可选功能',
+  'Permissions & events': '权限与事件',
+  'Organization permissions': '组织权限',
+  'Expire user authorization tokens': '使用户授权令牌过期',
 };
 
 /**
