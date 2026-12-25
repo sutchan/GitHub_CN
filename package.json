@@ -1,5 +1,5 @@
 {
-  "name": "github-chinese",
+  "name": "github-cn",
   "version": "2.0.4",
   "description": "GitHub 汉化插件（离线词典·不动机翻）：本地词典离线翻译，不联网、不改动页面布局的浏览器用户脚本",
   "main": "src/userscript/main/index.js",

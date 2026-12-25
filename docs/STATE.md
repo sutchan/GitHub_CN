@@ -11,7 +11,7 @@
 - 2026-12-24：修复 P1/P2 响应式溢出与无障碍（320–414px 探针代码块、历史控件、对比度、触控目标、landmark、水合 `#418`）以及 CSP nonce 拦截客户端脚本问题（首页改 `force-dynamic` + `proxy.ts` 移除 `strict-dynamic`）；浏览器实测 CSP / 水合 / axe 违规均为 0，客户端交互恢复。复核 T74：GF 经代理可达但仍为 1.17.2。
 - 2026-12-24：取消跟踪 8 个误入库的 `~syncthing~*.tmp`（磁盘文件保留）并在 `.gitignore` 补忽略规则；推送 `main` 后 CI 自动发布 GitHub Release **v2.0.3**（含 `GitHub_zh-cn.user.js` 与 zip），raw 产物与 Release 版本已对齐 §4.3 前置条件。
 - 2026-12-24：旧仓库名 `GitHub_Chinese` 收敛为 `GitHub_CN`（package.json、README、llms.txt、docs/wiki、openapi、tests 与产物头 `@homepage`；`@namespace` 经用户确认保留旧名以免脚本管理器把已装用户识别为新脚本），版本升至 `2.0.4` 并重建用户脚本产物。
-- 2026-12-24：新增 `scripts/check-tracked-temps.cjs`（`npm run check:temps`）禁止临时产物被 Git 跟踪，纳入 CI lint 作业与 PROMPT 验收命令。
+- 2026-12-24：新增 `scripts/check-tracked-temps.cjs`（`npm run check:temps`）禁止临时产物被 Git 跟踪，纳入 CI lint 作业与 PROMPT 验收命令；`package.json` / `package-lock.json` 包名由 `github-chinese` 改为 `github-cn` 对齐仓库名。
 
 ## 下一步
 
