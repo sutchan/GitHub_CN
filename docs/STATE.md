@@ -1,6 +1,6 @@
 # 项目接力状态（Handoff State）
 
-> 版本：**v2.2.2** ｜ 更新日期：2026-12-25 ｜ 配套：[tasks.md](./tasks.md)（唯一活动任务清单）、[tasks-done.md](./tasks-done.md)（已交付归档）
+> 版本：**v2.3.0** ｜ 更新日期：2026-12-25 ｜ 配套：[tasks.md](./tasks.md)（唯一活动任务清单）、[tasks-done.md](./tasks-done.md)（已交付归档）
 
 > 本文件仅记录**当前状态**：上轮做了什么、下一步、已知坑。禁止在此维护任务清单、已完成项或历史进度日志；历史日志归入 `tasks-done.md`。接力执行规则见根目录 [`PROMPT.md`](../PROMPT.md)。
 

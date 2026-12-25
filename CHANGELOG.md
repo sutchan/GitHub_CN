@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.3.0] - 2026-12-25
+
+### Added（更多仓库页面界面翻译）
+- **7 个仓库页面界面词条补齐**：针对 Issues / Pull requests / Actions / Projects / Wiki / Security / Pulse 页面采集的未翻译 UI 文案，词典新增 101 条界面词条（647 → 749，8 分册），覆盖侧栏导航（Repository navigation / Assigned to me / Created by me / Mentioned / Recent activity / Views / Milestones 等）、筛选器与排序（Author / Types / Newest / Reviews / Assignee / Filter by … / Sort by Newest descending）、Actions（All workflows / Workflows / Management / Caches / Deployments / Lockfile / Workflow runs / Event / Actor 等）、Projects / Wiki / Security 空态与操作文案（No projects found / Repository projects / Clone this wiki locally / Copy to clipboard 等）、Pulse 洞察（Pulse / Contributors / Dependency graph / Network / Period: / 各统计卡片与摘要文案）；修正 `Pages` 由占位自映射 `Pages` 改为「页面」，并移除跨分册重复键冲突。
+- **动态模板规则扩展**（新增 `src/userscript/translation-core/patternRulesStats.js`，合并进 `PATTERN_RULES`）：支持 Pulse 汇总句（`Excluding merges, 1 author has pushed 37 commits to main and ...`）、作者/文件/提交/工作流运行/修订版本计数、`On <branch>,`、`to <branch> and`、`Auto-refresh: 30s`、周期时长（`1 week` → `1 周`）、`View as data table, X`、Wiki `X edited this page`、分页 `Page N` 等动态文案。
+- **翻译宿主与隐藏面板补翻**：`selectors.js` 追加 ActionList 内部 div、`a[data-component="Text"] > div`、`.Box-row .mt-2`、ProTip 容器宿主；`domObserver.js` / `mutationQueue.js` 观察 `hidden` 属性变化并将 `open` / `hidden` 变更转为子树对账，使 Actions 侧栏 `hidden="until-found"` 的 Caches / Deployments / Lockfile 在显露时自动翻译。
+- **文档与版本**：同步 `README.md`、`llms.txt`、`docs/project.md`、`docs/STATE.md` 词典规模 647 → 749；`data/dictionary-baseline.json` 基线刷新为 749；版本升至 `2.3.0`（7 槽位同步并重建 `build/GitHub_zh-cn.user.js`）。
+
 ## [2.2.2] - 2026-12-25
 
 ### Changed（data-content 翻译范围放宽）
