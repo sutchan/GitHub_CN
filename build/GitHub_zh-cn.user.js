@@ -5528,9 +5528,9 @@ function reconcileTextNode(node) {
 
 /** 合并匹配的长度上限，与词典「120 字符以上只做精确匹配」一致 */
 const MAX_MERGED_TEXT_LENGTH = 120;
-/** 跨子元素模板的长度与节点数上限 */
+/** 跨子元素模板的长度与节点数上限（Pulse 汇总句会被拆成 17 个文本节点） */
 const MAX_PATTERN_TEXT_LENGTH = 160;
-const MAX_PATTERN_TEXT_NODES = 16;
+const MAX_PATTERN_TEXT_NODES = 24;
 const COMMENT_NODE = 8;
 
 /** 元素是否可作为整句翻译宿主 */
