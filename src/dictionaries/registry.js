@@ -29,6 +29,10 @@ import { settingsBillingDictionary } from './settingsBilling.js';
 import { settingsWorkspaceDictionary } from './settingsWorkspace.js';
 import { settingsDeveloperDictionary } from './settingsDeveloper.js';
 import { securityPagesDictionary } from './securityPages.js';
+import { repoSettingsDictionary } from './repoSettings.js';
+import { repoSettingsProtectionDictionary } from './repoSettingsProtection.js';
+import { repoSettingsAutomationDictionary } from './repoSettingsAutomation.js';
+import { repoSettingsPagesDictionary } from './repoSettingsPages.js';
 
 /**
  * @typedef {{ group: 'common'|'page', name: string, dict: Record<string, string> }} DictionaryPart
@@ -60,6 +64,10 @@ export const DICTIONARY_PARTS = [
   { group: 'page', name: 'settingsWorkspace', dict: settingsWorkspaceDictionary },
   { group: 'page', name: 'settingsDeveloper', dict: settingsDeveloperDictionary },
   { group: 'page', name: 'securityPages', dict: securityPagesDictionary },
+  { group: 'page', name: 'repoSettings', dict: repoSettingsDictionary },
+  { group: 'page', name: 'repoSettingsProtection', dict: repoSettingsProtectionDictionary },
+  { group: 'page', name: 'repoSettingsAutomation', dict: repoSettingsAutomationDictionary },
+  { group: 'page', name: 'repoSettingsPages', dict: repoSettingsPagesDictionary },
 ];
 
 /** 全站通用分册（跨页面复用，不含页面专有文案） */
