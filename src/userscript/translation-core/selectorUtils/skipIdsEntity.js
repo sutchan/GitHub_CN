@@ -37,7 +37,9 @@ export const SKIP_ID_ENTITY_PATTERNS = [
   /runner-/,
   /package-/,
   /registry-/,
-  /marketplace-/,
+  // 市场页的界面 id（如 marketplace-search-filter-label）是语义 kebab 命名，
+  // 只有以编号结尾的才视为实体标识，避免误伤筛选标签
+  /marketplace-[a-z0-9-]*\d+$/i,
   /organization-/,
   /team-/,
   /project-/,

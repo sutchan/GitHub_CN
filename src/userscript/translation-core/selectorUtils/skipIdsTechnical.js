@@ -79,7 +79,7 @@ export const SKIP_ID_TECHNICAL_PATTERNS = [
   /^github-app-/,
   /^integration-/,
   /^webhook-/,
-  /^marketplace-/,
+  /^marketplace-.*\d+$/,
   /^listing-/,
   /^subscription-/,
   /^billing-/,
