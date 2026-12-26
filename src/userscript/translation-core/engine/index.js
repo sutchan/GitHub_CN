@@ -11,12 +11,15 @@ import {
   reconcileSubtree,
   reconcileNode,
   reconcileElement,
+  SHOW_ELEMENT_AND_TEXT,
 } from './elementReconcile.js';
 
 /** 每轮全量翻译的编号，新一轮开始时旧轮次停止 */
 let runToken = 0;
 /** 单个时间片的执行预算（毫秒） */
 const SLICE_BUDGET_MS = 12;
+/** Document 节点类型（Node.DOCUMENT_NODE） */
+const DOCUMENT_NODE = 9;
 
 /** 取高精度时钟，缺失时退回 Date.now */
 function now() {
@@ -32,7 +35,7 @@ export function translateTargets(targets) {
   let changed = 0;
   for (const target of targets || []) {
     if (!target) continue;
-    changed += reconcileSubtree(target.nodeType === 9 ? target.body : target);
+    changed += reconcileSubtree(target.nodeType === DOCUMENT_NODE ? target.body : target);
   }
   return changed;
 }
@@ -45,7 +48,7 @@ export function translateDocument() {
   const token = ++runToken;
   markTranslationStart();
   return new Promise((resolve) => {
-    const root = typeof document !== 'undefined' ? document.body : null;
+    const root = typeof document === 'undefined' ? null : document.body;
     if (!root) {
       markTranslationEnd();
       resolve(0);
@@ -61,7 +64,7 @@ export function translateDocument() {
         return;
       }
       if (!walker) {
-        walker = root.ownerDocument.createTreeWalker(root, 4 | 1); // SHOW_ELEMENT | SHOW_TEXT
+        walker = root.ownerDocument.createTreeWalker(root, SHOW_ELEMENT_AND_TEXT);
         if (reconcileNode(root)) changed++;
       }
       const deadline = now() + SLICE_BUDGET_MS;

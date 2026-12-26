@@ -10,6 +10,10 @@ import { reconcileAttributes } from './attributePlan.js';
 import { reconcileTextNode } from './textPlan.js';
 import { isInsideContent, isUiHost } from './policy.js';
 
+/** TreeWalker 的 whatToShow 掩码：同时遍历元素与文本节点（SHOW_ELEMENT | SHOW_TEXT） */
+// eslint-disable-next-line no-bitwise -- DOM TreeWalker 位掩码
+export const SHOW_ELEMENT_AND_TEXT = 1 | 4;
+
 /** 元素是否是本引擎关心的候选（UI 文案宿主、正文容器、带可翻译属性、相对时间组件） */
 export function isCandidateElement(element) {
   if (!element || element.nodeType !== 1) return false;
@@ -81,7 +85,7 @@ export function reconcileSubtree(root) {
   if (isCandidateElement(root) && reconcileElement(root)) changed++;
 
   const doc = root.ownerDocument;
-  const walker = doc.createTreeWalker(root, 4 | 1); // SHOW_ELEMENT | SHOW_TEXT
+  const walker = doc.createTreeWalker(root, SHOW_ELEMENT_AND_TEXT);
   while (walker.nextNode()) {
     if (reconcileNode(walker.currentNode)) changed++;
   }

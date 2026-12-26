@@ -62,4 +62,17 @@ export const pricingFeaturesDictionary = {
   'GitHub Secret Protection': 'GitHub 机密信息保护',
   'GitHub Code Quality': 'GitHub 代码质量',
   'Git Large File Storage': 'Git 大文件存储',
+  'With policies and controls': '附带策略和控制措施',
+  'Ability to increase spend limit': '可提高支出上限',
+  '$0 spend limit': '0 美元支出上限',
+  '$0 USD': '0 美元',
+  '2,000 minutes/month': '每月 2,000 分钟',
+  '3,000 minutes/month': '每月 3,000 分钟',
+  '50,000 minutes/month': '每月 50,000 分钟',
+  'IP allow list': 'IP 允许列表',
+  'SOC1, SOC2, type 2 reports annually': '每年提供 SOC1、SOC2 Type 2 报告',
+  'FedRAMP Tailored Authority to Operate (ATO)': 'FedRAMP 定制运营授权（ATO）',
+  'GitHub Codespaces Access': 'GitHub 代码空间访问',
+  ', get an instant dev environment in the cloud, so you can code anywhere on any device.':
+    '，即可获得云端的即时开发环境，随时随地使用任何设备编写代码。',
 };

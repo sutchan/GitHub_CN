@@ -80,4 +80,9 @@ export const copilotPageDictionary = {
   'Response times may vary during periods of high usage. Requests may be subject to rate limiting.':
     '在高峰期响应时间可能有所变化。请求可能会受到速率限制。',
   'Flex allotments will vary over time.': '灵活配额会随时间变化。',
+  'What languages, IDEs, and surfaces does GitHub Copilot support?':
+    'GitHub Copilot 支持哪些语言、IDE 和界面？',
+  'GitHub Copilot is available in multiple IDEs including Visual Studio Code, Visual Studio, JetBrains IDEs, XCode, Vim, Neovim, Zed, and Eclipse. GitHub Copilot is also available in the terminal/CLI, through the GitHub Copilot desktop app, on the web, on mobile, in Slack, and in Teams. You can easily start working on one surface and continue the same session on another. Learn more':
+    'GitHub Copilot 支持多种 IDE，包括 Visual Studio Code、Visual Studio、JetBrains IDE、XCode、Vim、Neovim、Zed 和 Eclipse。GitHub Copilot 还可用于终端/CLI、GitHub Copilot 桌面应用、网页、移动端、Slack 和 Teams。您可以轻松在一个界面开始工作，并在另一个界面继续同一会话。了解更多请访问',
+  here: '此处',
 };

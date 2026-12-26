@@ -24,6 +24,11 @@ export const EXTRA_PATTERN_RULES = [
     },
   },
   {
+    name: 'inline-with-prefix',
+    re: /^With$/,
+    build: () => '使用',
+  },
+  {
     name: 'view-prefix',
     re: /^View (.+)$/i,
     build: (m) => `查看 ${m[1]}`,

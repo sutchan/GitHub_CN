@@ -2210,6 +2210,19 @@ const pricingFeaturesDictionary = {
   'GitHub Secret Protection': 'GitHub 机密信息保护',
   'GitHub Code Quality': 'GitHub 代码质量',
   'Git Large File Storage': 'Git 大文件存储',
+  'With policies and controls': '附带策略和控制措施',
+  'Ability to increase spend limit': '可提高支出上限',
+  '$0 spend limit': '0 美元支出上限',
+  '$0 USD': '0 美元',
+  '2,000 minutes/month': '每月 2,000 分钟',
+  '3,000 minutes/month': '每月 3,000 分钟',
+  '50,000 minutes/month': '每月 50,000 分钟',
+  'IP allow list': 'IP 允许列表',
+  'SOC1, SOC2, type 2 reports annually': '每年提供 SOC1、SOC2 Type 2 报告',
+  'FedRAMP Tailored Authority to Operate (ATO)': 'FedRAMP 定制运营授权（ATO）',
+  'GitHub Codespaces Access': 'GitHub 代码空间访问',
+  ', get an instant dev environment in the cloud, so you can code anywhere on any device.':
+    '，即可获得云端的即时开发环境，随时随地使用任何设备编写代码。',
 };
 
 /**
@@ -2294,6 +2307,11 @@ const copilotPageDictionary = {
   'Response times may vary during periods of high usage. Requests may be subject to rate limiting.':
     '在高峰期响应时间可能有所变化。请求可能会受到速率限制。',
   'Flex allotments will vary over time.': '灵活配额会随时间变化。',
+  'What languages, IDEs, and surfaces does GitHub Copilot support?':
+    'GitHub Copilot 支持哪些语言、IDE 和界面？',
+  'GitHub Copilot is available in multiple IDEs including Visual Studio Code, Visual Studio, JetBrains IDEs, XCode, Vim, Neovim, Zed, and Eclipse. GitHub Copilot is also available in the terminal/CLI, through the GitHub Copilot desktop app, on the web, on mobile, in Slack, and in Teams. You can easily start working on one surface and continue the same session on another. Learn more':
+    'GitHub Copilot 支持多种 IDE，包括 Visual Studio Code、Visual Studio、JetBrains IDE、XCode、Vim、Neovim、Zed 和 Eclipse。GitHub Copilot 还可用于终端/CLI、GitHub Copilot 桌面应用、网页、移动端、Slack 和 Teams。您可以轻松在一个界面开始工作，并在另一个界面继续同一会话。了解更多请访问',
+  here: '此处',
 };
 
 /**
@@ -4034,6 +4052,11 @@ const EXTRA_PATTERN_RULES = [
     },
   },
   {
+    name: 'inline-with-prefix',
+    re: /^With$/,
+    build: () => '使用',
+  },
+  {
     name: 'view-prefix',
     re: /^View (.+)$/i,
     build: (m) => `查看 ${m[1]}`,
@@ -5438,6 +5461,7 @@ const MAX_MERGED_TEXT_LENGTH = 120;
 /** 跨子元素模板的长度与节点数上限 */
 const MAX_PATTERN_TEXT_LENGTH = 160;
 const MAX_PATTERN_TEXT_NODES = 8;
+const COMMENT_NODE = 8;
 
 /** 元素是否可作为整句翻译宿主 */
 function canGroupElement(element) {
@@ -5572,7 +5596,7 @@ function reconcileElementText(element) {
 
   const nodes = directTextNodes(element);
   const onlyText = Array.from(element.childNodes).every(
-    (node) => node.nodeType === 3 || node.nodeType === 8,
+    (node) => node.nodeType === 3 || node.nodeType === COMMENT_NODE,
   );
 
   // 纯文本被 React 拆成多节点：必须整串匹配，避免 "Contribution 设置" 半翻
@@ -5672,6 +5696,10 @@ function reconcileAttributes(element) {
  *   每次对账都从当前 DOM 重新判定，不读取「上次翻到哪」的快照。
  */
 
+/** TreeWalker 的 whatToShow 掩码：同时遍历元素与文本节点（SHOW_ELEMENT | SHOW_TEXT） */
+// eslint-disable-next-line no-bitwise -- DOM TreeWalker 位掩码
+const SHOW_ELEMENT_AND_TEXT = 1 | 4;
+
 /** 元素是否是本引擎关心的候选（UI 文案宿主、正文容器、带可翻译属性、相对时间组件） */
 function isCandidateElement(element) {
   if (!element || element.nodeType !== 1) return false;
@@ -5743,7 +5771,7 @@ function reconcileSubtree(root) {
   if (isCandidateElement(root) && reconcileElement(root)) changed++;
 
   const doc = root.ownerDocument;
-  const walker = doc.createTreeWalker(root, 4 | 1); // SHOW_ELEMENT | SHOW_TEXT
+  const walker = doc.createTreeWalker(root, SHOW_ELEMENT_AND_TEXT);
   while (walker.nextNode()) {
     if (reconcileNode(walker.currentNode)) changed++;
   }
@@ -5782,6 +5810,8 @@ function reconcileBatch(batch) {
 let runToken = 0;
 /** 单个时间片的执行预算（毫秒） */
 const SLICE_BUDGET_MS = 12;
+/** Document 节点类型（Node.DOCUMENT_NODE） */
+const DOCUMENT_NODE = 9;
 
 /** 取高精度时钟，缺失时退回 Date.now */
 function now() {
@@ -5797,7 +5827,7 @@ function translateTargets(targets) {
   let changed = 0;
   for (const target of targets || []) {
     if (!target) continue;
-    changed += reconcileSubtree(target.nodeType === 9 ? target.body : target);
+    changed += reconcileSubtree(target.nodeType === DOCUMENT_NODE ? target.body : target);
   }
   return changed;
 }
@@ -5810,7 +5840,7 @@ function translateDocument() {
   const token = ++runToken;
   markTranslationStart();
   return new Promise((resolve) => {
-    const root = typeof document !== 'undefined' ? document.body : null;
+    const root = typeof document === 'undefined' ? null : document.body;
     if (!root) {
       markTranslationEnd();
       resolve(0);
@@ -5826,7 +5856,7 @@ function translateDocument() {
         return;
       }
       if (!walker) {
-        walker = root.ownerDocument.createTreeWalker(root, 4 | 1); // SHOW_ELEMENT | SHOW_TEXT
+        walker = root.ownerDocument.createTreeWalker(root, SHOW_ELEMENT_AND_TEXT);
         if (reconcileNode(root)) changed++;
       }
       const deadline = now() + SLICE_BUDGET_MS;

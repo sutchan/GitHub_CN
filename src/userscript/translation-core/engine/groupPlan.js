@@ -27,6 +27,7 @@ const MAX_MERGED_TEXT_LENGTH = 120;
 /** 跨子元素模板的长度与节点数上限 */
 const MAX_PATTERN_TEXT_LENGTH = 160;
 const MAX_PATTERN_TEXT_NODES = 8;
+const COMMENT_NODE = 8;
 
 /** 元素是否可作为整句翻译宿主 */
 function canGroupElement(element) {
@@ -161,7 +162,7 @@ export function reconcileElementText(element) {
 
   const nodes = directTextNodes(element);
   const onlyText = Array.from(element.childNodes).every(
-    (node) => node.nodeType === 3 || node.nodeType === 8,
+    (node) => node.nodeType === 3 || node.nodeType === COMMENT_NODE,
   );
 
   // 纯文本被 React 拆成多节点：必须整串匹配，避免 "Contribution 设置" 半翻
