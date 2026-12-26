@@ -502,6 +502,10 @@ CI 发布链路已按本规范对齐：`scripts/extract-release-notes.cjs` 写 `
 | `settingsWorkspace` | 组织与企业 / 仓库 / 代码空间 / Copilot | 开发者设置 |
 | `settingsDeveloper` | 开发者设置与应用 | 通用动作按钮 |
 | `securityPages` | 仓库安全页（安全概览 / 安全政策 / 私有漏洞报告 / 安全公告 / Dependabot 与代码扫描警报） | 其他页面专有文案 |
+| `repoSettings` | 仓库设置导航 / 常规 / 访问与审核 | 分支保护与自动化设置 |
+| `repoSettingsProtection` | 分支保护 / 规则集 / 标签保护 / 部署密钥 | 自动化与密钥设置 |
+| `repoSettingsAutomation` | Actions / 运行器 / Webhook / 环境 / 代码空间 | 仓库设置其他子页 |
+| `repoSettingsPages` | Pages / 密钥与变量 / 安全扩展 / GitHub 应用 | 仓库设置其他子页 |
 
 **硬约束**
 

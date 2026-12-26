@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.6] - 2026-12-26
+
+### Added（仓库设置页及子页词条）
+- **仓库设置词典（282 条，2010 → 2292，28 分册）**：新增 4 个分册并登记 `registry.js`：`repoSettings`（65 条：侧栏导航 / 常规 / 合并按钮与默认分支 / 危险区域 / 访问与审核）、`repoSettingsProtection`（76 条：分支保护规则 / 规则集 / 标签保护 / 部署密钥）、`repoSettingsAutomation`（80 条：Actions / 运行器 / Webhook / 环境 / 代码空间预构建）、`repoSettingsPages`（61 条：Pages / 密钥与变量 / 安全扩展 / GitHub 应用）。覆盖 `Code and automation`、`Collaborators and teams`、`Moderation options`、`Require contributors to sign off on web-based commits`、`Allow auto-merge`、`Automatically delete head branches`、`Change repository visibility`、`Archive this repository`、`Transfer ownership`、`Delete this repository`、`Branch protection rules`、`Add branch protection rule`、`Require a pull request before merging`、`Require status checks to pass`、`Bypass list`、`New ruleset`、`Block force pushes`、`Deploy keys`、`Actions permissions`、`Workflow permissions`、`Runners`、`Artifact and log retention`、`Add webhook`、`Payload URL`、`Enable SSL verification`、`New environment`、`Environment secrets`、`New repository secret`、`Build and deployment`、`Enforce HTTPS`、`CodeQL analysis`、`Install GitHub App` 等仓库设置页及子页文案。
+- **验证与限制**：合成 DOM 实测新增 282 条词条全部命中并译为预期中文（含导航、表单标签、按钮、表格、对话框、`dt/dd` 与动态插入节点）；真实 `github.com/sutchan/GitHub_CN/settings` 需要仓库管理员登录（匿名请求经代理返回 404，本机无 GitHub 登录态），真实页面及子页未实机复验。
+- **文档与产物**：`data/dictionary-baseline.json` 刷新为 2292；同步 `README.md`、`llms.txt`、`docs/README.md`、`docs/STATE.md`、`docs/tasks.md`（T74 同步目标升至 v2.4.6）、`PROMPT.md`、`docs/project.md`（源码 211 文件 / 17201 行、用户脚本 67 文件 / 5745 行、纳入模块 104、产物 342.96 KB、词条 2292、分册 28）、`docs/coding-style.md` §20 分册表、`docs/wiki/Home.md`、`docs/wiki/Dictionary-Contribution.md`；版本升至 `2.4.6`（7 槽位同步并重建 `build/GitHub_zh-cn.user.js`）；按用户选择仅本地提交，未推送。
+
 ## [2.4.5] - 2026-12-26
 
 ### Added（仓库安全页及子页词条）

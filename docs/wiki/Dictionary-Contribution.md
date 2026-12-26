@@ -32,8 +32,12 @@
 | `settingsWorkspace.js` | 组织与企业、仓库、代码空间、Copilot |
 | `settingsDeveloper.js` | 开发者设置与应用 |
 | `securityPages.js` | 仓库安全页：安全概览、安全政策、私有漏洞报告、安全公告与警报 |
+| `repoSettings.js` | 仓库设置：导航、常规、访问与审核 |
+| `repoSettingsProtection.js` | 仓库设置：分支保护、规则集、标签保护、部署密钥 |
+| `repoSettingsAutomation.js` | 仓库设置：Actions、运行器、Webhook、环境、代码空间 |
+| `repoSettingsPages.js` | 仓库设置：Pages、密钥与变量、安全扩展、GitHub 应用 |
 
-规模：24 个分册、2010 条词条，跨分册重复键为 0。
+规模：28 个分册、2292 条词条，跨分册重复键为 0。
 
 ## 二、加一条词条
 

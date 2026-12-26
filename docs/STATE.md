@@ -1,11 +1,12 @@
 # 项目接力状态（Handoff State）
 
-> 版本：**v2.4.5** ｜ 更新日期：2026-12-26 ｜ 配套：[tasks.md](./tasks.md)（唯一活动任务清单）、[tasks-done.md](./tasks-done.md)（已交付归档）
+> 版本：**v2.4.6** ｜ 更新日期：2026-12-26 ｜ 配套：[tasks.md](./tasks.md)（唯一活动任务清单）、[tasks-done.md](./tasks-done.md)（已交付归档）
 
 > 本文件仅记录**当前状态**：上轮做了什么、下一步、已知坑。禁止在此维护任务清单、已完成项或历史进度日志；历史日志归入 `tasks-done.md`。接力执行规则见根目录 [`PROMPT.md`](../PROMPT.md)。
 
 ## 上轮完成
 
+- 2026-12-26：翻译仓库设置页及子页（词典 2010 → 2292，28 分册）：新增 4 个分册 `repoSettings`（65）/ `repoSettingsProtection`（76）/ `repoSettingsAutomation`（80）/ `repoSettingsPages`（61）共 282 条，覆盖仓库设置常规、访问与审核、分支保护、规则集、标签保护、部署密钥、Actions、运行器、Webhook、环境、密钥与变量、Pages、安全扩展与 GitHub 应用；登记 `registry.js`；基线刷新 2292；合成 DOM 实测 282/282 命中；真实 `github.com/sutchan/GitHub_CN/settings` 需仓库管理员登录（匿名请求经代理返回 404、本机无 GitHub 登录态）未实机复验；版本升至 `2.4.6`（7 槽位同步并重建产物 342.96 KB），文档同步；按用户选择仅本地提交，未推送。
 - 2026-12-26：翻译仓库安全页及子页（词典 1867 → 2010，24 分册）：新增分册 `securityPages.js` 143 条（安全概览 / 安全政策 / 私有漏洞报告 / 安全公告列表与详情（CVSS、CVE、弱点、致谢）/ Dependabot 警报 / 代码扫描 / 机密信息扫描 / 警报通用状态），登记到 `registry.js`；`selectors.js` 新增 `.js-repository-advisory-details div` 与 `.gh-header-meta .TableObject-item` 宿主；`patternRulesExtra.js` 新增 `no-security-policy-file` 跨元素模板规则；基线刷新 2010；真实 Chrome（`setBypassCSP`）复验公开 `/security`、`/security/policy`、`/security/advisories`、无策略空态与 `GHSA-qw6h-vgh9-j6wx` 公告详情页目标文案全部译为中文，登录态警报列表页（`/security/dependabot` 等）未实测，相关词条取自参考词库；版本升至 `2.4.5`（7 槽位同步并重建产物 317.48 KB），文档同步；按用户选择仅本地提交，未推送。
 - 2026-12-26：补齐安全公告 / Pulse / 拉取请求页面与子页面残余英文（词典 1851 → 1867，23 分册）：`skipIdsTechnical.js` 哈希 id 规则锚定整串（修复安全公告侧栏标题不翻）、`hasSkipId` 豁免 `-label` 语义 id（修复搜索框读屏标签）、`policy.js` 放行 Highcharts 坐标轴标题、`selectors.js` 增加 `ActionListItem-label` / `.Subhead-description` / `svg text.highcharts-axis-title`，`groupPlan.js` 跨元素模板节点上限提至 24 以覆盖 Pulse 17 节点汇总句并新增日期区间模板；`patternRules*` 补 `date-range` / `tasks-count` / `was-state` / `by-prefix` / `insights-heading` / `results-count` / `chart-point-label` / `releases-published-by` / `advisories-filter` / `more-info-below-label`；`domObserver` + `mutationQueue` 监听 `data-overflowing` 子树补翻（窄屏 ActionBar 溢出按钮显现后补翻）；真实 Chrome 1366/800 宽度复验 `/security`、`/security/advisories`、`/security/policy`、`/pulse`、`/pulls` 及 `state:closed|open|author` 子页主内容 0 残余（仅保留 PR 标题、品牌名与搜索语法 token）；`/agents?author=sutchan` 与 `/settings` 实测为 GitHub 404 页（其可译标签已补）；基线刷新 1867；版本升至 `2.4.4`（7 槽位同步并重建产物 306.96 KB）；按用户选择仅本地提交，未推送。
 - 2026-12-26：修复运行时误跳过并补齐 466 条词条（1385 → 1851，23 分册）：`skipIdsEntity.js` / `skipIdsTechnical.js` 收窄实体与技术 id 规则（`marketplace-search-filter-label`、`individual-plan-tab`、`faq-tab-*` 等恢复翻译），`policy.js` / `groupPlan.js` 豁免 `sr-only` 等读屏辅助文案与图标链接 `aria-label`，属性长度下限降为 2，新增 `lookupDictionaryHash` 折叠换行/多空白再查；新增 9 个分册（`repoUi` / `profileActivity` / `marketingFooter` / `marketplace` / `docsSite` / `marketingPages` / `pricingCopilot` / `pricingFeatures` / `copilotPage`）与 3 个模板规则模块（`patternRulesCounts` / `patternRulesPages` / `patternRulesExtra`）；真实 Chrome 复验首页、Explore、Trending、Marketplace、docs.github.com、Pricing、Copilot、仓库页、Issues 与个人页；版本升至 `2.4.3`（7 槽位同步并重建产物 302.75 KB），文档指标同步为 1851 / 23 分册，`npm run lint` 警告清零为 0 error / 0 warning；按用户选择仅本地提交、未推送。
@@ -35,7 +36,7 @@
 
 ## 下一步
 
-1. **T74 剩余人工步骤**：`origin/main` 与 Release 已为 v2.4.4，本机 v2.4.5（含安全页词典）按用户选择仅本地提交、尚未推送（本地领先 `origin/main` 2 个提交）；待推送 `main` 并确认 raw 产物 `@version 2.4.5` 与 Release 生成后，由你在 GreasyFork 网页端登录后「管理 → 源代码同步」填写 `https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js`（旧名 `GitHub_Chinese` 会重定向；2026-12-25 复核 curl 与内置浏览器均显示「登录」、无可用登录态，代配置已停止），配置后复核 GF 脚本页版本与安装直链生效。
+1. **T74 剩余人工步骤**：`origin/main` 与 Release 仍为 v2.4.4，本机 v2.4.6（含 v2.4.5 与仓库设置页词典）按用户选择仅本地提交、尚未推送（本地领先 `origin/main` 若干提交）；待推送 `main` 并确认 raw 产物 `@version 2.4.6` 与 Release 生成后，由你在 GreasyFork 网页端登录后「管理 → 源代码同步」填写 `https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js`（旧名 `GitHub_Chinese` 会重定向；2026-12-25 复核 curl 与内置浏览器均显示「登录」、无可用登录态，代配置已停止），配置后复核 GF 脚本页版本与安装直链生效。
 2. 按 `docs/tasks.md` 取第一条「未完成且未被阻塞」的任务；只剩待拍板项时停下如实汇报，不自行造任务；需用户拍板时用弹窗选项给出 2~4 个互斥方案，等待明确选择。
 
 ## 已知坑
@@ -48,6 +49,6 @@
 - 修改后须按需同步 7 个版本槽位（`node scripts/check-version-consistency.cjs`）并重建 `build/GitHub_zh-cn.user.js`；本文件自身由 `node scripts/check-handoff-state.cjs` 在 CI 校验版本行、小节、链接与「不重复任务清单」；未经用户明确要求不 commit、不 push。
 - 远程仓库已更名为 `sutchan/GitHub_CN`（旧 `GitHub_Chinese` 会重定向，推送/raw 链接请用新名）；`~syncthing~*.tmp` 已加入 `.gitignore`，提交前留意 `git status` 不再混入同步临时文件。
 - `npm run check:temps`（`scripts/check-tracked-temps.cjs`）已在 CI 拦截 `~syncthing~*`、`*.sync-conflict-*`、`.tmp/` 与 `*.tmp` 被跟踪；产物头 `@namespace` 已更新为 `https://github.com/sutchan/GitHub_CN`（2026-12-25 用户确认，勿改回旧名），已安装旧 `@namespace` 的用户需重新安装。
-- `tests/` 自 2026-12-25 起已取消跟踪、写入 `.gitignore` 且本地目录已删除；`test:unit` / `test:integration` / `tests/smoke.test.mjs` 门禁已从脚本与 CI 移除。词典词条基线已迁至 `data/dictionary-baseline.json`（纳入版本控制，当前 `total=uniqueKeys=2010`），`check-dictionary` 的词条减少校验继续生效。
+- `tests/` 自 2026-12-25 起已取消跟踪、写入 `.gitignore` 且本地目录已删除；`test:unit` / `test:integration` / `tests/smoke.test.mjs` 门禁已从脚本与 CI 移除。词典词条基线已迁至 `data/dictionary-baseline.json`（纳入版本控制，当前 `total=uniqueKeys=2292`），`check-dictionary` 的词条减少校验继续生效。
 - GreasyFork 管理配置（源代码同步）需登录态；IDE 内置浏览器当前页面显示「登录」、无可用登录态，禁止绕过登录或伪造，需用户登录后手动配置，或由用户提供可用登录态后再尝试代配置。
 - `npm audit --audit-level=high` 当前 0 漏洞；npmmirror 审计端点返回 404，审计需直连官方 registry（清空失效的本地 `HTTPS_PROXY`/`HTTP_PROXY` 环境变量）。
