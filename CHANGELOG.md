@@ -10,7 +10,7 @@
 
 ### Added（安全公告 / Pulse / PR 列表词条，1851 → 1867）
 - **词条新增 16 条（23 分册）**：`repo.js` +5（`Advisories`、`Security Advisories`、安全公告说明长句、`Community standards`、`Code frequency`）；`repoUi.js` +10（`Collaborator`、`results`、`Merged pull request`、`Closed pull request`、`Interactive chart`、`Top committers. Interactive chart.`、`Available filters`、`Clear filters`、`Filter advisories`、`Find code, projects, and people on GitHub:`）；`pr.js` +1（`Learn more about searching and filtering pull requests.`）。
-- **文档与产物**：`data/dictionary-baseline.json` 刷新为 1867；同步 `README.md`、`llms.txt`、`docs/project.md`（源码 16634 行、用户脚本 5736 行、产物 306.96 KB、词条 1867）、`docs/STATE.md`、`docs/wiki/Home.md`、`docs/wiki/Dictionary-Contribution.md`；版本升至 `2.4.4`（7 槽位同步并重建 `build/GitHub_zh-cn.user.js` 306.96 KB）；按用户选择仅本地提交，未推送。
+- **文档与产物**：`data/dictionary-baseline.json` 刷新为 1867；同步 `README.md`、`llms.txt`、`docs/project.md`（源码 16634 行、用户脚本 5736 行、产物 306.96 KB、词条 1867）、`docs/STATE.md`、`docs/wiki/Home.md`、`docs/wiki/Dictionary-Contribution.md`；版本升至 `2.4.4`（7 槽位同步并重建 `build/GitHub_zh-cn.user.js` 306.96 KB）；按用户选择仅本地提交，未推送；同时清除非换行残留 CR，统一 `CHANGELOG.md` 行尾为 LF。
 
 ## [2.4.3] - 2026-12-26
 
@@ -18,7 +18,7 @@
 - **实体/技术 id 跳过规则收窄**：`skipIdsEntity.js` 的 `/-\d+$/` 收窄为仅匹配实体名词前缀（如 `comments-123`、`issues-42`），技术类前缀全部锚定 `^`，并豁免 `pull-requests-tab-*`、`plan-*`、`marketplace-*` 等语义 id 尾缀，React useId（`_R_il_-0`）、Primer 标签页 id（`faq-tab-0`）与 `marketplace-search-filter-label`、`individual-plan-tab` 等界面标签恢复翻译。
 - **读屏辅助文案放行**：`matchers.js` 新增 `isVisuallyHiddenText`（`sr-only` / `srOnly` / `VisuallyHidden` / `visually-hidden`），`policy.js` 与 `groupPlan.js` 对视觉隐藏但读屏可见元素豁免隐藏跳过；`selectors.js` 新增 `profile-timezone`、`caption`、`dialog` 与 Primer 定价 `PricingOptions__featureListHeading` 等宿主。
 - **属性与空白查词修复**：`policy.js` 的 `isSkippedAttributeElement` 仅保留标签/显式禁用/itemprop 约束，图标链接 `aria-label` 恢复翻译（含 `svg` 图标链接）；属性长度下限由 3 降为 2（`aria-label="No"` 等短辅助文案可翻）；新增 `lookupDictionaryHash` 对带换行/多空白的标题与段落折叠空白后再查（首页「Join the world's largest developer community」恢复翻译）。
-- **Lint 警告清零**：`elementReconcile.js` 导出 `SHOW_ELEMENT_AND_TEXT` 复用于 `index.js` TreeWalker，`index.js` 提取 `DOCUMENT_NODE`/`SLICE_BUDGET_MS`，`groupPlan.js` 提取 `COMMENT_NODE`，`dictionaryManager.js` 拆出 `lookupDictionaryHash`；`npm run lint` 由 5 warning 降至 0 error / 0 warning。
+- **Lint 警告清零**：`elementReconcile.js` 导出 `SHOW_ELEMENT_AND_TEXT` 复用于 `index.js` TreeWalker，`index.js` 提取 `DOCUMENT_NODE`/`SLICE_BUDGET_MS`，`groupPlan.js` 提取 `COMMENT_NODE`，`dictionaryManager.js` 拆出 `lookupDictionaryHash`；`npm run lint` 由 5 warning 降至 0 error / 0 warning。
 
 ### Added（界面、文档站与营销页词条及模板规则）
 - **词典扩容 466 条（1385 → 1851，23 分册）**：新增 9 个分册并登记 `registry.js`：`common/repoUi`（仓库操作、提交与目录文案）、`common/profileActivity`（贡献图 sr-only 与行变更）、`common/marketingFooter`（全站页脚与社交链接）、`marketplace`（Marketplace 导航/分类/筛选）、`docsSite`（docs.github.com 导航/语言/反馈/页脚）、`marketingPages`（营销页通用区块与 FAQ 法务文案）、`pricingCopilot`（Pricing / Copilot 方案与功能对比）、`pricingFeatures`（Pricing 对比表与方案说明长句）、`copilotPage`（Copilot 产品页长文案）；扩展 `explore`、`marketplace`、`docsSite`、`marketingPages` 既有分册。
