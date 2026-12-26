@@ -177,7 +177,7 @@ export function canTranslateAttribute(element, name, value) {
  */
 function isSkippedAttributeElement(element) {
   // svg 内部文本不翻，但图标链接的 aria-label 属于可访问名称，仍需翻译
-  if (element.tagName !== 'SVG' && isSkipTag(element.tagName)) return true;
+  if (element.tagName.toUpperCase() !== 'SVG' && isSkipTag(element.tagName)) return true;
   if (element.hasAttribute('data-no-translate') || element.getAttribute('translate') === 'no') {
     return true;
   }

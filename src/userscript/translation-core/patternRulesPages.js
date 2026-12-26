@@ -85,7 +85,7 @@ export const PAGE_PATTERN_RULES = [
   },
   {
     name: 'status-prefix',
-    re: /^Status:\s*(Open|Closed|Merged|Draft)$/i,
+    re: /^Status:\s*(Open|Closed|Merged|Draft)\.?$/i,
     build: (m) => {
       const label = STATUS_LABELS[String(m[1]).toLowerCase()];
       return label ? `状态：${label}` : null;
@@ -117,14 +117,20 @@ export const PAGE_PATTERN_RULES = [
     build: (m) => `此用户曾向 ${m[1]} 仓库提交过`,
   },
   {
-    name: 'filter-by-label',
-    re: /^Filter by label (.+)$/i,
-    build: (m) => `按标签筛选：${m[1]}`,
-  },
-  {
-    name: 'filter-by-author',
-    re: /^Filter by author (.+)$/i,
-    build: (m) => `按作者筛选：${m[1]}`,
+    name: 'filter-by-field',
+    re: /^Filter by (label|author|assignee|reviewer|project|milestone) (.+)$/i,
+    build: (m) => {
+      const fields = {
+        label: '标签',
+        author: '作者',
+        assignee: '负责人',
+        reviewer: '审核者',
+        project: '项目',
+        milestone: '里程碑',
+      };
+      const field = fields[String(m[1]).toLowerCase()];
+      return field ? `按${field}筛选：${m[2]}` : null;
+    },
   },
   {
     name: 'that-received-comments',

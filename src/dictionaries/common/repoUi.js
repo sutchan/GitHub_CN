@@ -31,4 +31,7 @@ export const repoUiDictionary = {
   Backlog: '待办',
   Active: '活跃',
   'Drag and drop pinned issues list': '拖放以重新排序固定的问题列表',
+  opened: '打开了',
+  'In review': '审核中',
+  Draft: '草稿',
 };
