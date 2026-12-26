@@ -105,6 +105,16 @@
 
 每次发版后，GF 脚本页的版本号、功能描述、截图应与 GitHub Release 及仓库 README 一致；若 GF 自动同步未及时拉取，手动触发一次检查或按 §4.2 上传。
 
+### 4.5 每版同步闭环清单（推送 → CI → raw 校验 → GF 同步 → 归档）
+
+适用于每次推送 `main` 后的 GreasyFork 同步（如 T74 类任务），按顺序执行并留存证据：
+
+1. **推送 `main`**：经本机代理推送待发布提交（用 `git log --oneline origin/main..HEAD` 核对提交清单与目标版本号），推送后确认 `git rev-parse origin/main` 与本地 `HEAD` 一致。
+2. **等待 CI `release`**：`lint` → `build` → `security` → `release` 依次通过；核对 `v<版本号>` tag 已创建、GitHub Release 正文与 `CHANGELOG.md` 对应段落一致、资产含 `GitHub_zh-cn.user.js` 与 `GitHub_zh-cn_v<版本号>.zip`。
+3. **校验远端 raw 产物**：`curl -x <代理> -L https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js` 头部 `@version` 等于目标版本，且与本地 `build/GitHub_zh-cn.user.js` 大小一致（不得以旧缓存或历史提交产物为准）。
+4. **GreasyFork 同步**：登录 GF 账号，进入脚本 #610968「管理 → 源代码同步」，源地址填写 `https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js`，同步方式选「自动」（前置条件见 §4.3，`main` 未推送前保持「手动」）；自动同步不可用或需立即生效时，按 §4.2 手动上传本地 `build/GitHub_zh-cn.user.js`。
+5. **复核与归档**：GF 脚本页版本号等于目标版本，`update.greasyfork.org` 安装直链可下载且版本、大小与仓库产物一致；在 `docs/tasks-done.md` 记录交付（日期、版本、验证结果），并从 `docs/tasks.md` 移除对应任务。
+
 ## 5. 发布检查清单
 
 ### 5.1 发版前（分支 / PR 阶段）

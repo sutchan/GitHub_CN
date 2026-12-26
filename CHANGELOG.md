@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.7] - 2026-12-26
+
+### Changed（文档校准与发布同步清单）
+- **T74 待推送状态精确化**：`docs/STATE.md` 下一步、`docs/tasks.md` T74 与 `PROMPT.md` 现状行把「本地领先 `origin/main` 若干提交」改为列出 v2.4.4（`6810720`）之后的 8 个本地提交（`5fdee1c` / `78b4d51` / `430c584` / `7ee4097` / `44b4507` / `bf7104b` / `90246e4` / 本次 v2.4.7 文档校准提交），T74 目标版本同步为 v2.4.7；`origin/main`、raw 产物与 Release 仍为 v2.4.4。
+- **GreasyFork 同步闭环清单**：`docs/release-process.md` 新增 §4.5，固化每版同步步骤（推送 `main` → 等待 CI `release` 生成 tag 与 Release → 校验远端 raw 产物 `@version` → GreasyFork 配置自动同步或按 §4.2 手动上传 → 复核 GF 脚本页并归档 T74）。
+- **版本与文档**：7 个版本槽位升至 `2.4.7` 并重建 `build/GitHub_zh-cn.user.js`（343.02 KB，`@version 2.4.7`）；同步 `README.md`、`llms.txt`、`docs/README.md`、`docs/STATE.md`、`docs/tasks.md`、`docs/project.md`、`PROMPT.md`、`docs/wiki/Home.md`；按用户选择仅本地提交，未推送。
+
 ## [2.4.6] - 2026-12-26
 
 ### Added（仓库设置页及子页词条）

@@ -21,7 +21,7 @@
 
 ## 项目事实
 
-- 当前版本：2.4.6（产物 `build/GitHub_zh-cn.user.js`，随源码入库）
+- 当前版本：2.4.7（产物 `build/GitHub_zh-cn.user.js`，随源码入库）
 - 生效域名：`github.com`、`docs.github.com`
 - 词典规模：28 个分册 / 2295 条界面词条
 - 许可证：GPL-2.0
