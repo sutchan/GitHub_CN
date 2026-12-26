@@ -17,7 +17,17 @@ const OBSERVER_OPTIONS = {
   attributes: true,
   // open / hidden：details 弹层展开或 hidden="until-found" 容器显露时触发子树补翻
   // lang：相对时间组件被回写后恢复中文 locale；data-content：导航占位宽度属性回写后补翻
-  attributeFilter: ['placeholder', 'title', 'aria-label', 'open', 'hidden', 'lang', 'data-content'],
+  // data-overflowing：ActionBar 过滤按钮溢出/展开切换（CSS 控制的可见性翻转，无子节点变更）
+  attributeFilter: [
+    'placeholder',
+    'title',
+    'aria-label',
+    'open',
+    'hidden',
+    'lang',
+    'data-content',
+    'data-overflowing',
+  ],
 };
 
 /** 单批处理后的让出间隔（毫秒） */

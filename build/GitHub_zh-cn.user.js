@@ -1616,6 +1616,19 @@ const repoUiDictionary = {
   Draft: '草稿',
   'Copy code to clipboard': '复制代码到剪贴板',
   'Sort by': '排序方式',
+  results: '条结果',
+  'Merged pull request': '已合并的拉取请求',
+  'Closed pull request': '已关闭的拉取请求',
+
+  // ===== 洞察（Pulse）/ 安全公告页 =====
+  'Interactive chart': '交互式图表',
+  'Top committers. Interactive chart.': '提交排行。交互式图表。',
+  'Available filters': '可用筛选器',
+  'Clear filters': '清除筛选器',
+  'Filter advisories': '筛选安全公告',
+
+  // ===== 404 页 =====
+  'Find code, projects, and people on GitHub:': '在 GitHub 上查找代码、项目和用户：',
 };
 
 /**
@@ -3672,6 +3685,20 @@ const STATS_PATTERN_RULES = [
     build: (m) => `${m[1]} 位作者`,
   },
   {
+    name: 'chart-point-label',
+    re: /^(.+?),\s*([\d,]+)\.\s*(Commits|Contributions|Issues|Pull requests)\.$/i,
+    build: (m) => {
+      const units = {
+        commits: '次提交',
+        contributions: '次贡献',
+        issues: '个问题',
+        'pull requests': '个拉取请求',
+      };
+      const unit = units[String(m[3]).toLowerCase()];
+      return unit ? `${m[1]}，${m[2]} ${unit}。` : null;
+    },
+  },
+  {
     name: 'releases-published-by',
     re: new RegExp(
       `^(${STATS_NUM})\\s+releases?\\s+published\\s+by\\s+(${STATS_NUM})\\s+(?:person|people)$`,
@@ -3845,6 +3872,11 @@ const COUNT_PATTERN_RULES = [
     name: 'tasks-count',
     re: new RegExp(`^(${COUNT_NUM})\\s+tasks?$`, 'i'),
     build: (m) => `${m[1]} 项任务`,
+  },
+  {
+    name: 'results-count',
+    re: new RegExp(`^(${COUNT_NUM})\\s+results?$`, 'i'),
+    build: (m) => `${m[1]} 条结果`,
   },
   {
     name: 'starred-this-repository',
@@ -4073,6 +4105,16 @@ const REVIEW_LABELS = {
 };
 
 const EXTRA_PATTERN_RULES = [
+  {
+    name: 'advisories-filter',
+    re: /^Filter advisories:?\s*(.*)$/i,
+    build: (m) => (m[1] ? `筛选安全公告：${m[1]}` : '筛选安全公告'),
+  },
+  {
+    name: 'more-info-below-label',
+    re: /^(.+)\. More information available below\.$/i,
+    build: (m) => `${m[1]}。更多信息见下方。`,
+  },
   {
     name: 'filter-by-review',
     re: /^Filter by review:\s*(.+)$/i,

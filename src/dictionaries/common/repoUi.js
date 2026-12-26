@@ -37,4 +37,17 @@ export const repoUiDictionary = {
   Draft: '草稿',
   'Copy code to clipboard': '复制代码到剪贴板',
   'Sort by': '排序方式',
+  results: '条结果',
+  'Merged pull request': '已合并的拉取请求',
+  'Closed pull request': '已关闭的拉取请求',
+
+  // ===== 洞察（Pulse）/ 安全公告页 =====
+  'Interactive chart': '交互式图表',
+  'Top committers. Interactive chart.': '提交排行。交互式图表。',
+  'Available filters': '可用筛选器',
+  'Clear filters': '清除筛选器',
+  'Filter advisories': '筛选安全公告',
+
+  // ===== 404 页 =====
+  'Find code, projects, and people on GitHub:': '在 GitHub 上查找代码、项目和用户：',
 };

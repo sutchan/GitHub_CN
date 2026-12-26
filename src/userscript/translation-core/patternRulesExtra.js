@@ -16,6 +16,16 @@ const REVIEW_LABELS = {
 
 export const EXTRA_PATTERN_RULES = [
   {
+    name: 'advisories-filter',
+    re: /^Filter advisories:?\s*(.*)$/i,
+    build: (m) => (m[1] ? `筛选安全公告：${m[1]}` : '筛选安全公告'),
+  },
+  {
+    name: 'more-info-below-label',
+    re: /^(.+)\. More information available below\.$/i,
+    build: (m) => `${m[1]}。更多信息见下方。`,
+  },
+  {
     name: 'filter-by-review',
     re: /^Filter by review:\s*(.+)$/i,
     build: (m) => {

@@ -70,6 +70,20 @@ export const STATS_PATTERN_RULES = [
     build: (m) => `${m[1]} 位作者`,
   },
   {
+    name: 'chart-point-label',
+    re: /^(.+?),\s*([\d,]+)\.\s*(Commits|Contributions|Issues|Pull requests)\.$/i,
+    build: (m) => {
+      const units = {
+        commits: '次提交',
+        contributions: '次贡献',
+        issues: '个问题',
+        'pull requests': '个拉取请求',
+      };
+      const unit = units[String(m[3]).toLowerCase()];
+      return unit ? `${m[1]}，${m[2]} ${unit}。` : null;
+    },
+  },
+  {
     name: 'releases-published-by',
     re: new RegExp(
       `^(${STATS_NUM})\\s+releases?\\s+published\\s+by\\s+(${STATS_NUM})\\s+(?:person|people)$`,
