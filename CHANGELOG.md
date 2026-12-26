@@ -2,6 +2,16 @@
 
 ## [2.4.3] - 2026-12-26
 
+### Fixed（安全公告 / Pulse / 拉取请求页面与子页残余英文）
+- **跳过规则与宿主选择器修正**：`skipIdsTechnical.js` 哈希 id 规则改为整串锚定 `^[0-9a-f]{12,}$`（修复安全公告侧栏 `Security and quality`、`Reporting` 被误判技术 id）；`matchers.js` 的 `hasSkipId` 豁免 `-label$` 语义 id（修复 PR 页读屏标签 `Search pull requests`）；`policy.js` 放行 Highcharts 坐标轴标题 `svg text.highcharts-axis-title`；`selectors.js` 新增 `span[class*="ActionListItem-label"] > div`、`.Subhead-description` 与 Highcharts 坐标轴标题宿主。
+- **跨元素模板节点上限与 Pulse 汇总句**：`groupPlan.js` 的 `MAX_PATTERN_TEXT_NODES` 由 8 提至 24，覆盖 `Excluding merges …` 被 React 拆成 17 个文本节点的整句模板；`patternRulesStats.js` 新增 `chart-point-label` 与 `releases-published-by` 并放宽 `PULSE_SUMMARY_RE` 数字前空白；`patternRules.js` 新增 `date-range`（Pulse 时间范围）、`patternRulesCounts.js` 新增 `tasks-count` / `results-count`、`patternRulesExtra.js` 新增 `by-prefix` / `was-state` / `insights-heading` / `advisories-filter` / `more-info-below-label`。
+- **窄屏 ActionBar 溢出显现补翻**：`domObserver.js` 的 `attributeFilter` 增加 `data-overflowing`，`mutationQueue.js` 在该属性变更时按子树重新对账（CSS 控制的可见性翻转，无子节点变更，修复 800px 宽度下 `Reviews` 按钮显现后仍为英文）。
+- **真实 Chrome 复验**：1366 / 800 宽度下 `/security`、`/security/advisories`、`/security/policy`、`/pulse`、`/pulls`（含 `state:closed` / `state:open` / `author:sutchan` 子页）主内容残余英文清零（保留 PR 标题、品牌名与搜索语法 token）；`/agents?author=sutchan` 与 `/settings` 实测返回 GitHub 404 页（404 页可译标签已补充）。
+
+### Added（安全公告 / Pulse / PR 列表词条，1851 → 1867）
+- **词条新增 16 条（23 分册）**：`repo.js` +5（`Advisories`、`Security Advisories`、安全公告说明长句、`Community standards`、`Code frequency`）；`repoUi.js` +10（`Collaborator`、`results`、`Merged pull request`、`Closed pull request`、`Interactive chart`、`Top committers. Interactive chart.`、`Available filters`、`Clear filters`、`Filter advisories`、`Find code, projects, and people on GitHub:`）；`pr.js` +1（`Learn more about searching and filtering pull requests.`）。
+- **文档与产物**：`data/dictionary-baseline.json` 刷新为 1867；同步 `README.md`、`llms.txt`、`docs/project.md`（源码 16634 行、用户脚本 5736 行、产物 306.96 KB、词条 1867）、`docs/STATE.md`、`docs/wiki/Home.md`、`docs/wiki/Dictionary-Contribution.md`；版本保持 `2.4.3`，待用户确认升版 / 提交方式。
+
 ### Fixed（运行时跳过规则与辅助文案误伤）
 - **实体/技术 id 跳过规则收窄**：`skipIdsEntity.js` 的 `/-\d+$/` 收窄为仅匹配实体名词前缀（如 `comments-123`、`issues-42`），技术类前缀全部锚定 `^`，并豁免 `pull-requests-tab-*`、`plan-*`、`marketplace-*` 等语义 id 尾缀，React useId（`_R_il_-0`）、Primer 标签页 id（`faq-tab-0`）与 `marketplace-search-filter-label`、`individual-plan-tab` 等界面标签恢复翻译。
 - **读屏辅助文案放行**：`matchers.js` 新增 `isVisuallyHiddenText`（`sr-only` / `srOnly` / `VisuallyHidden` / `visually-hidden`），`policy.js` 与 `groupPlan.js` 对视觉隐藏但读屏可见元素豁免隐藏跳过；`selectors.js` 新增 `profile-timezone`、`caption`、`dialog` 与 Primer 定价 `PricingOptions__featureListHeading` 等宿主。

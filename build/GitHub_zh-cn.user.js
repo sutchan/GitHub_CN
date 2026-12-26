@@ -8628,8 +8628,13 @@ function enqueueMutations(records) {
     }
 
     if (record.type === 'attributes' && target.nodeType === 1) {
-      // details[open] 展开或 hidden="until-found" 显露的弹层没有子节点变更，必须按子树重新对账
-      if (record.attributeName === 'open' || record.attributeName === 'hidden') {
+      // details[open] 展开、hidden="until-found" 显露或 ActionBar 溢出状态切换时没有子节点变更，
+      // 可见性由 CSS 翻转，必须按子树重新对账
+      if (
+        record.attributeName === 'open' ||
+        record.attributeName === 'hidden' ||
+        record.attributeName === 'data-overflowing'
+      ) {
         subtrees.add(target);
       } else elements.add(target);
     }
@@ -8679,7 +8684,17 @@ const OBSERVER_OPTIONS = {
   attributes: true,
   // open / hidden：details 弹层展开或 hidden="until-found" 容器显露时触发子树补翻
   // lang：相对时间组件被回写后恢复中文 locale；data-content：导航占位宽度属性回写后补翻
-  attributeFilter: ['placeholder', 'title', 'aria-label', 'open', 'hidden', 'lang', 'data-content'],
+  // data-overflowing：ActionBar 过滤按钮溢出/展开切换（CSS 控制的可见性翻转，无子节点变更）
+  attributeFilter: [
+    'placeholder',
+    'title',
+    'aria-label',
+    'open',
+    'hidden',
+    'lang',
+    'data-content',
+    'data-overflowing',
+  ],
 };
 
 /** 单批处理后的让出间隔（毫秒） */

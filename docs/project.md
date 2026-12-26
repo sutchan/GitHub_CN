@@ -214,13 +214,13 @@ npm test                  # lint → lint:length → build
 | 指标 | 数值 | 采集方式 |
 |------|------|---------|
 | `src/` 源码文件数 | 206 | 递归统计 `.js/.cjs/.mjs/.ts/.tsx/.css` |
-| `src/` 源码总行数 | 16509 | 同上，按非空行计数 |
-| 用户脚本源码规模 | 67 文件 / 5630 行 | `src/userscript/**/*.js`（非空行，含注释） |
+| `src/` 源码总行数 | 16634 | 同上，按非空行计数 |
+| 用户脚本源码规模 | 67 文件 / 5736 行 | `src/userscript/**/*.js`（非空行，含注释） |
 | 用户脚本纳入模块数 | 99 | `node scripts/build/build.cjs` 输出 |
 | 用户脚本孤立模块数 | 2（`utils/logger.js`、`utils/tools/dictionaryStats.js`，均为工作台侧活代码） | 同上 |
 | 构建期循环引用 | 0 | 同上 |
-| 用户脚本产物大小 | 302.75 KB（build.cjs 输出） | `build/GitHub_zh-cn.user.js` |
-| 翻译词典词条数 | 1851 | `mergeAllDictionaries()` 合并计数（`npm run lint:dict`） |
+| 用户脚本产物大小 | 306.96 KB（build.cjs 输出） | `build/GitHub_zh-cn.user.js` |
+| 翻译词典词条数 | 1867 | `mergeAllDictionaries()` 合并计数（`npm run lint:dict`） |
 | 词典分册数 | 23（nav / repo / pr / issue / miscOrganization / miscMarketing / miscActions / repoUi / profileActivity / marketingFooter / explore / marketplace / docsSite / marketingPages / pricingCopilot / pricingFeatures / copilotPage / settingsProfile / settingsPreferences / settingsSecurity / settingsBilling / settingsWorkspace / settingsDeveloper） | `src/dictionaries/registry.js` |
 | 词典跨分册重复键 | 0 | `npm run lint:dict` |
 | 翻译抽样回归 | 18 条通过 | `npm run lint:i18n` |

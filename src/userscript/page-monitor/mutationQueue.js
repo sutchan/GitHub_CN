@@ -44,8 +44,13 @@ export function enqueueMutations(records) {
     }
 
     if (record.type === 'attributes' && target.nodeType === 1) {
-      // details[open] 展开或 hidden="until-found" 显露的弹层没有子节点变更，必须按子树重新对账
-      if (record.attributeName === 'open' || record.attributeName === 'hidden') {
+      // details[open] 展开、hidden="until-found" 显露或 ActionBar 溢出状态切换时没有子节点变更，
+      // 可见性由 CSS 翻转，必须按子树重新对账
+      if (
+        record.attributeName === 'open' ||
+        record.attributeName === 'hidden' ||
+        record.attributeName === 'data-overflowing'
+      ) {
         subtrees.add(target);
       } else elements.add(target);
     }
