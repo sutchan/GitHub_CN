@@ -11,7 +11,7 @@ import { CONFIG } from '../../config/index.js';
 import { dictionaryManager } from '../dictionaryManager.js';
 import { performanceData } from '../stats.js';
 import { collectPatternTextNodes, translateByPattern } from '../patternTranslations.js';
-import { isHiddenElement } from '../selectorUtils/index.js';
+import { isHiddenElement, isVisuallyHiddenText } from '../selectorUtils/index.js';
 import {
   getGroupRecord,
   setGroupRecord,
@@ -33,7 +33,9 @@ function canGroupElement(element) {
   if (!element || element.nodeType !== 1) return false;
   if (!isUiHost(element)) return false;
   if (isSkippedElement(element)) return false;
-  if (!isInsideNavigation(element) && isHiddenElement(element)) return false;
+  if (!isInsideNavigation(element) && isHiddenElement(element) && !isVisuallyHiddenText(element)) {
+    return false;
+  }
   return !element.closest('code, pre, textarea');
 }
 

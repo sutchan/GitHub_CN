@@ -40,6 +40,26 @@ export function isUserLabelElement(element) {
   return style.includes('--label-');
 }
 
+/** 仅视觉隐藏、对读屏仍可见的类名（sr-only / visually-hidden 等） */
+const VISUALLY_HIDDEN_CLASS = /(?:^|\s)(?:sr-only|srOnly|VisuallyHidden|visually-hidden)(?:\s|$)/;
+
+/**
+ * 元素是否为视觉隐藏但语义可见的辅助文案（sr-only 等）
+ * @param {Element} element - 目标元素
+ * @returns {boolean} 是否为读屏辅助文案
+ * @description 这类元素 checkVisibility 返回 false，但文本是给读屏的界面标签
+ *   （Search issues / Contribution Graph 等），不应按「隐藏元素」跳过翻译。
+ */
+export function isVisuallyHiddenText(element) {
+  let current = element;
+  while (current && current.nodeType === 1) {
+    const className = current.className;
+    if (typeof className === 'string' && VISUALLY_HIDDEN_CLASS.test(className)) return true;
+    current = current.parentElement;
+  }
+  return false;
+}
+
 export function isHiddenElement(element) {
   if (!element) return true;
   if (element.hidden) return true;

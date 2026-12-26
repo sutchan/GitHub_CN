@@ -12,7 +12,13 @@ import { issueDictionary } from './common/issue.js';
 import { miscOrganizationDictionary } from './common/miscOrganization.js';
 import { miscMarketingDictionary } from './common/miscMarketing.js';
 import { miscActionsDictionary } from './common/miscActions.js';
+import { repoUiDictionary } from './common/repoUi.js';
+import { profileActivityDictionary } from './common/profileActivity.js';
+import { marketingFooterDictionary } from './common/marketingFooter.js';
 import { exploreDictionary } from './explore.js';
+import { marketplaceDictionary } from './marketplace.js';
+import { docsSiteDictionary } from './docsSite.js';
+import { marketingPagesDictionary } from './marketingPages.js';
 import { settingsProfileDictionary } from './settingsProfile.js';
 import { settingsPreferencesDictionary } from './settingsPreferences.js';
 import { settingsSecurityDictionary } from './settingsSecurity.js';
@@ -33,7 +39,13 @@ export const DICTIONARY_PARTS = [
   { group: 'common', name: 'miscOrganization', dict: miscOrganizationDictionary },
   { group: 'common', name: 'miscMarketing', dict: miscMarketingDictionary },
   { group: 'common', name: 'miscActions', dict: miscActionsDictionary },
+  { group: 'common', name: 'repoUi', dict: repoUiDictionary },
+  { group: 'common', name: 'profileActivity', dict: profileActivityDictionary },
+  { group: 'common', name: 'marketingFooter', dict: marketingFooterDictionary },
   { group: 'page', name: 'explore', dict: exploreDictionary },
+  { group: 'page', name: 'marketplace', dict: marketplaceDictionary },
+  { group: 'page', name: 'docsSite', dict: docsSiteDictionary },
+  { group: 'page', name: 'marketingPages', dict: marketingPagesDictionary },
   { group: 'page', name: 'settingsProfile', dict: settingsProfileDictionary },
   { group: 'page', name: 'settingsPreferences', dict: settingsPreferencesDictionary },
   { group: 'page', name: 'settingsSecurity', dict: settingsSecurityDictionary },

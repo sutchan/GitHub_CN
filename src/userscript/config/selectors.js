@@ -15,6 +15,10 @@ export const selectorsConfig = {
     'div.f6',
     // GitHub 的相对时间组件：「Updated <relative-time>Dec 8, 2026</relative-time>」
     'relative-time',
+    // 个人页时区提示自定义元素（<profile-timezone>same time</profile-timezone>）
+    'profile-timezone',
+    // 表格标题（贡献图等表的 sr-only 读屏说明，如 <caption>Contribution Graph</caption>）
+    'caption',
     '.btn, .button',
     '.link, .text',
     '.nav-item, .menu-item',

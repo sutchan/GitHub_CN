@@ -13,6 +13,7 @@ import {
   isNumericOrSpecialOnly,
   isSkipTag,
   isUserLabelElement,
+  isVisuallyHiddenText,
 } from '../selectorUtils/index.js';
 
 /** UI 文案宿主选择器 */
@@ -110,7 +111,9 @@ export function canTranslateUiText(node) {
     const href = host.getAttribute('href') || '';
     if (text === href || /^https?:\/\//.test(text)) return false;
   }
-  if (!isInsideNavigation(host) && isHiddenElement(host)) return false;
+  if (!isInsideNavigation(host) && isHiddenElement(host) && !isVisuallyHiddenText(host)) {
+    return false;
+  }
   const text = (node.nodeValue || '').trim();
   if (text.length < (CONFIG.performance?.minTextLengthToTranslate || 3)) return false;
   if (!/[A-Za-z]/.test(text) || isNumericOrSpecialOnly(text)) return false;
@@ -159,7 +162,26 @@ export function canTranslateAttribute(element, name, value) {
   if (name === 'data-content') {
     return element.getAttribute('data-component') === 'text';
   }
-  if (isUiHost(element)) return !isSkippedElement(element);
+  if (isUiHost(element)) return !isSkippedAttributeElement(element);
   // aria-label / title 常挂在 nav、svg 图标等非 UI 宿主上；调用方只做精确查询，不会部分误伤
-  return !element.closest('code, pre, script, style');
+  return !isSkippedAttributeElement(element) && !element.closest('code, pre, script, style');
+}
+
+/**
+ * 属性译文是否应跳过该元素
+ * @param {Element} element - 目标元素
+ * @returns {boolean} 是否跳过
+ * @description 属性只做整串精确/模板匹配，类名与 id 的跳过规则是为文本节点设计的：
+ *   图标链接（footer-octicon）的 aria-label="GitHub Homepage" 属于界面文案，
+ *   不应因 octicon 类名被连带跳过。这里只保留标签、显式禁用与 itemprop 约束。
+ */
+function isSkippedAttributeElement(element) {
+  // svg 内部文本不翻，但图标链接的 aria-label 属于可访问名称，仍需翻译
+  if (element.tagName !== 'SVG' && isSkipTag(element.tagName)) return true;
+  if (element.hasAttribute('data-no-translate') || element.getAttribute('translate') === 'no') {
+    return true;
+  }
+  const itemprop = element.getAttribute('itemprop');
+  if (itemprop && /name|codeRepository|programmingLanguage/i.test(itemprop)) return true;
+  return false;
 }

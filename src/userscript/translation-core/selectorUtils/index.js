@@ -10,6 +10,7 @@ export {
   hasSkipId,
   isUserLabelElement,
   isHiddenElement,
+  isVisuallyHiddenText,
   getDirectText,
   isNumericOrSpecialOnly,
 } from './matchers.js';

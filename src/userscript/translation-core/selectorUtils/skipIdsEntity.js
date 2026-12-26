@@ -6,16 +6,17 @@
 
 /** 实体标识类 id 模式（数字、哈希、编号、名称等） */
 export const SKIP_ID_ENTITY_PATTERNS = [
-  // 只跳过「以编号结尾」的实体 id（如 comments-42、issue-body-7）。
-  // 旧规则是 /\d+/、/-\d+/、/_\d+/，把 React useId 生成的所有 id
-  // （`_r_10_--label`、`_r_16_--label`）全判为技术 id，导致 Primer 菜单里
-  // 带编号的项（设置 / 外观 / 无障碍 / 退出登录）永不翻译
-  /-\d+$/,
+  // 只跳过「以实体编号结尾」的 id（如 comments-42、issue-body-7）。
+  // 旧规则 /\d+/、/-\d+/、/_\d+/ 以及后来的 /-\d+$/ 都按「结尾数字」一刀切，
+  // 把 React useId（`_R_il_-0`、`_R_il_-4`）与 Primer 标签页 id
+  // （`faq-tab-0`、`code-tab-1162410458`、`issues-tab-…`）判成技术 id，
+  // 导致对应标题/标签页永不翻译。这里要求数字前是实体名词前缀才视为实体编号。
+  /-(?:comments?|issues?|pulls?|commits?|releases?|branches|tags?|files?|lines?|diffs?|discussions?|reviews?|runs?|jobs?|steps?|projects?|cards?|notes?|events?|checks?|deployments?|environments?|attachments?|milestones?|messages?)-\d+$/i,
   /sha-/,
   /hash-/,
   /commit-/,
   /issue-/,
-  /pull-/,
+  /pull-(?!requests?-tab-)/,
   /pr-/,
   /repo-/,
   /user-/,
