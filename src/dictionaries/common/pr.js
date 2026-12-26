@@ -31,7 +31,7 @@ export const prDictionary = {
   'Files changed': '文件已更改',
   Checks: '检查',
   'Review required': '需要审查',
-  Write: '编写',
+  Write: '写入',
   'Leave a comment': '发表评论',
   'Write a review': '撰写审查意见',
   'Suggest a change': '建议更改',

@@ -28,7 +28,7 @@ export const miscOrganizationDictionary = {
   'Mark as read': '标记为已读',
   'Mark as unread': '标记为未读',
   Unread: '未读',
-  Read: '已读',
+  Read: '读取',
   'All notifications': '所有通知',
   Watching: '关注中',
   Participating: '参与中',

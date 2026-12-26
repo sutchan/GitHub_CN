@@ -37,7 +37,7 @@
 | `repoSettingsAutomation.js` | 仓库设置：Actions、运行器、Webhook、环境、代码空间 |
 | `repoSettingsPages.js` | 仓库设置：Pages、密钥与变量、安全扩展、GitHub 应用 |
 
-规模：28 个分册、2292 条词条，跨分册重复键为 0。
+规模：28 个分册、2295 条词条，跨分册重复键为 0。
 
 ## 二、加一条词条
 
