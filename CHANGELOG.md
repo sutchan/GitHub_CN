@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.4.5] - 2026-12-26
+
+### Added（仓库安全页及子页词条）
+- **仓库安全页与子页词典（143 条，1867 → 2010，24 分册）**：新增分册 `src/dictionaries/securityPages.js`（182 行，登记到 `registry.js`），覆盖仓库安全概览与安全政策（`Security overview`、`Vulnerability alerts`、`No security policy detected`、`This project has not set up a SECURITY.md file yet.`、`Set up a security policy`、`Suggest a security policy`、`Report a vulnerability`、`Report a security vulnerability` 等）、私有漏洞报告（`Private vulnerability reporting` 及启用/禁用与 `Learn more` 变体）、安全公告列表（`Repository security advisories`、`Security advisory`、`View and manage repository security advisories.`、`published` / `by`、严重级别 `Low` / `Moderate` / `High` / `Critical`）、安全公告详情（`Package`、`Affected versions`、`Patched versions`、`Impact`、`Patches`、`Workarounds`、`Details`、`Severity`、`CVSS overall score` 与 `CVSS v3 base metrics` 指标项及分级说明长句、`CVE ID`、`Weaknesses`、`Credits`、`Reporter`、`Remediation developer`、`Analyst`）、Dependabot 警报（`Dependabot alerts` / `Dependabot security updates` / `Grouped security updates` / 启用禁用项 / 空态与说明长句）、代码扫描（`Code scanning`、`CodeQL code scanning`、`Set up code scanning`、`Code scanning alert dismissal requests`、严重级别说明等）与机密信息扫描（`Secret scanning alerts` / `Secret scanning push protection bypass requests` / `Disable Secret Protection` 等）及警报通用状态筛选（`Dismissed`、`Reopen`、`Ecosystem`、`Dismiss for this repository only` 等）。
+- **宿主选择器补充**：`src/userscript/config/selectors.js` 的 `primary` 新增 `.js-repository-advisory-details div`（安全公告详情 CVSS 指标侧栏裸 `div`）与 `.gh-header-meta .TableObject-item`（公告头部 `published` 与作者所在项）。
+- **跨元素模板规则**：`patternRulesExtra.js` 新增 `no-security-policy-file`（`This project has not set up a SECURITY.md file yet.` 被 `text-mono` 拆成多节点整串还原）。
+- **实测情况**：经代理用真实 Chrome（`setBypassCSP` 后注入产物）复验公开页面 `github.com/sutchan/GitHub_CN/security`、`/security/policy`、`/security/advisories`、`octocat/Hello-World/security[/policy]`、`expressjs/express/security/advisories` 及其真实公告详情 `GHSA-qw6h-vgh9-j6wx`、`github/advisory-database/security/advisories`，目标界面文案（导航、标题、空态、公告列表与详情字段、按钮）均已译为中文，保留英文者属仓库内容、CVE/GHSA/CWE 编号、CVSS 向量与用户正文；登录态警报页 `/security/dependabot`、`/security/code-scanning`、`/security/secret-scanning` 需登录（302/404），相关词条来自参考词库，未实测。
+- **文档与产物**：`data/dictionary-baseline.json` 刷新为 2010；同步 `README.md`、`llms.txt`、`docs/README.md`、`docs/STATE.md`、`docs/tasks.md`（T74 同步目标升至 v2.4.5）、`PROMPT.md`、`docs/project.md`（源码文件 207、总行 16818、用户脚本 67 文件 / 5745 行、纳入模块 100、产物 317.48 KB、词条 2010、分册 24）、`docs/coding-style.md` §20 分册表、`docs/wiki/Home.md`、`docs/wiki/Dictionary-Contribution.md`；版本升至 `2.4.5`（7 槽位同步并重建 `build/GitHub_zh-cn.user.js`）；按用户选择仅本地提交，未推送。
+
 ## [2.4.4] - 2026-12-26
 
 ### Fixed（安全公告 / Pulse / 拉取请求页面与子页残余英文）
