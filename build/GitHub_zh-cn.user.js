@@ -8301,6 +8301,7 @@ const configRenderer = {
 
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
+    closeBtn.id = 'github-i18n-config-close';
     closeBtn.className = 'github-i18n-config-close';
     closeBtn.setAttribute('aria-label', '关闭配置面板');
     closeBtn.textContent = '×';
@@ -8318,19 +8319,23 @@ const configRenderer = {
 
     const resetBtn = document.createElement('button');
     resetBtn.type = 'button';
+    resetBtn.id = 'github-i18n-config-reset';
     resetBtn.className = 'github-i18n-config-reset';
     resetBtn.textContent = '重置默认';
 
     const footerRight = document.createElement('div');
+    footerRight.id = 'github-i18n-config-footer-actions';
     footerRight.className = 'github-i18n-config-footer-right';
 
     const cancelBtn = document.createElement('button');
     cancelBtn.type = 'button';
+    cancelBtn.id = 'github-i18n-config-cancel';
     cancelBtn.className = 'github-i18n-config-cancel';
     cancelBtn.textContent = '取消';
 
     const saveBtn = document.createElement('button');
     saveBtn.type = 'button';
+    saveBtn.id = 'github-i18n-config-save';
     saveBtn.className = 'github-i18n-config-save';
     saveBtn.textContent = '保存配置';
 
