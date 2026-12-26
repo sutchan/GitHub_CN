@@ -15,7 +15,16 @@
 | `common/miscOrganization.js` | 组织与团队信息 |
 | `common/miscMarketing.js` | 营销文案与首页 |
 | `common/miscActions.js` | 通用操作与状态（含保存 / 取消 / 加载中） |
+| `common/repoUi.js` | 仓库操作、提交与目录文案 |
+| `common/profileActivity.js` | 个人页贡献图与活动辅助文案 |
+| `common/marketingFooter.js` | 全站页脚与社交链接 |
 | `explore.js` | Explore 页专有文案 |
+| `marketplace.js` | Marketplace 分类、筛选与搜索 |
+| `docsSite.js` | docs.github.com 导航、语言与页脚 |
+| `marketingPages.js` | 营销页通用区块、FAQ 与法务文案 |
+| `pricingCopilot.js` | Pricing / Copilot 方案与功能对比 |
+| `pricingFeatures.js` | Pricing 对比表与方案说明长句 |
+| `copilotPage.js` | Copilot 产品页长文案与 FAQ |
 | `settingsProfile.js` | 设置侧栏、公开资料、账户 |
 | `settingsPreferences.js` | 外观、无障碍、邮箱 |
 | `settingsSecurity.js` | 通知、密码与身份验证、会话、SSH/GPG 密钥、互动与审查限制、已保存的回复 |
@@ -23,7 +32,7 @@
 | `settingsWorkspace.js` | 组织与企业、仓库、代码空间、Copilot |
 | `settingsDeveloper.js` | 开发者设置与应用 |
 
-规模：14 个分册、1385 条词条，跨分册重复键为 0。
+规模：23 个分册、1836 条词条，跨分册重复键为 0。
 
 ## 二、加一条词条
 

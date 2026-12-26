@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.4.3] - 2026-12-26
+
+### Fixed（运行时跳过规则与辅助文案误伤）
+- **实体/技术 id 跳过规则收窄**：`skipIdsEntity.js` 的 `/-\d+$/` 收窄为仅匹配实体名词前缀（如 `comments-123`、`issues-42`），技术类前缀全部锚定 `^`，并豁免 `pull-requests-tab-*`、`plan-*`、`marketplace-*` 等语义 id 尾缀，React useId（`_R_il_-0`）、Primer 标签页 id（`faq-tab-0`）与 `marketplace-search-filter-label`、`individual-plan-tab` 等界面标签恢复翻译。
+- **读屏辅助文案放行**：`matchers.js` 新增 `isVisuallyHiddenText`（`sr-only` / `srOnly` / `VisuallyHidden` / `visually-hidden`），`policy.js` 与 `groupPlan.js` 对视觉隐藏但读屏可见元素豁免隐藏跳过；`selectors.js` 新增 `profile-timezone`、`caption`、`dialog` 与 Primer 定价 `PricingOptions__featureListHeading` 等宿主。
+- **属性与空白查词修复**：`policy.js` 的 `isSkippedAttributeElement` 仅保留标签/显式禁用/itemprop 约束，图标链接 `aria-label` 恢复翻译（含 `svg` 图标链接）；属性长度下限由 3 降为 2（`aria-label="No"` 等短辅助文案可翻）；新增 `lookupDictionaryHash` 对带换行/多空白的标题与段落折叠空白后再查（首页「Join the world's largest developer community」恢复翻译）。
+
+### Added（界面、文档站与营销页词条及模板规则）
+- **词典扩容 451 条（1385 → 1836，23 分册）**：新增 9 个分册并登记 `registry.js`：`common/repoUi`（仓库操作、提交与目录文案）、`common/profileActivity`（贡献图 sr-only 与行变更）、`common/marketingFooter`（全站页脚与社交链接）、`marketplace`（Marketplace 导航/分类/筛选）、`docsSite`（docs.github.com 导航/语言/反馈/页脚）、`marketingPages`（营销页通用区块与 FAQ 法务文案）、`pricingCopilot`（Pricing / Copilot 方案与功能对比）、`pricingFeatures`（Pricing 对比表与方案说明长句）、`copilotPage`（Copilot 产品页长文案）；扩展 `explore`、`marketplace`、`docsSite`、`marketingPages` 既有分册。
+- **动态模板规则**：新增 `patternRulesCounts.js`（星标/复刻/关注/评论/发布/贡献者/任务进度等统计文案）、`patternRulesPages.js`（日期、发布、话题前缀、筛选、状态前缀、分支/提交、组织成员等模板）、`patternRulesExtra.js`（审查筛选、查看/赞助前缀、页面跳转、文件条目、脚注），并在 `patternRules.js` 注册。
+- **文档与产物**：词典基线刷新为 1836；同步 `README.md`、`llms.txt`、`docs/project.md`、`docs/STATE.md`、`docs/wiki/Home.md`、`docs/wiki/Dictionary-Contribution.md`、`docs/coding-style.md` §20 分册表；版本升至 `2.4.3`（7 槽位同步并重建 `build/GitHub_zh-cn.user.js` 300.71 KB）；按用户选择仅本地提交，未推送。
+
 ## [2.4.2] - 2026-12-25
 
 ### Added（设置页深层词条补齐）

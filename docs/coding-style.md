@@ -485,7 +485,16 @@ CI 发布链路已按本规范对齐：`scripts/extract-release-notes.cjs` 写 `
 | `common/miscOrganization` | 组织 / 团队 / 计费页面 | 页面营销文案 |
 | `common/miscMarketing` | 首页、产品、解决方案营销区块 | 通用 UI 动作 |
 | `common/miscActions` | 通用动作按钮、状态、错误提示 | 任一页面专有文案 |
+| `common/repoUi` | 仓库操作、提交与目录文案 | 页面专有营销文案 |
+| `common/profileActivity` | 个人页贡献图与活动辅助文案 | 其他页面通用动作 |
+| `common/marketingFooter` | 全站页脚、法务与社交链接 | 页面主体营销文案 |
 | `explore` | Explore 页专有营销区块 | 其他页面也出现的通用词 |
+| `marketplace` | Marketplace 分类、筛选与搜索 | 通用 UI 动作 |
+| `docsSite` | docs.github.com 导航、语言与页脚 | github.com 界面文案 |
+| `marketingPages` | 营销页通用区块、FAQ 与法务文案 | 定价 / Copilot 专有方案文案 |
+| `pricingCopilot` | Pricing / Copilot 方案与功能对比 | 页面主体长文案 |
+| `pricingFeatures` | Pricing 对比表与方案说明长句 | Copilot 产品页文案 |
+| `copilotPage` | Copilot 产品页长文案与 FAQ | Pricing 页面文案 |
 | `settingsProfile` | 设置侧栏 / 公开资料 / 账户 | 其他设置子页专有文案 |
 | `settingsPreferences` | 外观 / 无障碍 / 邮箱 | 其他设置子页专有文案 |
 | `settingsSecurity` | 通知 / 密码与身份验证 / 会话 / SSH 与 GPG / 审核限制 / 已保存的回复 | 通用动作按钮 |

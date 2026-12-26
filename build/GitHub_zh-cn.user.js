@@ -2,7 +2,7 @@
 // @name         GitHub 汉化插件（离线词典·不动机翻）
 // @name:en      GitHub Chinese Localizer
 // @namespace    https://github.com/sutchan/GitHub_CN
-// @version      2.4.2
+// @version      2.4.3
 // @description  GitHub 界面汉化油猴脚本：内置离线本地词典，翻译过程零网络请求，只翻界面与 README 术语，代码块、仓库名、用户名、提交信息保持原文；跟随 SPA 路由与懒加载内容，带可拖动配置面板。
 // @description:en  Offline local dictionary that localizes the GitHub UI into Simplified Chinese; code blocks, repo names and commit messages stay original. Follows SPA navigation and lazy-loaded content; includes a draggable configuration panel.
 // @author       Sut
@@ -33,8 +33,8 @@
 /**
  * 版本信息模块
  * @file src\userscript\version.js
- * @version 2.4.2
- * @date 2026-12-25
+ * @version 2.4.3
+ * @date 2026-12-26
  * @author Sut
  * @description 统一管理 GitHub Chinese 简体中文的版本信息
  */
@@ -44,14 +44,14 @@
  * @type {string}
  * @description 这是项目的单一版本源，所有其他版本号引用都应从此处获取
  */
-const VERSION = '2.4.2';
+const VERSION = '2.4.3';
 
 /**
  * 当前发版日期（YYYY-MM-DD）
  * @type {string}
  * @description 用户脚本元数据与文档使用；工作台页脚改由构建流程注入 build 编号展示。
  */
-const BUILD_DATE = '2026-12-25';
+const BUILD_DATE = '2026-12-26';
 
 /**
  * 性能相关配置
@@ -120,6 +120,8 @@ const selectorsConfig = {
     'div[id^="highcharts-screen-reader-region"] div',
     // 功能预览等模态对话框：Primer Dialog 内裸 div 标签/描述文案
     'dialog, [role="dialog"], dialog div, [role="dialog"] div',
+    // 定价 / Copilot 方案卡片的「包含内容：」小标题（裸 div，位于 summary > h3/h4 内）
+    'div[data-testid="PricingOptions__featureListHeading"]',
   ],
   popupMenus: [
     '.dropdown-menu',
@@ -2145,6 +2147,156 @@ const pricingCopilotDictionary = {
 };
 
 /**
+ * 营销页词典 — Pricing 功能对比与方案说明
+ * @file src/dictionaries/pricingFeatures.js
+ */
+
+const pricingFeaturesDictionary = {
+  'Multiple pull request assignees': '多个拉取请求负责人',
+  'Provider notification': '提供商通知',
+  'Validity checks': '有效性检查',
+  'Not included': '未包含',
+  Included: '已包含',
+  'AI-detected secrets for alerts': '用于警报的 AI 检测机密信息',
+  'AI-detected secrets in push protection': '推送保护中的 AI 检测机密信息',
+  'Generic patterns': '通用模式',
+  'Scan history API': '扫描历史 API',
+  'Third party extensibility for code scanning alerts': '代码扫描警报的第三方扩展能力',
+  'Contextual vulnerability intelligence and advice': '上下文漏洞情报与建议',
+  'Dependency review action': '依赖项审查操作',
+  'Dependabot custom auto-triage rules': 'Dependabot 自定义自动分诊规则',
+  'Dependabot security updates with grouped updates': '带分组更新的 Dependabot 安全更新',
+  'Dependabot version updates': 'Dependabot 版本更新',
+  'Platform security and compliance': '平台安全与合规',
+  SBOMs: 'SBOM',
+  'Artifact attestations': '构件证明',
+  'Role-based access control': '基于角色的访问控制',
+  'Required 2FA': '强制双重身份验证',
+  'Audit log': '审计日志',
+  'Pre-receive hooks': '预接收钩子',
+  'Invoice billing': '发票账单',
+  'Self-hosted deployment': '自托管部署',
+  'Usage-based': '按用量计费',
+  'per user/month': '每位用户/月',
+  "We get it, there's a lot you can do with GitHub. That's why we've packed all of it into a single risk-free trial that includes GitHub Enterprise, Copilot, and Advanced Security.":
+    '我们明白，GitHub 能做的事情很多。因此我们将其全部整合到一次无风险的试用中，其中包含 GitHub Enterprise、Copilot 和 Advanced Security。',
+  'Ensure your secrets stay secure. Mitigate risk associated with exposed secrets in your repositories, while preventing new leaks before they happen with push protection.':
+    '确保您的机密信息安全无虞。降低仓库中机密信息泄露带来的风险，并通过推送保护在泄露发生前加以阻止。',
+  'Find and fix vulnerabilities in your code before they reach production. Prioritize your Dependabot alerts with automated triage rules.':
+    '在代码进入生产环境之前发现并修复漏洞。通过自动分诊规则确定 Dependabot 警报的优先级。',
+  'With Premium, get a 30-minute SLA on Urgent tickets and 24/7 web and phone support via callback request. With Premium Plus, get everything in Premium, assigned Customer Reliability Engineer and more.':
+    '使用 Premium，可享受紧急工单 30 分钟响应 SLA，以及通过回拨请求获得的 7×24 小时网络和电话支持。使用 Premium Plus，还可获得 Premium 的全部内容、专属客户可靠性工程师等。',
+  'Get expert help for Enterprise Cloud and Enterprise—any hour your team needs it.':
+    '为 Enterprise Cloud 和 Enterprise 获取专家协助——随时满足您团队的需求。',
+  'Starting at $0.18 per hour of compute and $0.07 per GB of storage.':
+    '计算资源每小时 0.18 美元起，存储每 GB 0.07 美元起。',
+  'Run Copilot agent workflows in isolated, resumable cloud environments.':
+    '在隔离且可恢复的云环境中运行 Copilot 智能体工作流。',
+  '$5 per month for 50 GB bandwidth and 50 GB of storage.':
+    '每月 5 美元，包含 50 GB 带宽和 50 GB 存储。',
+  'Fix maintainability and reliability issues in pull requests, and enforce standards with rulesets.':
+    '修复拉取请求中的可维护性和可靠性问题，并通过规则集强制执行标准。',
+  'Find vulnerabilities with CodeQL and AI Scan, then assign alerts to Copilot to fix.':
+    '使用 CodeQL 和 AI Scan 发现漏洞，然后将警报分配给 Copilot 进行修复。',
+  'Grupo Boticário increases developer productivity by 94% with Copilot':
+    'Grupo Boticário 借助 Copilot 将开发者效率提升了 94%',
+  'We love people who are changing the world': '我们热爱改变世界的人们',
+  'Students and teachers': '学生和教师',
+  'We’ve partnered with industry leaders to give students and teachers free access to the best developer tools—for the school year and beyond.':
+    '我们与行业领导者合作，为学生和教师免费提供最优质的开发者工具——贯穿整个学年及之后。',
+  Nonprofits: '非营利组织',
+  'GitHub sandbox': 'GitHub 沙盒',
+  'GitHub Code Security': 'GitHub 代码安全',
+  'GitHub Secret Protection': 'GitHub 机密信息保护',
+  'GitHub Code Quality': 'GitHub 代码质量',
+  'Git Large File Storage': 'Git 大文件存储',
+};
+
+/**
+ * 营销页词典 — Copilot 产品页长文案
+ * @file src/dictionaries/copilotPage.js
+ */
+
+const copilotPageDictionary = {
+  '30% off Copilot Fusion usage until Dec 31.': '12 月 31 日前 Copilot Fusion 用量享 7 折优惠。',
+  'Ai coding agent': 'AI 编程智能体',
+  'Move from a single task to a project spanning repositories without losing context. Bring in the tools you use, automate recurring work, and decide what ships.':
+    '从一个任务扩展到跨仓库的项目，同时不丢失上下文。接入您常用的工具，自动化重复工作，并决定交付内容。',
+  'GitHub Copilot Desktop App': 'GitHub Copilot 桌面应用',
+  'GitHub Copilot CLI': 'GitHub Copilot CLI',
+  'Start a session': '开始会话',
+  'Give each task its own session and track progress from one view.':
+    '为每个任务分配独立会话，并在一个视图中跟踪进度。',
+  'Let long-running tasks continue, then check progress or resume them from the Copilot app, CLI, editor, github.com, or GitHub Mobile.':
+    '让长时间运行的任务持续进行，然后从 Copilot 应用、CLI、编辑器、github.com 或 GitHub Mobile 查看进度或恢复任务。',
+  'Run reusable agent tasks on demand, on a schedule, or from supported triggers.':
+    '按需、按计划或通过支持的触发器运行可复用的智能体任务。',
+  'Find code quality and security issues before opening a pull request, then ask Copilot to address the findings you choose.':
+    '在创建拉取请求之前发现代码质量和安全问题，然后让 Copilot 处理您选择的发现项。',
+  'Combine Copilot code review with team feedback and checks. Delegate follow-up changes to the Copilot cloud agent when needed.':
+    '将 Copilot 代码审查与团队反馈和检查相结合。需要时将后续更改委派给 Copilot 云智能体。',
+  'Match each task with one or more models, balancing quality, speed, and cost.':
+    '为每项任务匹配一个或多个模型，平衡质量、速度和成本。',
+  'Select a specific model when you want direct control.': '需要直接控制时，可选择特定模型。',
+  'Connect supported cloud model providers with your own API key, or run models locally with Ollama and Foundry Local.':
+    '使用自己的 API 密钥连接受支持的云模型提供商，或使用 Ollama 和 Foundry Local 在本地运行模型。',
+  'Compare models in GitHub Copilot’s agent harness, or compare harnesses using the same model across established agentic benchmarks.':
+    '在 GitHub Copilot 的智能体测试框架中比较模型，或在既定智能体基准中比较使用同一模型的测试框架。',
+  'Compare models and harnesses': '比较模型和测试框架',
+  'Use code, pull requests, issues, and search results to give Copilot context for the task.':
+    '利用代码、拉取请求、问题和搜索结果，为 Copilot 提供任务上下文。',
+  'Define coding standards and repeatable workflows with repository instructions and skills.':
+    '通过仓库指令和技能定义编码标准与可重复的工作流。',
+  'Use Copilot Connectors to bring in data and tools from the services you already use.':
+    '使用 Copilot Connectors 引入您现有服务中的数据和工具。',
+  'Discover MCP servers, skills, and plugins on GitHub, then add the ones you choose.':
+    '在 GitHub 上发现 MCP 服务器、技能和插件，然后添加您选择的项目。',
+  'Take flight with GitHub Copilot': '与 GitHub Copilot 一起腾飞',
+  'For getting started with GitHub Copilot.': '用于入门 GitHub Copilot。',
+  '2,000 completions per month': '每月 2,000 次补全',
+  'For everyday coding with agents in GitHub Copilot.':
+    '适用于 GitHub Copilot 中智能体的日常编码。',
+  'code completion and next edit suggestions': '代码补全和下次编辑建议',
+  '$15 monthly total credits for Pro': 'Pro 每月总计 15 美元额度',
+  'For more complex development with premium models.': '适用于使用高级模型的更复杂开发。',
+  '4x+ included usage than Pro': '包含用量为 Pro 的 4 倍以上',
+  '$70 monthly total credits for Pro+': 'Pro+ 每月总计 70 美元额度',
+  'For sustained, high-volume agent workflows with GitHub Copilot.':
+    '适用于 GitHub Copilot 持续、高强度的智能体工作流。',
+  '2.9x+ included usage than Pro+': '包含用量为 Pro+ 的 2.9 倍以上',
+  '$200 monthly total credits for Max': 'Max 每月总计 200 美元额度',
+  'Build what’s next': '打造未来',
+  "Whether you're charged with scaling enterprise operations or boosting developer productivity, GitHub Copilot equips you to build what’s next.":
+    '无论您负责扩展企业运营还是提升开发者效率，GitHub Copilot 都能帮助您打造未来。',
+  'GitHub Copilot is an AI coding agent that helps you write, understand, and ship software. It helps you across every step of the software development lifecycle including exploring your codebase, planning your project, automating your workflows, reviewing your changes, and resolving merge conflicts.':
+    'GitHub Copilot 是一个 AI 编程智能体，可帮助您编写、理解并交付软件。它伴随软件开发生命周期的每一步，包括探索代码库、规划项目、自动化工作流、审查更改和解决合并冲突。',
+  'Because Copilot is built into GitHub, it works within the development workflow you already use:':
+    '由于 Copilot 内置于 GitHub，因此可在您现有的开发工作流中直接使用：',
+  'Your code and its history.': '您的代码及其历史记录。',
+  'The issues and pull requests you already use to track work.':
+    '您用来跟踪工作的现有问题和拉取请求。',
+  'The automations you run in your repository.': '您在仓库中运行的自动化。',
+  'A change can start as an issue, be picked up by an agent, return as a pull request, get reviewed for quality and security, and be merged. You and Copilot work on it in the same place, with the same context, instead of moving code into separate tools and back again.':
+    '一项更改可以从问题开始，由智能体接手，以拉取请求的形式返回，接受质量和安全审查，最终合并。您和 Copilot 在同一个地方、基于相同的上下文协作，无需在多个工具之间来回搬运代码。',
+  'What languages, IDE, and surfaces does GitHub Copilot support?':
+    'GitHub Copilot 支持哪些语言、IDE 和界面？',
+  'GitHub Copilot is trained on all languages that appear in public repositories.':
+    'GitHub Copilot 基于公共仓库中出现的所有语言进行训练。',
+  'How can I get started using GitHub Copilot?': '如何开始使用 GitHub Copilot？',
+  'You can find a plethora of resources on': '您可以在以下位置找到大量资源：',
+  'including quickstart guides for multiple surfaces and best practices. Our community has built':
+    '其中包括针对多种界面的快速入门指南和最佳实践。我们的社区已构建',
+  'to share reusable agents, skills, instructions, hooks, and tools built by developers to help you ship faster with Copilot. You can also find':
+    '用于分享开发者构建的可复用智能体、技能、指令、钩子和工具，帮助您借助 Copilot 更快交付。您还可以找到',
+  'YouTube videos': 'YouTube 视频',
+  'to help you get started today!': '帮助您立即开始使用！',
+  Footnotes: '脚注',
+  'Response times may vary during periods of high usage. Requests may be subject to rate limiting.':
+    '在高峰期响应时间可能有所变化。请求可能会受到速率限制。',
+  'Flex allotments will vary over time.': '灵活配额会随时间变化。',
+};
+
+/**
  * GitHub 个人设置词典 — 设置侧栏 / 公开资料 / 账户
  * @file src/dictionaries/settingsProfile.js
  */
@@ -2905,6 +3057,8 @@ const DICTIONARY_PARTS = [
   { group: 'page', name: 'docsSite', dict: docsSiteDictionary },
   { group: 'page', name: 'marketingPages', dict: marketingPagesDictionary },
   { group: 'page', name: 'pricingCopilot', dict: pricingCopilotDictionary },
+  { group: 'page', name: 'pricingFeatures', dict: pricingFeaturesDictionary },
+  { group: 'page', name: 'copilotPage', dict: copilotPageDictionary },
   { group: 'page', name: 'settingsProfile', dict: settingsProfileDictionary },
   { group: 'page', name: 'settingsPreferences', dict: settingsPreferencesDictionary },
   { group: 'page', name: 'settingsSecurity', dict: settingsSecurityDictionary },
@@ -4205,6 +4359,21 @@ function isIdentifierLikeText(text) {
 /** 默认最大词典大小 */
 const DEFAULT_MAX_DICT_SIZE = 2000;
 
+/** 哈希表查词：原文 → 大小写变体 → 折叠空白后的单行文本 */
+function lookupDictionaryHash(dictionaryHash, normalizedText) {
+  let result = dictionaryHash.get(normalizedText);
+  if (result == null && normalizedText.length <= MAX_KEY_LENGTH_FOR_CASE_VARIANTS) {
+    const lower = normalizedText.toLowerCase();
+    result = dictionaryHash.get(lower) || dictionaryHash.get(normalizedText.toUpperCase());
+  }
+  // 带换行/多空白的标题与段落：折叠空白后按单行词条再查一次
+  if (result == null && /\n|\s{2,}/.test(normalizedText)) {
+    const collapsed = normalizedText.replace(/\s+/g, ' ');
+    result = dictionaryHash.get(collapsed) || dictionaryHash.get(collapsed.toLowerCase());
+  }
+  return result;
+}
+
 const dictionaryManager = {
   dictionary: {},
   dictionaryHash: new Map(),
@@ -4278,21 +4447,8 @@ const dictionaryManager = {
       }
     }
 
-    // 查询哈希表（Map.get 未命中返回 undefined，统一按「无结果」处理）
-    let result = this.dictionaryHash.get(normalizedText);
-
-    // 如果没有找到，尝试大小写不敏感查询
-    if (result == null && normalizedText.length <= MAX_KEY_LENGTH_FOR_CASE_VARIANTS) {
-      const lowerCaseText = normalizedText.toLowerCase();
-      const upperCaseText = normalizedText.toUpperCase();
-      result = this.dictionaryHash.get(lowerCaseText) || this.dictionaryHash.get(upperCaseText);
-    }
-    // 带换行/多空白的标题与段落：折叠空白后按单行词条再查一次
-    if (result == null && /\n|\s{2,}/.test(normalizedText)) {
-      const collapsed = normalizedText.replace(/\s+/g, ' ');
-      result =
-        this.dictionaryHash.get(collapsed) || this.dictionaryHash.get(collapsed.toLowerCase());
-    }
+    // 查询哈希表（原文 → 大小写变体 → 折叠空白后的单行文本；未命中统一按「无结果」处理）
+    let result = lookupDictionaryHash(this.dictionaryHash, normalizedText);
 
     // 带变量的统计文案（「12,894 contributions in the last year」等）先走模板规则：
     // 这类句子词典无法整串收录，交给部分匹配又容易把单词拆错，必须在 Trie 之前拦下
@@ -4753,7 +4909,9 @@ const SKIP_ID_ENTITY_PATTERNS = [
   /donation-/,
   /payment-/,
   /billing-/,
-  /plan-/,
+  // 方案标签页 id 如 individual-plan-tab / business-plan-tab 属界面文案，
+  // 只有以编号结尾的方案实体才跳过
+  /plan-[a-z0-9-]*\d+$/i,
   /subscription-/,
   /license-/,
   /secret-/,
@@ -4850,7 +5008,7 @@ const SKIP_ID_TECHNICAL_PATTERNS = [
   /^listing-/,
   /^subscription-/,
   /^billing-/,
-  /^plan-/,
+  /^plan-.*\d+$/,
   /^usage-/,
   /^limits-/,
   /^quota-/,

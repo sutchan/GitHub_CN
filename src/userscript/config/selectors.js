@@ -34,6 +34,8 @@ export const selectorsConfig = {
     'div[id^="highcharts-screen-reader-region"] div',
     // 功能预览等模态对话框：Primer Dialog 内裸 div 标签/描述文案
     'dialog, [role="dialog"], dialog div, [role="dialog"] div',
+    // 定价 / Copilot 方案卡片的「包含内容：」小标题（裸 div，位于 summary > h3/h4 内）
+    'div[data-testid="PricingOptions__featureListHeading"]',
   ],
   popupMenus: [
     '.dropdown-menu',

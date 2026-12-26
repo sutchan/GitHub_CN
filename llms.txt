@@ -12,13 +12,13 @@
 ## 事实
 
 - 仓库：<https://github.com/sutchan/GitHub_CN>
-- 当前版本：2.4.2（产物 `build/GitHub_zh-cn.user.js`，随源码入库）
+- 当前版本：2.4.3（产物 `build/GitHub_zh-cn.user.js`，随源码入库）
 - 许可证：GPL-2.0
 - 主要语言：JavaScript（ES Modules）+ 原生 DOM
 - 运行时依赖：无（仅需浏览器 + 脚本管理器）
 - 生效域名：`github.com`、`docs.github.com`
 - 覆盖页面：仓库、Issues、Pull Request、设置、通知、Codespaces、Explore、Wiki、Actions、Projects
-- 词典规模：14 个分册 / 1385 条界面词条
+- 词典规模：23 个分册 / 1836 条界面词条
 
 ## 安装
 

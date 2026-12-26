@@ -55,7 +55,9 @@ export const SKIP_ID_ENTITY_PATTERNS = [
   /donation-/,
   /payment-/,
   /billing-/,
-  /plan-/,
+  // 方案标签页 id 如 individual-plan-tab / business-plan-tab 属界面文案，
+  // 只有以编号结尾的方案实体才跳过
+  /plan-[a-z0-9-]*\d+$/i,
   /subscription-/,
   /license-/,
   /secret-/,

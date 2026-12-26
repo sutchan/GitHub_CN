@@ -83,7 +83,7 @@ export const SKIP_ID_TECHNICAL_PATTERNS = [
   /^listing-/,
   /^subscription-/,
   /^billing-/,
-  /^plan-/,
+  /^plan-.*\d+$/,
   /^usage-/,
   /^limits-/,
   /^quota-/,
