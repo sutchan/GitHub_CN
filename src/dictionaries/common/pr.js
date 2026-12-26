@@ -57,4 +57,5 @@ export const prDictionary = {
   'Pull request filters': '拉取请求筛选器',
   'Pull requests display density': '拉取请求显示密度',
   'No pull requests matched your search': '没有与搜索匹配的拉取请求',
+  'Learn more about searching and filtering pull requests.': '详细了解搜索和筛选拉取请求。',
 };

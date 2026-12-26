@@ -78,6 +78,11 @@ export const COUNT_PATTERN_RULES = [
     build: (m) => `${m[1]} / ${m[2]} 项任务`,
   },
   {
+    name: 'tasks-count',
+    re: new RegExp(`^(${COUNT_NUM})\\s+tasks?$`, 'i'),
+    build: (m) => `${m[1]} 项任务`,
+  },
+  {
     name: 'starred-this-repository',
     re: new RegExp(`^(${COUNT_NUM})\\s+users?\\s+starred\\s+this\\s+repository$`, 'i'),
     build: (m) => `${m[1]} 位用户星标了此仓库`,

@@ -111,7 +111,7 @@ export const SKIP_ID_TECHNICAL_PATTERNS = [
   /^milestone-/,
   /^label-/,
   // 构建/哈希类 id（如 commit 短号、打包生成的十六进制串）。
-  // 旧规则是 /\b\w+[0-9]\w*\b/，把 React useId 生成的 `_r_10_--label`
-  // 也当成技术 id 挡掉了，导致「设置 / 退出登录」等有词条的菜单项永不翻译
-  /[0-9a-f]{12,}/i,
+  // 只有整串都是十六进制哈希才跳过；Primer 随机标题 id 如
+  // `heading-3b67ae0f-cf38-4206-8209-85634a3a5525` 含有语义前缀，必须翻译
+  /^[0-9a-f]{12,}$/i,
 ];

@@ -135,6 +135,18 @@ export const PATTERN_RULES = [
     },
   },
   {
+    name: 'date-range',
+    re: new RegExp(
+      `^(${MONTH_NAMES})\\s+(\\d{1,2}),\\s*(\\d{4})\\s*[–—-]\\s*(${MONTH_NAMES})\\s+(\\d{1,2}),\\s*(\\d{4})$`,
+      'i',
+    ),
+    build: (m) => {
+      const from = formatFullDate(m[1], m[2], m[3]);
+      const to = formatFullDate(m[4], m[5], m[6]);
+      return from && to ? `${from} – ${to}` : null;
+    },
+  },
+  {
     name: 'full-date',
     re: new RegExp(`^(${MONTH_NAMES})\\s+(\\d{1,2})(?:st|nd|rd|th)?,\\s*(\\d{4})$`, 'i'),
     build: (m) => formatFullDate(m[1], m[2], m[3]),

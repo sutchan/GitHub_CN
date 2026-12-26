@@ -8,9 +8,12 @@
 /** 英文类数字串：可含千分位逗号 */
 const STATS_NUM = '[\\d,]+';
 
-/** Pulse 汇总句：Excluding merges, 1 author has pushed 37 commits to main and ... */
+/**
+ * Pulse 汇总句：Excluding merges, 1 author has pushed 37 commits to main and ...
+ * 数字与单位可能包在相邻的 strong/span 里，DOM 拼接后数字前没有空格
+ */
 const PULSE_SUMMARY_RE = new RegExp(
-  `^Excluding merges,\\s*(\\d+)\\s+authors?\\s+(?:has|have)\\s+pushed\\s+(${STATS_NUM})\\s+commits?\\s+to\\s+(\\S+)\\s+and\\s+(${STATS_NUM})\\s+commits?\\s+to all branches\\.$`,
+  `^Excluding\\s+merges,\\s*(\\d+)\\s+authors?\\s+(?:has|have)\\s+pushed\\s*(${STATS_NUM})\\s+commits?\\s+to\\s+(\\S+)\\s+and\\s*(${STATS_NUM})\\s+commits?\\s+to all branches\\.$`,
   'i',
 );
 
@@ -65,6 +68,14 @@ export const STATS_PATTERN_RULES = [
     name: 'author-count',
     re: new RegExp(`^(${STATS_NUM})\\s+authors?$`, 'i'),
     build: (m) => `${m[1]} 位作者`,
+  },
+  {
+    name: 'releases-published-by',
+    re: new RegExp(
+      `^(${STATS_NUM})\\s+releases?\\s+published\\s+by\\s+(${STATS_NUM})\\s+(?:person|people)$`,
+      'i',
+    ),
+    build: (m) => `由 ${m[2]} 人发布了 ${m[1]} 个发行版本`,
   },
   {
     name: 'file-count',

@@ -27,6 +27,7 @@ export const repoUiDictionary = {
   Dependencies: '依赖项',
   Bot: '机器人',
   Contributor: '贡献者',
+  Collaborator: '协作者',
   Member: '成员',
   Backlog: '待办',
   Active: '活跃',

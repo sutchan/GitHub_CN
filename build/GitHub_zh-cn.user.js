@@ -110,6 +110,10 @@ const selectorsConfig = {
     '.nav-item, .menu-item',
     // Primer ActionList 标签文本包在内部 div 里（Issues 侧栏：Issues / Assigned to me / …）
     'span[class*="ActionList-ItemLabel"] > div',
+    // Primer 新版类名（ActionListItem-label）同样会把标签文案包在 div 里（安全侧栏 Advisories 等）
+    'span[class*="ActionListItem-label"] > div',
+    // 页面副标题说明（如安全公告页 Subhead 描述整句）
+    '.Subhead-description',
     // 状态标签页 Open / Closed 文本包在 a[data-component="Text"] > div 里（issues / pulls / projects）
     'a[data-component="Text"] > div',
     // Pulse 统计卡片文本：`<div class="mt-2"><span>0</span> Active pull requests</div>`
@@ -122,6 +126,8 @@ const selectorsConfig = {
     'dialog, [role="dialog"], dialog div, [role="dialog"] div',
     // 定价 / Copilot 方案卡片的「包含内容：」小标题（裸 div，位于 summary > h3/h4 内）
     'div[data-testid="PricingOptions__featureListHeading"]',
+    // Highcharts 可见坐标轴标题（SVG <text>，如 Pulse 图表 Y 轴「Commits」）
+    'svg text.highcharts-axis-title',
   ],
   popupMenus: [
     '.dropdown-menu',
@@ -1049,10 +1055,16 @@ const repoDictionary = {
   'Clone URL for this wiki': '此 Wiki 的克隆 URL',
   'Copy to clipboard': '复制到剪贴板',
   "There aren't any published security advisories": '尚未发布任何安全公告',
+  Advisories: '安全公告',
+  'Security Advisories': '安全公告',
+  "View information about security vulnerabilities from this repository's maintainers.":
+    '查看此仓库维护者提供的安全漏洞信息。',
 
   // ===== 洞察（Pulse 等） =====
   Pulse: '脉冲',
   Contributors: '贡献者',
+  'Community standards': '社区准则',
+  'Code frequency': '代码频率',
   'Dependency graph': '依赖关系图',
   Network: '网络',
   'Period:': '周期：',
@@ -1149,6 +1161,7 @@ const prDictionary = {
   'Pull request filters': '拉取请求筛选器',
   'Pull requests display density': '拉取请求显示密度',
   'No pull requests matched your search': '没有与搜索匹配的拉取请求',
+  'Learn more about searching and filtering pull requests.': '详细了解搜索和筛选拉取请求。',
 };
 
 /**
@@ -1593,6 +1606,7 @@ const repoUiDictionary = {
   Dependencies: '依赖项',
   Bot: '机器人',
   Contributor: '贡献者',
+  Collaborator: '协作者',
   Member: '成员',
   Backlog: '待办',
   Active: '活跃',
@@ -3596,9 +3610,12 @@ function formatFullDate(monthName, day, year) {
 /** 英文类数字串：可含千分位逗号 */
 const STATS_NUM = '[\\d,]+';
 
-/** Pulse 汇总句：Excluding merges, 1 author has pushed 37 commits to main and ... */
+/**
+ * Pulse 汇总句：Excluding merges, 1 author has pushed 37 commits to main and ...
+ * 数字与单位可能包在相邻的 strong/span 里，DOM 拼接后数字前没有空格
+ */
 const PULSE_SUMMARY_RE = new RegExp(
-  `^Excluding merges,\\s*(\\d+)\\s+authors?\\s+(?:has|have)\\s+pushed\\s+(${STATS_NUM})\\s+commits?\\s+to\\s+(\\S+)\\s+and\\s+(${STATS_NUM})\\s+commits?\\s+to all branches\\.$`,
+  `^Excluding\\s+merges,\\s*(\\d+)\\s+authors?\\s+(?:has|have)\\s+pushed\\s*(${STATS_NUM})\\s+commits?\\s+to\\s+(\\S+)\\s+and\\s*(${STATS_NUM})\\s+commits?\\s+to all branches\\.$`,
   'i',
 );
 
@@ -3653,6 +3670,14 @@ const STATS_PATTERN_RULES = [
     name: 'author-count',
     re: new RegExp(`^(${STATS_NUM})\\s+authors?$`, 'i'),
     build: (m) => `${m[1]} 位作者`,
+  },
+  {
+    name: 'releases-published-by',
+    re: new RegExp(
+      `^(${STATS_NUM})\\s+releases?\\s+published\\s+by\\s+(${STATS_NUM})\\s+(?:person|people)$`,
+      'i',
+    ),
+    build: (m) => `由 ${m[2]} 人发布了 ${m[1]} 个发行版本`,
   },
   {
     name: 'file-count',
@@ -3815,6 +3840,11 @@ const COUNT_PATTERN_RULES = [
     name: 'tasks-progress',
     re: new RegExp(`^(${COUNT_NUM})\\s+of\\s+(${COUNT_NUM})\\s+tasks?$`, 'i'),
     build: (m) => `${m[1]} / ${m[2]} 项任务`,
+  },
+  {
+    name: 'tasks-count',
+    re: new RegExp(`^(${COUNT_NUM})\\s+tasks?$`, 'i'),
+    build: (m) => `${m[1]} 项任务`,
   },
   {
     name: 'starred-this-repository',
@@ -4057,6 +4087,29 @@ const EXTRA_PATTERN_RULES = [
     build: () => '使用',
   },
   {
+    name: 'by-prefix',
+    re: /^by$/i,
+    build: () => '由',
+  },
+  {
+    name: 'insights-heading',
+    re: /^Insights:\s*(.+)$/i,
+    build: (m) => `洞察：${m[1]}`,
+  },
+  {
+    name: 'was-state',
+    re: /^was\s+(merged|closed|opened|reopened)$/i,
+    build: (m) => {
+      const states = {
+        merged: '已合并',
+        closed: '已关闭',
+        opened: '已打开',
+        reopened: '已重新打开',
+      };
+      return states[String(m[1]).toLowerCase()] || null;
+    },
+  },
+  {
     name: 'view-prefix',
     re: /^View (.+)$/i,
     build: (m) => `查看 ${m[1]}`,
@@ -4214,6 +4267,18 @@ const PATTERN_RULES = [
     build: (m) => {
       const date = formatFullDate(m[1], m[2], m[3]);
       return date ? `更新于 ${date}` : null;
+    },
+  },
+  {
+    name: 'date-range',
+    re: new RegExp(
+      `^(${MONTH_NAMES})\\s+(\\d{1,2}),\\s*(\\d{4})\\s*[–—-]\\s*(${MONTH_NAMES})\\s+(\\d{1,2}),\\s*(\\d{4})$`,
+      'i',
+    ),
+    build: (m) => {
+      const from = formatFullDate(m[1], m[2], m[3]);
+      const to = formatFullDate(m[4], m[5], m[6]);
+      return from && to ? `${from} – ${to}` : null;
     },
   },
   {
@@ -5059,9 +5124,9 @@ const SKIP_ID_TECHNICAL_PATTERNS = [
   /^milestone-/,
   /^label-/,
   // 构建/哈希类 id（如 commit 短号、打包生成的十六进制串）。
-  // 旧规则是 /\b\w+[0-9]\w*\b/，把 React useId 生成的 `_r_10_--label`
-  // 也当成技术 id 挡掉了，导致「设置 / 退出登录」等有词条的菜单项永不翻译
-  /[0-9a-f]{12,}/i,
+  // 只有整串都是十六进制哈希才跳过；Primer 随机标题 id 如
+  // `heading-3b67ae0f-cf38-4206-8209-85634a3a5525` 含有语义前缀，必须翻译
+  /^[0-9a-f]{12,}$/i,
 ];
 
 /**
@@ -5093,6 +5158,8 @@ function hasSkipId(id) {
   if (!id) return false;
   // Highcharts 无障碍节点 id 带序号后缀（hc-linkto-...-0、highcharts-...-0），属于界面文案而非实体编号
   if (/^(?:hc-linkto-|highcharts-)/i.test(id)) return false;
+  // Primer 表单控件语义 id（如 repo-pulls-dashboard-filter-label）不是实体标识
+  if (/-label$/i.test(id)) return false;
   return SKIP_ID_PATTERNS.some((pattern) => pattern.test(id));
 }
 
@@ -5278,7 +5345,10 @@ function canTranslateUiText(node) {
   const host = node?.parentElement;
   if (!host || !isUiHost(host)) return false;
   if (isSkippedElement(host)) return false;
-  if (host.closest('code, pre, script, style, textarea, svg')) return false;
+  if (host.closest('code, pre, script, style, textarea')) return false;
+  // SVG 子树不翻，唯独 Highcharts 可见坐标轴标题属于界面文案
+  const svg = host.closest('svg');
+  if (svg && !host.matches('svg text.highcharts-axis-title')) return false;
   // 正文翻译开关关闭时，README / Issue 正文里的元素不再走界面文案通道
   if (isInsideContent(host) && !CONFIG.performance?.enableContentTranslation) return false;
   // 链接文字若是地址本身，翻译会让可读文字与 href 不一致
@@ -5460,7 +5530,7 @@ function reconcileTextNode(node) {
 const MAX_MERGED_TEXT_LENGTH = 120;
 /** 跨子元素模板的长度与节点数上限 */
 const MAX_PATTERN_TEXT_LENGTH = 160;
-const MAX_PATTERN_TEXT_NODES = 8;
+const MAX_PATTERN_TEXT_NODES = 16;
 const COMMENT_NODE = 8;
 
 /** 元素是否可作为整句翻译宿主 */

@@ -148,10 +148,16 @@ export const repoDictionary = {
   'Clone URL for this wiki': '此 Wiki 的克隆 URL',
   'Copy to clipboard': '复制到剪贴板',
   "There aren't any published security advisories": '尚未发布任何安全公告',
+  Advisories: '安全公告',
+  'Security Advisories': '安全公告',
+  "View information about security vulnerabilities from this repository's maintainers.":
+    '查看此仓库维护者提供的安全漏洞信息。',
 
   // ===== 洞察（Pulse 等） =====
   Pulse: '脉冲',
   Contributors: '贡献者',
+  'Community standards': '社区准则',
+  'Code frequency': '代码频率',
   'Dependency graph': '依赖关系图',
   Network: '网络',
   'Period:': '周期：',

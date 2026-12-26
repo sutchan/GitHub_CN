@@ -26,7 +26,7 @@ import { isInsideNavigation, isSkippedElement, isUiHost } from './policy.js';
 const MAX_MERGED_TEXT_LENGTH = 120;
 /** 跨子元素模板的长度与节点数上限 */
 const MAX_PATTERN_TEXT_LENGTH = 160;
-const MAX_PATTERN_TEXT_NODES = 8;
+const MAX_PATTERN_TEXT_NODES = 16;
 const COMMENT_NODE = 8;
 
 /** 元素是否可作为整句翻译宿主 */

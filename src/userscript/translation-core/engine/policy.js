@@ -102,7 +102,10 @@ export function canTranslateUiText(node) {
   const host = node?.parentElement;
   if (!host || !isUiHost(host)) return false;
   if (isSkippedElement(host)) return false;
-  if (host.closest('code, pre, script, style, textarea, svg')) return false;
+  if (host.closest('code, pre, script, style, textarea')) return false;
+  // SVG 子树不翻，唯独 Highcharts 可见坐标轴标题属于界面文案
+  const svg = host.closest('svg');
+  if (svg && !host.matches('svg text.highcharts-axis-title')) return false;
   // 正文翻译开关关闭时，README / Issue 正文里的元素不再走界面文案通道
   if (isInsideContent(host) && !CONFIG.performance?.enableContentTranslation) return false;
   // 链接文字若是地址本身，翻译会让可读文字与 href 不一致

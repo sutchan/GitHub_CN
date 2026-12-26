@@ -29,6 +29,29 @@ export const EXTRA_PATTERN_RULES = [
     build: () => '使用',
   },
   {
+    name: 'by-prefix',
+    re: /^by$/i,
+    build: () => '由',
+  },
+  {
+    name: 'insights-heading',
+    re: /^Insights:\s*(.+)$/i,
+    build: (m) => `洞察：${m[1]}`,
+  },
+  {
+    name: 'was-state',
+    re: /^was\s+(merged|closed|opened|reopened)$/i,
+    build: (m) => {
+      const states = {
+        merged: '已合并',
+        closed: '已关闭',
+        opened: '已打开',
+        reopened: '已重新打开',
+      };
+      return states[String(m[1]).toLowerCase()] || null;
+    },
+  },
+  {
     name: 'view-prefix',
     re: /^View (.+)$/i,
     build: (m) => `查看 ${m[1]}`,

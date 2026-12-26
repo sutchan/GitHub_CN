@@ -24,6 +24,10 @@ export const selectorsConfig = {
     '.nav-item, .menu-item',
     // Primer ActionList 标签文本包在内部 div 里（Issues 侧栏：Issues / Assigned to me / …）
     'span[class*="ActionList-ItemLabel"] > div',
+    // Primer 新版类名（ActionListItem-label）同样会把标签文案包在 div 里（安全侧栏 Advisories 等）
+    'span[class*="ActionListItem-label"] > div',
+    // 页面副标题说明（如安全公告页 Subhead 描述整句）
+    '.Subhead-description',
     // 状态标签页 Open / Closed 文本包在 a[data-component="Text"] > div 里（issues / pulls / projects）
     'a[data-component="Text"] > div',
     // Pulse 统计卡片文本：`<div class="mt-2"><span>0</span> Active pull requests</div>`
@@ -36,6 +40,8 @@ export const selectorsConfig = {
     'dialog, [role="dialog"], dialog div, [role="dialog"] div',
     // 定价 / Copilot 方案卡片的「包含内容：」小标题（裸 div，位于 summary > h3/h4 内）
     'div[data-testid="PricingOptions__featureListHeading"]',
+    // Highcharts 可见坐标轴标题（SVG <text>，如 Pulse 图表 Y 轴「Commits」）
+    'svg text.highcharts-axis-title',
   ],
   popupMenus: [
     '.dropdown-menu',
