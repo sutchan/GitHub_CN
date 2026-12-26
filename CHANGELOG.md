@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.5.1] - 2026-12-26
+
+### Changed（配置窗口布局优化）
+- **信息架构**：配置面板由 5 个零散分组整合为「页面语言 / 翻译设置 / 性能监控」三组；5 个开关保留原 id 与保存语义，主开关「翻译页面内容」整行展示，其余 4 项两列对齐；面板宽 600px，头部与底部固定、内容区自适应滚动。
+- **性能监控**：指标改 2×2 均分网格（标签左、等宽数字右），明细改两列网格（末行奇数列跨两列），操作按钮等分两列；去掉分组卡内多余虚线与 emoji 标题。
+- **视觉与无障碍**：建立限定在遮罩内的 GitHub 深色设计令牌（统一表面 / 边框 / 文字 / 绿色强调 / 焦点环），复选框启用深色配色；新增 `dialog` / `aria-modal` / 按钮语义化 id、`prefers-reduced-motion` 降级；修复保存按钮绿色被基础规则覆盖、未选复选框呈浅色方框、悬浮工具条压住弹窗（层级）的问题。
+- **模块拆分**：新增 `ui/styles/configUI/metrics.js` 承载性能面板样式，`base.js` / `components.js` / `buttons.js` 按外壳、内容、操作区职责重写，`views` 保持 ≤200 行；`dom.js` 支持分区 id 与行扩展 class；`perfPanel.js` 去除内联样式并补按钮类型。
+- **验证**：无头 Chrome 桌面 1280×900 与窄屏 414×820 截图核对（面板 600px / 窄屏 394px，无裁切）；合成页面 19 项断言全通过（dialog 语义、3 分区、5 开关 id、4 指标格、5 明细行、面板中英文切换与还原、保存 / 重置持久化、刷新指标、关闭）；`lint` 0 error / 0 warning，`format:check`、`lint:length`、`typecheck`、`validate` 与文档门禁通过。
+- **版本与文档**：7 个槽位升至 `2.5.1` 并重建 `build/GitHub_zh-cn.user.js`（367.05 KB，`@version 2.5.1`）；同步 `README.md`、`llms.txt`、`docs/README.md`、`docs/STATE.md`、`docs/tasks.md`（T74 目标升至 v2.5.1）、`PROMPT.md`、`docs/project.md`（源码 218 文件 / 17925 行、用户脚本 74 文件 / 6466 行、纳入模块 111、产物 367.05 KB）、`docs/wiki/Home.md`；按用户选择仅本地提交，未推送。
+
 ## [2.5.0] - 2026-12-26
 
 ### Added（悬浮工具优化与中英文切换）

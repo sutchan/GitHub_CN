@@ -1,11 +1,12 @@
 # 项目接力状态（Handoff State）
 
-> 版本：**v2.5.0** ｜ 更新日期：2026-12-26 ｜ 配套：[tasks.md](./tasks.md)（唯一活动任务清单）、[tasks-done.md](./tasks-done.md)（已交付归档）
+> 版本：**v2.5.1** ｜ 更新日期：2026-12-26 ｜ 配套：[tasks.md](./tasks.md)（唯一活动任务清单）、[tasks-done.md](./tasks-done.md)（已交付归档）
 
 > 本文件仅记录**当前状态**：上轮做了什么、下一步、已知坑。禁止在此维护任务清单、已完成项或历史进度日志；历史日志归入 `tasks-done.md`。接力执行规则见根目录 [`PROMPT.md`](../PROMPT.md)。
 
 ## 上轮完成
 
+- 2026-12-26：优化配置窗口布局设计（版本升至 `2.5.1`，7 槽位同步并重建产物 367.05 KB）：面板由 5 个分组整合为「页面语言 / 翻译设置 / 性能监控」三区，宽 600px、头尾固定内容滚动；性能指标改 2×2 均分网格 + 两列明细；新增 `styles/configUI/metrics.js` 并重写 `base.js` / `components.js` / `buttons.js`（GitHub 深色令牌、`color-scheme: dark`、`prefers-reduced-motion`、`focus-visible`），`renderer.js` / `dom.js` / `perfPanel.js` / `configUI/index.js` 补语义化 id 与 dialog 语义，修复保存按钮被基础样式覆盖、未选复选框浅色方框与悬浮工具条层级压住弹窗；`lint` 0 error / 0 warning，`format:check`、`lint:length`、`typecheck`、`validate` 与文档门禁通过；无头 Chrome 桌面 1280×900 / 窄屏 414×820 截图核对与合成页面 19 项交互断言全通过；同步文档并按用户选择仅本地提交，未推送。注：本轮期间并行会话以 `8c7ff36`（提交信息误标 2.4.7）与 `d35e7f2` 提前提交了布局文件与按钮元素 ID，本次提交补齐版本与文档同步。
 - 2026-12-26：优化页面悬浮工具并新增中英文切换（版本升至 `2.5.0`，7 槽位同步并重建产物 361.82 KB）：悬浮入口球上方新增「中 / EN」语言切换胶囊（`#github-i18n-language-toggle`），入口球保留拖动与位置记忆；新增 `core/languageMode.js`（`localStorage` 键 `github-i18n-language-mode`，默认 `zh`）、`translation-core/restoreOriginals.js`（还原文本节点、`placeholder` / `title` / `aria-label` / `data-content` 与 `<relative-time lang>`）、`engine/relativeTime.js`、`ui/configUI/languageSwitch.js`、`settingsForm.js`、`styles/configUI/floating.js`，全部对账入口加 `isTranslationEnabled()` 守卫；配置面板顶部新增「页面语言」分段（中文译文 / English 原文），脚本菜单新增「切换中文 / English」；`translationCore.applyLanguageMode()` 由装配根经 `configUI.setLanguageAction()` 注入；`lint` 0 error / 0 warning，`format:check`、`lint:length`、`typecheck`、`validate` 及文档门禁通过，无头 Chrome 合成页面 29 项断言全通过；同步 README / llms / docs/README / docs/project / docs/architecture / wiki / tasks / PROMPT；按用户选择仅本地提交，未推送。
 - 2026-12-26：文档校准与发布同步清单（版本升至 `2.4.7`，7 槽位同步并重建产物 343.02 KB）：精确 T74 待推送状态——`origin/main` 与 Release 仍为 v2.4.4（`6810720`），本地领先 8 个提交（`5fdee1c` / `78b4d51` / `430c584` / `7ee4097` / `44b4507` / `bf7104b` / `90246e4` / 本次 v2.4.7 文档校准提交），T74 目标版本更新为 v2.4.7；`docs/release-process.md` 新增 §4.5 每版 GreasyFork 同步闭环清单（推送 `main` → 等待 CI `release` → 校验远端 raw 产物 `@version` → GF 配置自动同步或 §4.2 手动上传 → 复核与归档）；登录态实机复验仓库设置页的脚本 `.tmp/verify-settings.mjs` 已就绪（等待用户在本机 9333 端口 Chrome 登录 GitHub 管理员账号后执行）；按用户选择仅本地提交，未推送。
 - 2026-12-26：翻译仓库设置页及子页（词典 2010 → 2295，28 分册）：新增 4 个分册 `repoSettings`（68）/ `repoSettingsProtection`（76）/ `repoSettingsAutomation`（80）/ `repoSettingsPages`（61）共 285 条，覆盖仓库设置常规、访问与审核、分支保护、规则集、标签保护、部署密钥、Actions、运行器、Webhook、环境、密钥与变量、Pages、安全扩展与 GitHub 应用；同步校准权限角色词条（Read → 读取、Write → 写入）并补充 Triage / Maintain / Admin；登记 `registry.js`；基线刷新 2295；合成 DOM 实测 285/285 命中；真实 `github.com/sutchan/GitHub_CN/settings` 需仓库管理员登录（匿名请求经代理返回 404、本机无 GitHub 登录态）未实机复验；版本升至 `2.4.6`（7 槽位同步并重建产物 343.02 KB），文档同步；按用户选择仅本地提交，未推送。
@@ -38,7 +39,7 @@
 
 ## 下一步
 
-1. **T74 剩余人工步骤**：`origin/main` 与 Release 仍为 v2.4.4（`6810720`），本机 v2.5.0 按用户选择仅本地提交、尚未推送——本地领先 `origin/main` 9 个提交：`5fdee1c`（v2.4.5 安全页词典与选择器）/ `78b4d51` / `430c584`（v2.4.5 版本与文档）/ `7ee4097` / `44b4507` / `bf7104b`（v2.4.6 仓库设置页词典与版本）/ `90246e4`（权限角色词条校准）/ `dff5d01`（v2.4.7 文档校准）/ 本次 v2.5.0 悬浮工具与中英文切换提交；待推送 `main` 并确认 raw 产物 `@version 2.5.0` 与 Release v2.5.0 生成后，由你在 GreasyFork 网页端登录后「管理 → 源代码同步」填写 `https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js`（完整闭环步骤见 `docs/release-process.md` §4.5；旧名 `GitHub_Chinese` 会重定向；2026-12-25 复核 curl 与内置浏览器均显示「登录」、无可用登录态，代配置已停止），配置后复核 GF 脚本页版本与安装直链生效；登录态实机复验仓库设置页的脚本 `.tmp/verify-settings.mjs` 仍等待用户在本机 9333 端口 Chrome 登录 GitHub 管理员账号后执行。
+1. **T74 剩余人工步骤**：`origin/main` 与 Release 仍为 v2.4.4（`6810720`），本机 v2.5.1 按用户选择仅本地提交、尚未推送——本地领先 `origin/main` 12 个提交：`5fdee1c`（v2.4.5 安全页词典与选择器）/ `78b4d51` / `430c584`（v2.4.5 版本与文档）/ `7ee4097` / `44b4507` / `bf7104b`（v2.4.6 仓库设置页词典与版本）/ `90246e4`（权限角色词条校准）/ `dff5d01`（v2.4.7 文档校准）/ `04b3db2`（v2.5.0 悬浮工具与中英文切换）/ `8c7ff36`（v2.5.1 面板布局样式）/ `d35e7f2`（配置面板按钮元素 ID）/ 本次 v2.5.1 版本与文档提交；待推送 `main` 并确认 raw 产物 `@version 2.5.1` 与 Release v2.5.1 生成后，由你在 GreasyFork 网页端登录后「管理 → 源代码同步」填写 `https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js`（完整闭环步骤见 `docs/release-process.md` §4.5；旧名 `GitHub_Chinese` 会重定向；2026-12-25 复核 curl 与内置浏览器均显示「登录」、无可用登录态，代配置已停止），配置后复核 GF 脚本页版本与安装直链生效；登录态实机复验仓库设置页的脚本 `.tmp/verify-settings.mjs` 仍等待用户在本机 9333 端口 Chrome 登录 GitHub 管理员账号后执行。
 2. 按 `docs/tasks.md` 取第一条「未完成且未被阻塞」的任务；只剩待拍板项时停下如实汇报，不自行造任务；需用户拍板时用弹窗选项给出 2~4 个互斥方案，等待明确选择。
 
 ## 已知坑
