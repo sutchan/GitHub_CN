@@ -146,4 +146,10 @@ export const exploreDictionary = {
   'Date range': '日期范围',
   'Built by': '构建者',
   Any: '不限',
+  'Spoken language:': '口语语言：',
+  'Language:': '语言：',
+  'Filter spoken languages': '筛选口语语言',
+  'Filter languages': '筛选语言',
+  'Type or choose a spoken language': '输入或选择口语语言',
+  'Type or choose a language': '输入或选择语言',
 };

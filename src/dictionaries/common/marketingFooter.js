@@ -40,4 +40,5 @@ export const marketingFooterDictionary = {
   'Go to GitHub homepage': '前往 GitHub 首页',
   'Legal and Resource Links': '法律与资源链接',
   "GitHub's Social Media Links": 'GitHub 社交媒体链接',
+  'GitHub’s organization on GitHub': 'GitHub 在 GitHub 上的组织',
 };

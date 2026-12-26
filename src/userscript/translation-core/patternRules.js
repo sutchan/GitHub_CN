@@ -11,6 +11,7 @@ import { MONTH_NAMES, monthNumber, formatMonthDay, formatFullDate } from './patt
 import { STATS_PATTERN_RULES } from './patternRulesStats.js';
 import { COUNT_PATTERN_RULES } from './patternRulesCounts.js';
 import { PAGE_PATTERN_RULES } from './patternRulesPages.js';
+import { EXTRA_PATTERN_RULES } from './patternRulesExtra.js';
 
 /** 英文类数字串：可含千分位逗号 */
 const NUM = '[\\d,]+';
@@ -163,4 +164,5 @@ export const PATTERN_RULES = [
   },
   ...COUNT_PATTERN_RULES,
   ...PAGE_PATTERN_RULES,
+  ...EXTRA_PATTERN_RULES,
 ];

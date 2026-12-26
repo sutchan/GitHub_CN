@@ -49,4 +49,27 @@ export const docsSiteDictionary = {
   'Still need help': '仍需要帮助？',
   'Ask the GitHub community': '向 GitHub 社区提问',
   'Expert services': '专家服务',
+
+  // ===== 文档站导航与搜索补充 =====
+  'Search Docs': '搜索文档',
+  'Search for anything...': '搜索任何内容...',
+  Menu: '菜单',
+  'Markdown version': 'Markdown 版本',
+  'Metadata + markdown in JSON format': 'JSON 格式的元数据 + Markdown',
+  'LLM-friendly index of all GitHub Docs content': '适用于 LLM 的全部 GitHub 文档内容索引',
+  '(external site)': '（外部站点）',
+  'Account and profile': '账户和资料',
+  'Subscriptions & notifications': '订阅和通知',
+  'Billing and payments': '账单和支付',
+  'GitHub Discussions': 'GitHub 讨论',
+  'Search on GitHub': '在 GitHub 上搜索',
+  'Contribute to GitHub Docs': '为 GitHub 文档做出贡献',
+  'More docs': '更多文档',
+  'Back to top': '返回顶部',
+  'Help and support': '帮助和支持',
+  'Help us make GitHub Docs great!': '帮助我们完善 GitHub 文档！',
+  "All docs are open source. See something that's wrong or unclear? Submit a pull request.":
+    '所有文档都是开源的。发现错误或不清楚之处？提交拉取请求。',
+  'Contact support': '联系支持',
+  'Free, Pro, & Team': '免费版、Pro 版和团队版',
 };

@@ -34,4 +34,6 @@ export const repoUiDictionary = {
   opened: '打开了',
   'In review': '审核中',
   Draft: '草稿',
+  'Copy code to clipboard': '复制代码到剪贴板',
+  'Sort by': '排序方式',
 };

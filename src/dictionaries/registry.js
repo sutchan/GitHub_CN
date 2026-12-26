@@ -19,6 +19,7 @@ import { exploreDictionary } from './explore.js';
 import { marketplaceDictionary } from './marketplace.js';
 import { docsSiteDictionary } from './docsSite.js';
 import { marketingPagesDictionary } from './marketingPages.js';
+import { pricingCopilotDictionary } from './pricingCopilot.js';
 import { settingsProfileDictionary } from './settingsProfile.js';
 import { settingsPreferencesDictionary } from './settingsPreferences.js';
 import { settingsSecurityDictionary } from './settingsSecurity.js';
@@ -46,6 +47,7 @@ export const DICTIONARY_PARTS = [
   { group: 'page', name: 'marketplace', dict: marketplaceDictionary },
   { group: 'page', name: 'docsSite', dict: docsSiteDictionary },
   { group: 'page', name: 'marketingPages', dict: marketingPagesDictionary },
+  { group: 'page', name: 'pricingCopilot', dict: pricingCopilotDictionary },
   { group: 'page', name: 'settingsProfile', dict: settingsProfileDictionary },
   { group: 'page', name: 'settingsPreferences', dict: settingsPreferencesDictionary },
   { group: 'page', name: 'settingsSecurity', dict: settingsSecurityDictionary },

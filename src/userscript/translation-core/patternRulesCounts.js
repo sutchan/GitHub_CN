@@ -92,4 +92,14 @@ export const COUNT_PATTERN_RULES = [
     re: new RegExp(`^(${COUNT_NUM})\\s+branches$`, 'i'),
     build: (m) => `${m[1]} 个分支`,
   },
+  {
+    name: 'checks-passing',
+    re: /^(\d+)\/(\d+) checks? passing$/i,
+    build: (m) => `${m[1]}/${m[2]} 项检查通过`,
+  },
+  {
+    name: 'linked-issues-for-pull-request',
+    re: new RegExp(`^(${COUNT_NUM})\\s+linked issues? for pull requests? (.+)$`, 'i'),
+    build: (m) => `${m[1]} 个关联问题，对应拉取请求 ${m[2]}`,
+  },
 ];

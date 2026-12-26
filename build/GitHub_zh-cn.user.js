@@ -1598,6 +1598,8 @@ const repoUiDictionary = {
   opened: '打开了',
   'In review': '审核中',
   Draft: '草稿',
+  'Copy code to clipboard': '复制代码到剪贴板',
+  'Sort by': '排序方式',
 };
 
 /**
@@ -1652,6 +1654,7 @@ const marketingFooterDictionary = {
   'Go to GitHub homepage': '前往 GitHub 首页',
   'Legal and Resource Links': '法律与资源链接',
   "GitHub's Social Media Links": 'GitHub 社交媒体链接',
+  'GitHub’s organization on GitHub': 'GitHub 在 GitHub 上的组织',
 };
 
 /**
@@ -1802,6 +1805,12 @@ const exploreDictionary = {
   'Date range': '日期范围',
   'Built by': '构建者',
   Any: '不限',
+  'Spoken language:': '口语语言：',
+  'Language:': '语言：',
+  'Filter spoken languages': '筛选口语语言',
+  'Filter languages': '筛选语言',
+  'Type or choose a spoken language': '输入或选择口语语言',
+  'Type or choose a language': '输入或选择语言',
 };
 
 /**
@@ -1823,6 +1832,38 @@ const marketplaceDictionary = {
   'Marketplace categories': '应用市场分类',
   'Marketplace navigation': '应用市场导航',
   'View recommended or recent marketplace listings navigation': '查看推荐或最近的应用市场列表导航',
+
+  // ===== 分类与列表补充 =====
+  'All apps': '所有应用',
+  'Agent apps': '智能体应用',
+  'AI Assisted': 'AI 辅助',
+  'API management': 'API 管理',
+  'Backup Utilities': '备份工具',
+  Chat: '聊天',
+  'Code Scanning Ready': '支持代码扫描',
+  'Container CI': '容器 CI',
+  'Continuous integration': '持续集成',
+  'Dependency management': '依赖项管理',
+  Deployment: '部署',
+  'Deployment Protection Rules': '部署保护规则',
+  'Desktop tools': '桌面工具',
+  IDEs: 'IDE',
+  Learning: '学习',
+  Localization: '本地化',
+  Mobile: '移动端',
+  'Mobile CI': '移动端 CI',
+  Monitoring: '监控',
+  'Open Source management': '开源管理',
+  Publishing: '发布',
+  Reporting: '报告',
+  Sustainability: '可持续发展',
+  Testing: '测试',
+  'Time tracking': '时间跟踪',
+  Utilities: '实用工具',
+  'All actions': '所有操作',
+  'Game CI': '游戏 CI',
+  'Search for apps and actions': '搜索应用和操作',
+  'View recommended or recent marketplace listings': '查看推荐或最近的应用市场列表',
 };
 
 /**
@@ -1876,6 +1917,29 @@ const docsSiteDictionary = {
   'Still need help': '仍需要帮助？',
   'Ask the GitHub community': '向 GitHub 社区提问',
   'Expert services': '专家服务',
+
+  // ===== 文档站导航与搜索补充 =====
+  'Search Docs': '搜索文档',
+  'Search for anything...': '搜索任何内容...',
+  Menu: '菜单',
+  'Markdown version': 'Markdown 版本',
+  'Metadata + markdown in JSON format': 'JSON 格式的元数据 + Markdown',
+  'LLM-friendly index of all GitHub Docs content': '适用于 LLM 的全部 GitHub 文档内容索引',
+  '(external site)': '（外部站点）',
+  'Account and profile': '账户和资料',
+  'Subscriptions & notifications': '订阅和通知',
+  'Billing and payments': '账单和支付',
+  'GitHub Discussions': 'GitHub 讨论',
+  'Search on GitHub': '在 GitHub 上搜索',
+  'Contribute to GitHub Docs': '为 GitHub 文档做出贡献',
+  'More docs': '更多文档',
+  'Back to top': '返回顶部',
+  'Help and support': '帮助和支持',
+  'Help us make GitHub Docs great!': '帮助我们完善 GitHub 文档！',
+  "All docs are open source. See something that's wrong or unclear? Submit a pull request.":
+    '所有文档都是开源的。发现错误或不清楚之处？提交拉取请求。',
+  'Contact support': '联系支持',
+  'Free, Pro, & Team': '免费版、Pro 版和团队版',
 };
 
 /**
@@ -1918,6 +1982,166 @@ const marketingPagesDictionary = {
   'Get sponsored': '获得赞助',
   'Frequently Asked Questions': '常见问题',
   'Select your plan': '选择您的方案',
+
+  // ===== 首页 / 营销页补充 =====
+  'Product walkthrough chapters': '产品演示章节',
+  'Pause the product walkthrough': '暂停产品演示',
+  'GitHub Copilot desktop interface': 'GitHub Copilot 桌面界面',
+  'Testimonial navigation': '客户评价导航',
+  'Review changes': '审查更改',
+  'Direct the fix': '指导修复',
+  'Check the results': '检查结果',
+  'Approve and merge': '批准并合并',
+  'See it shipped': '查看发布',
+  'Enter your email': '输入您的电子邮箱',
+  'Start for free': '免费开始',
+  'Start Enterprise free trial': '开始企业版免费试用',
+  'See plans and pricing': '查看方案和定价',
+  'Download GitHub Copilot app': '下载 GitHub Copilot 应用',
+  'Copilot Fusion selects or combines models to balance quality, speed, and cost for the task.':
+    'Copilot Fusion 会根据任务选择或组合模型，以平衡质量、速度和成本。',
+  'Repository hosting, code review, and collaboration': '仓库托管、代码审查和协作',
+  'AI coding agent for tasks, projects, and automated work':
+    '用于任务、项目和自动化工作的 AI 编码智能体',
+  'More ways to use GitHub': '更多使用 GitHub 的方式',
+  'Quality analysis, fixes, and enforcement': '质量分析、修复和执行',
+  'Vulnerability detection and response': '漏洞检测和响应',
+  'Secret scanning and leak prevention': '机密信息扫描和泄露防护',
+  'Cloud development environments': '云端开发环境',
+  'public and open source repositories': '公共和开源仓库',
+  "GitHub is one of the de facto tools that engineers want to use, and because of that, we don't have long, expensive onboarding periods or productivity gaps.":
+    'GitHub 是工程师们想要使用的标准工具之一，因此我们没有漫长而昂贵的入职培训期，也不会出现生产力断层。',
+  'Every project adds something new to the community. Explore what developers are building across GitHub, then create an account and contribute your own.':
+    '每个项目都为社区带来新内容。探索开发者在 GitHub 上构建的作品，然后创建账户并贡献您自己的项目。',
+  'How to manage cookie preferences': '如何管理 Cookie 偏好设置',
+  'Privacy Statement': '隐私声明',
+  'Third-Party Cookies': '第三方 Cookie',
+  Accept: '接受',
+  Reject: '拒绝',
+  'All features': '所有功能',
+  'Community Forum': '社区论坛',
+  'What is Git?': '什么是 Git？',
+};
+
+/**
+ * 营销页词典 — Pricing / Copilot 文案
+ * @file src/dictionaries/pricingCopilot.js
+ */
+
+const pricingCopilotDictionary = {
+  // ===== Pricing 方案与对比表 =====
+  Includes: '包含',
+  'Compare plans': '对比方案',
+  'Start free for 30 days': '免费试用 30 天',
+  'Try the Copilot-powered platform': '体验由 Copilot 驱动的平台',
+  'The basics for individuals and organizations': '面向个人和组织的基础功能',
+  'Create a free organization': '创建免费组织',
+  'Unlimited public/private repositories': '无限公共/私有仓库',
+  'Dependabot security and version updates': 'Dependabot 安全和版本更新',
+  'Advanced collaboration for individuals and organizations': '面向个人和组织的高级协作',
+  'Continue with Team': '继续使用团队版',
+  'Everything from Free, plus:': '免费版的所有功能，外加：',
+  'Everything from Team, plus:': '团队版的所有功能，外加：',
+  'Everything in Free and:': '免费版的所有功能，外加：',
+  'Everything in Pro and:': 'Pro 版的所有功能，外加：',
+  'Everything in Pro+ and:': 'Pro+ 版的所有功能，外加：',
+  'Access to GitHub Codespaces': '访问 GitHub 代码空间',
+  'Repository rules': '仓库规则',
+  'Multiple reviewers in pull requests': '拉取请求中的多位审核者',
+  'Required reviewers': '必需的审核者',
+  'Pages and Wikis': 'Pages 和 Wiki',
+  'Environment deployment branches and secrets': '环境部署分支和机密信息',
+  'Web-based support': '基于 Web 的支持',
+  'AI-powered development, governed at enterprise scale': 'AI 驱动的开发，按企业规模治理',
+  'Start a free trial': '开始免费试用',
+  'Contact Sales': '联系销售',
+  'GitHub Enterprise now includes access to GitHub Copilot.':
+    'GitHub Enterprise 现已包含 GitHub Copilot 访问权限。',
+  'GitHub Copilot access': 'GitHub Copilot 访问权限',
+  'Agent governance': '智能体治理',
+  'Data residency': '数据驻留',
+  'Enterprise Managed Users': '企业托管用户',
+  'User provisioning through SCIM': '通过 SCIM 配置用户',
+  'Enterprise accounts to centrally manage multiple organizations':
+    '企业账户，用于集中管理多个组织',
+  'Environment protection rules': '环境保护规则',
+  'Audit Log API': '审计日志 API',
+  'SAML single sign-on': 'SAML 单点登录',
+  'Advanced auditing': '高级审计',
+  'Exclusive add-on': '专属附加组件',
+  'Additional add-ons': '其他附加组件',
+  'See pricing': '查看定价',
+  'See pricing details': '查看定价详情',
+  'Collapse all features': '折叠所有功能',
+  'Join for free': '免费加入',
+  'Show description': '显示说明',
+  'Public repositories': '公共仓库',
+  'Private repositories': '私有仓库',
+  'Repository insights': '仓库洞察',
+  'Automatic code review assignment': '自动代码审查分配',
+  Collaboration: '协作',
+  'Collaborators for private repositories': '私有仓库的协作者',
+  'Organization and team management': '组织和团队管理',
+  'Multiple issue assignees': '多个问题负责人',
+  'Push protection': '推送保护',
+  'Secret scanning': '机密信息扫描',
+  'Provider patterns': '提供商模式',
+  'For individuals': '面向个人',
+  'For businesses': '面向企业',
+  "What's included:": '包含内容：',
+  'per user / month': '每位用户/月',
+  'Unlimited code completion and next edit suggestions': '无限代码补全和下次编辑建议',
+  'Audit logs': '审计日志',
+  'Best value': '最超值',
+  'Priority access to new models and features': '优先访问新模型和新功能',
+  'Compare all plan features': '对比所有方案功能',
+  'Responsible AI': '负责任的 AI',
+  'Used by more than 90% of the Fortune 100': '《财富》100 强中超过 90% 在使用',
+  'Pricing plans': '定价方案',
+
+  // ===== Copilot 产品页 =====
+  'What is GitHub Copilot?': '什么是 GitHub Copilot？',
+  'See how it works': '查看工作原理',
+  'Get GitHub Copilot': '获取 GitHub Copilot',
+  'Extend Copilot': '扩展 Copilot',
+  FAQ: '常见问题',
+  'Use cases': '使用场景',
+  Changelog: '更新日志',
+  'See Copilot in action': '查看 Copilot 实际效果',
+  'Copilot use cases': 'Copilot 使用场景',
+  'Get the most out of GitHub Copilot': '充分利用 GitHub Copilot',
+  'Start with your repository': '从您的仓库开始',
+  'Add your instructions': '添加您的指令',
+  'Connect your services': '连接您的服务',
+  'Find more tools': '查看更多工具',
+  'Get hands-on training with the Copilot App': '通过 Copilot 应用获得实操培训',
+  Announcement: '公告',
+  'Anchored navigation': '锚点导航',
+  'Pause video': '暂停视频',
+  'Open in IDE': '在 IDE 中打开',
+  'GitHub Copilot App download options': 'GitHub Copilot 应用下载选项',
+  'Copilot CLI install options': 'Copilot CLI 安装选项',
+  'GitHub Copilot benchmarks': 'GitHub Copilot 基准测试',
+  'Choose your model': '选择您的模型',
+  'Add cloud or local models': '添加云端或本地模型',
+  'Connect your models': '连接您的模型',
+  'Add instructions or skills': '添加指令或技能',
+  'Use repository context': '使用仓库上下文',
+  'Discover tools': '发现工具',
+  'Run tasks in parallel': '并行运行任务',
+  'Continue work across surfaces': '跨平台继续工作',
+  'Automate recurring work': '自动化重复工作',
+  'Review local changes': '审查本地更改',
+  'Review pull requests': '审查拉取请求',
+  'Use the right model for each task': '为每项任务选择合适的模型',
+  'Let Copilot choose': '让 Copilot 选择',
+  'Start from an issue or pull request': '从问题或拉取请求开始',
+  'Work with Copilot from task to merge': '使用 Copilot 完成从任务到合并的全过程',
+  'Explore agent delegation': '探索智能体委派',
+  'Explore Copilot surfaces': '探索 Copilot 使用界面',
+  'Create an automation': '创建自动化',
+  'Review a change': '审查更改',
+  'See plans & pricing': '查看方案和定价',
 };
 
 /**
@@ -2680,6 +2904,7 @@ const DICTIONARY_PARTS = [
   { group: 'page', name: 'marketplace', dict: marketplaceDictionary },
   { group: 'page', name: 'docsSite', dict: docsSiteDictionary },
   { group: 'page', name: 'marketingPages', dict: marketingPagesDictionary },
+  { group: 'page', name: 'pricingCopilot', dict: pricingCopilotDictionary },
   { group: 'page', name: 'settingsProfile', dict: settingsProfileDictionary },
   { group: 'page', name: 'settingsPreferences', dict: settingsPreferencesDictionary },
   { group: 'page', name: 'settingsSecurity', dict: settingsSecurityDictionary },
@@ -3434,6 +3659,16 @@ const COUNT_PATTERN_RULES = [
     re: new RegExp(`^(${COUNT_NUM})\\s+branches$`, 'i'),
     build: (m) => `${m[1]} 个分支`,
   },
+  {
+    name: 'checks-passing',
+    re: /^(\d+)\/(\d+) checks? passing$/i,
+    build: (m) => `${m[1]}/${m[2]} 项检查通过`,
+  },
+  {
+    name: 'linked-issues-for-pull-request',
+    re: new RegExp(`^(${COUNT_NUM})\\s+linked issues? for pull requests? (.+)$`, 'i'),
+    build: (m) => `${m[1]} 个关联问题，对应拉取请求 ${m[2]}`,
+  },
 ];
 
 /**
@@ -3544,12 +3779,12 @@ const PAGE_PATTERN_RULES = [
   },
   {
     name: 'member-of-organization',
-    re: /^This user is a member of the (.+) organization$/i,
+    re: /^This user is a member of the (.+) organization\.?$/i,
     build: (m) => `此用户是 ${m[1]} 组织的成员`,
   },
   {
     name: 'previously-committed-repository',
-    re: /^This user has previously committed to the (.+) repository$/i,
+    re: /^This user has previously committed to the (.+) repository\.?$/i,
     build: (m) => `此用户曾向 ${m[1]} 仓库提交过`,
   },
   {
@@ -3616,6 +3851,61 @@ const PAGE_PATTERN_RULES = [
     name: 'select-language-current',
     re: /^Select language:\s*current language is (.+)$/i,
     build: (m) => `选择语言：当前语言为 ${m[1]}`,
+  },
+];
+
+/**
+ * 属性 / 标签类动态文案规则表
+ * @file src/userscript/translation-core/patternRulesExtra.js
+ * @description 文件列表属性、视图链接、筛选与赞助等带变量的短标签；
+ *   由 patternRules.js 合并进主规则表。
+ */
+
+/** 审查筛选值 → 中文 */
+const REVIEW_LABELS = {
+  approved: '已批准',
+  'changes requested': '已请求更改',
+  'review required': '需要审查',
+  'requested changes': '已请求更改',
+  dismissed: '已忽略',
+};
+
+const EXTRA_PATTERN_RULES = [
+  {
+    name: 'filter-by-review',
+    re: /^Filter by review:\s*(.+)$/i,
+    build: (m) => {
+      const label = REVIEW_LABELS[String(m[1]).trim().toLowerCase()];
+      return label ? `按审查筛选：${label}` : null;
+    },
+  },
+  {
+    name: 'view-prefix',
+    re: /^View (.+)$/i,
+    build: (m) => `查看 ${m[1]}`,
+  },
+  {
+    name: 'sponsor-prefix',
+    re: /^Sponsor @(.+)$/i,
+    build: (m) => `赞助 @${m[1]}`,
+  },
+  {
+    name: 'go-to-page',
+    re: /^Go to (.+) page$/i,
+    build: (m) => `前往 ${m[1]} 页面`,
+  },
+  {
+    name: 'file-entry-label',
+    re: /^(.+), \((Directory|File)\)$/i,
+    build: (m) => {
+      const kind = String(m[2]).toLowerCase() === 'directory' ? '目录' : '文件';
+      return `${m[1]}（${kind}）`;
+    },
+  },
+  {
+    name: 'footnote-number',
+    re: /^Footnote (\d+)$/i,
+    build: (m) => `脚注 ${m[1]}`,
   },
 ];
 
@@ -3779,6 +4069,7 @@ const PATTERN_RULES = [
   },
   ...COUNT_PATTERN_RULES,
   ...PAGE_PATTERN_RULES,
+  ...EXTRA_PATTERN_RULES,
 ];
 
 /**

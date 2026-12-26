@@ -108,12 +108,12 @@ export const PAGE_PATTERN_RULES = [
   },
   {
     name: 'member-of-organization',
-    re: /^This user is a member of the (.+) organization$/i,
+    re: /^This user is a member of the (.+) organization\.?$/i,
     build: (m) => `此用户是 ${m[1]} 组织的成员`,
   },
   {
     name: 'previously-committed-repository',
-    re: /^This user has previously committed to the (.+) repository$/i,
+    re: /^This user has previously committed to the (.+) repository\.?$/i,
     build: (m) => `此用户曾向 ${m[1]} 仓库提交过`,
   },
   {
