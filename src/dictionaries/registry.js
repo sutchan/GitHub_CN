@@ -28,6 +28,7 @@ import { settingsSecurityDictionary } from './settingsSecurity.js';
 import { settingsBillingDictionary } from './settingsBilling.js';
 import { settingsWorkspaceDictionary } from './settingsWorkspace.js';
 import { settingsDeveloperDictionary } from './settingsDeveloper.js';
+import { securityPagesDictionary } from './securityPages.js';
 
 /**
  * @typedef {{ group: 'common'|'page', name: string, dict: Record<string, string> }} DictionaryPart
@@ -58,6 +59,7 @@ export const DICTIONARY_PARTS = [
   { group: 'page', name: 'settingsBilling', dict: settingsBillingDictionary },
   { group: 'page', name: 'settingsWorkspace', dict: settingsWorkspaceDictionary },
   { group: 'page', name: 'settingsDeveloper', dict: settingsDeveloperDictionary },
+  { group: 'page', name: 'securityPages', dict: securityPagesDictionary },
 ];
 
 /** 全站通用分册（跨页面复用，不含页面专有文案） */

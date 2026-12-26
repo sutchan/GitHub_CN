@@ -16,6 +16,11 @@ const REVIEW_LABELS = {
 
 export const EXTRA_PATTERN_RULES = [
   {
+    name: 'no-security-policy-file',
+    re: /^This project has not set up a SECURITY\.md file yet\.$/i,
+    build: () => '此项目尚未创建 SECURITY.md 文件。',
+  },
+  {
     name: 'advisories-filter',
     re: /^Filter advisories:?\s*(.*)$/i,
     build: (m) => (m[1] ? `筛选安全公告：${m[1]}` : '筛选安全公告'),

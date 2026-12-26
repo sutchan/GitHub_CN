@@ -36,6 +36,10 @@ export const selectorsConfig = {
     'div[class*="ProTipContainer"]',
     // Pulse 等页面的 Highcharts 无障碍描述区（柱状图/坐标轴/数据表按钮文案）
     'div[id^="highcharts-screen-reader-region"] div',
+    // 安全公告详情：CVSS 指标侧栏文案位于裸 div 内（Attack vector / High 等）
+    '.js-repository-advisory-details div',
+    // 安全公告详情头部：发布时间「published」与作者同处 TableObject 项目
+    '.gh-header-meta .TableObject-item',
     // 功能预览等模态对话框：Primer Dialog 内裸 div 标签/描述文案
     'dialog, [role="dialog"], dialog div, [role="dialog"] div',
     // 定价 / Copilot 方案卡片的「包含内容：」小标题（裸 div，位于 summary > h3/h4 内）
