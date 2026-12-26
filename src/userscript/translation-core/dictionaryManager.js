@@ -105,6 +105,12 @@ export const dictionaryManager = {
       const upperCaseText = normalizedText.toUpperCase();
       result = this.dictionaryHash.get(lowerCaseText) || this.dictionaryHash.get(upperCaseText);
     }
+    // 带换行/多空白的标题与段落：折叠空白后按单行词条再查一次
+    if (result == null && /\n|\s{2,}/.test(normalizedText)) {
+      const collapsed = normalizedText.replace(/\s+/g, ' ');
+      result =
+        this.dictionaryHash.get(collapsed) || this.dictionaryHash.get(collapsed.toLowerCase());
+    }
 
     // 带变量的统计文案（「12,894 contributions in the last year」等）先走模板规则：
     // 这类句子词典无法整串收录，交给部分匹配又容易把单词拆错，必须在 Trie 之前拦下

@@ -148,7 +148,7 @@ export function canTranslateContentText(node) {
  * @returns {boolean} 是否翻译
  */
 export function canTranslateAttribute(element, name, value) {
-  if (typeof value !== 'string' || value.length < 3 || value.length > MAX_ATTRIBUTE_LENGTH) {
+  if (typeof value !== 'string' || value.length < 2 || value.length > MAX_ATTRIBUTE_LENGTH) {
     return false;
   }
   if (!/[A-Za-z]/.test(value) || isNumericOrSpecialOnly(value)) return false;
