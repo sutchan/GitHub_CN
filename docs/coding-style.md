@@ -501,6 +501,7 @@ CI 发布链路已按本规范对齐：`scripts/extract-release-notes.cjs` 写 `
 | `settingsBilling` | 账单和套餐 | 其他设置子页专有文案 |
 | `settingsWorkspace` | 组织与企业 / 仓库 / 代码空间 / Copilot | 开发者设置 |
 | `settingsDeveloper` | 开发者设置与应用 | 通用动作按钮 |
+| `securityPages` | 仓库安全页（安全概览 / 安全政策 / 私有漏洞报告 / 安全公告 / Dependabot 与代码扫描警报） | 其他页面专有文案 |
 
 **硬约束**
 

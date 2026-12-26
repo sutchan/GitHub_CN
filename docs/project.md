@@ -1,6 +1,6 @@
 # 项目规范
 
-> 版本：**2.4.4** ｜ 版本权威源：`src/userscript/version.js` ｜ 指标快照：2026-12-26
+> 版本：**2.4.5** ｜ 版本权威源：`src/userscript/version.js` ｜ 指标快照：2026-12-26
 
 ## 项目概述
 
@@ -204,7 +204,7 @@ npm test                  # lint → lint:length → build
 
 ### 当前版本与双链路
 
-- 当前版本 **v2.4.4**（2026-12-26）。
+- 当前版本 **v2.4.5**（2026-12-26）。
 - 双链路：① 用户脚本引擎（核心交付物 `build/GitHub_zh-cn.user.js`，Tampermonkey / Greasemonkey）；② 词典采集工作台（Next.js 16 App Router，五页 `/`、`/overview`、`/coverage`、`/dictionary`、`/dictionary/manage`）。两链路仅共享词典数据。
 
 ### 量化指标
@@ -213,15 +213,15 @@ npm test                  # lint → lint:length → build
 
 | 指标 | 数值 | 采集方式 |
 |------|------|---------|
-| `src/` 源码文件数 | 206 | 递归统计 `.js/.cjs/.mjs/.ts/.tsx/.css` |
-| `src/` 源码总行数 | 16634 | 同上，按非空行计数 |
-| 用户脚本源码规模 | 67 文件 / 5736 行 | `src/userscript/**/*.js`（非空行，含注释） |
-| 用户脚本纳入模块数 | 99 | `node scripts/build/build.cjs` 输出 |
+| `src/` 源码文件数 | 207 | 递归统计 `.js/.cjs/.mjs/.ts/.tsx/.css` |
+| `src/` 源码总行数 | 16818 | 同上，按非空行计数 |
+| 用户脚本源码规模 | 67 文件 / 5745 行 | `src/userscript/**/*.js`（非空行，含注释） |
+| 用户脚本纳入模块数 | 100 | `node scripts/build/build.cjs` 输出 |
 | 用户脚本孤立模块数 | 2（`utils/logger.js`、`utils/tools/dictionaryStats.js`，均为工作台侧活代码） | 同上 |
 | 构建期循环引用 | 0 | 同上 |
-| 用户脚本产物大小 | 306.96 KB（build.cjs 输出） | `build/GitHub_zh-cn.user.js` |
-| 翻译词典词条数 | 1867 | `mergeAllDictionaries()` 合并计数（`npm run lint:dict`） |
-| 词典分册数 | 23（nav / repo / pr / issue / miscOrganization / miscMarketing / miscActions / repoUi / profileActivity / marketingFooter / explore / marketplace / docsSite / marketingPages / pricingCopilot / pricingFeatures / copilotPage / settingsProfile / settingsPreferences / settingsSecurity / settingsBilling / settingsWorkspace / settingsDeveloper） | `src/dictionaries/registry.js` |
+| 用户脚本产物大小 | 317.48 KB（build.cjs 输出） | `build/GitHub_zh-cn.user.js` |
+| 翻译词典词条数 | 2010 | `mergeAllDictionaries()` 合并计数（`npm run lint:dict`） |
+| 词典分册数 | 24（nav / repo / pr / issue / miscOrganization / miscMarketing / miscActions / repoUi / profileActivity / marketingFooter / explore / marketplace / docsSite / marketingPages / pricingCopilot / pricingFeatures / copilotPage / settingsProfile / settingsPreferences / settingsSecurity / settingsBilling / settingsWorkspace / settingsDeveloper / securityPages） | `src/dictionaries/registry.js` |
 | 词典跨分册重复键 | 0 | `npm run lint:dict` |
 | 翻译抽样回归 | 18 条通过 | `npm run lint:i18n` |
 | 版本槽位一致 | 7 槽位（package.json / lock×2 / version.js / CHANGELOG / README / 产物 @version） | `node scripts/check-version-consistency.cjs` |
@@ -412,7 +412,7 @@ npm test                  # lint → lint:length → build
 |------|------|
 | **项目名称** | GitHub Chinese 简体中文 |
 | **仓库** | https://github.com/sutchan/GitHub_CN |
-| **当前版本** | 2.4.4 |
+| **当前版本** | 2.4.5 |
 | **核心语言** | JavaScript (ES6+) / TypeScript |
 | **目标平台** | 浏览器用户脚本 + Next.js 采集工作台 |
 | **默认署名** | Sut |

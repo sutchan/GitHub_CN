@@ -31,8 +31,9 @@
 | `settingsBilling.js` | 账单和套餐 |
 | `settingsWorkspace.js` | 组织与企业、仓库、代码空间、Copilot |
 | `settingsDeveloper.js` | 开发者设置与应用 |
+| `securityPages.js` | 仓库安全页：安全概览、安全政策、私有漏洞报告、安全公告与警报 |
 
-规模：23 个分册、1867 条词条，跨分册重复键为 0。
+规模：24 个分册、2010 条词条，跨分册重复键为 0。
 
 ## 二、加一条词条
 
