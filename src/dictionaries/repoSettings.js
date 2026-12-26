@@ -43,6 +43,26 @@ export const repoSettingsDictionary = {
   'Template repositories let users generate new repositories with the same directory structure, branches, and files.':
     '模板仓库允许用户生成具有相同目录结构、分支和文件的新仓库。',
 
+  // 合并按钮与默认分支说明
+  'Allow auto-merge': '允许自动合并',
+  'Automatically delete head branches': '自动删除头分支',
+  'Allow merge commits': '允许合并提交',
+  'Allow squash merging': '允许压缩合并',
+  'Allow rebase merging': '允许变基合并',
+  Pushes: '推送',
+  'Always suggest updating pull request branches': '始终建议更新拉取请求分支',
+  'Learn more about auto-merge': '进一步了解自动合并',
+  'You can allow setting pull requests to merge automatically once all required reviews and status checks have passed.':
+    '您可以在所有必需的审查和状态检查通过后允许自动合并拉取请求。',
+  'After pull requests are merged, you can have head branches deleted automatically.':
+    '拉取请求合并后，您可以自动删除头分支。',
+  'When merging pull requests, you can allow any combination of merge commits, squashing, or rebasing. At least one option must be enabled. If you have linear history requirement enabled on any protected branch, you must enable squashing or rebasing.':
+    '合并拉取请求时，您可以允许合并提交、压缩或变基的任意组合。必须至少启用一个选项。如果在任何受保护分支上启用了线性历史要求，则必须启用压缩或变基。',
+  'The default branch is considered the "base" branch in your repository, against which all pull requests and code commits are automatically made, unless you specify a different branch.':
+    '默认分支被视为仓库的“基础”分支；除非您指定其他分支，否则所有拉取请求和代码提交都会自动基于该分支。',
+  'Changing your default branch': '更改默认分支',
+  'Repository default branch': '仓库默认分支',
+
   // 访问与审核（/settings/access、/settings/moderation）
   'Manage access': '管理访问权限',
   'Add people': '添加成员',

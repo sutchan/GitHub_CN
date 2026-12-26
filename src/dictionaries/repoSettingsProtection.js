@@ -38,6 +38,26 @@ export const repoSettingsProtectionDictionary = {
   'Status checks found in the last week for this repository': '过去一周此仓库中发现的状态检查',
   'Learn more about protected branches': '进一步了解受保护分支',
   'Learn more about repository rules and protected branches.': '进一步了解仓库规则和受保护分支。',
+  'Classic branch protections': '经典分支保护',
+  'This will hide the branch protection settings and disable branch protection rules for this repository.':
+    '这将隐藏分支保护设置并禁用此仓库的分支保护规则。',
+  'Disabling branch protection rules allows you to enforce branch and tag protections exclusively with Repository Rules.':
+    '禁用分支保护规则后，您可以仅通过仓库规则来强制执行分支和标签保护。',
+  'Protect your branches with repository rulesets': '使用仓库规则集保护您的分支',
+  'Create a branch ruleset': '创建分支规则集',
+  'Use rulesets to request a review when a pull request is opened, on each new push, or while it is still a draft.':
+    '使用规则集在拉取请求打开时、每次新推送时，或仍为草稿时请求审查。',
+  'Require all commits be made to a non-target branch and submitted via a pull request before they can be merged.':
+    '要求所有提交先推送到非目标分支并经拉取请求提交，才能合并。',
+  'Prevent merge commits from being pushed to matching refs.': '阻止向匹配的引用推送合并提交。',
+  'Prevent users with push access from force pushing to refs.':
+    '阻止有推送权限的用户对引用强制推送。',
+  'Only allow users with bypass permission to create matching refs.':
+    '仅允许有绕过权限的用户创建匹配的引用。',
+  'Only allow users with bypass permission to update matching refs.':
+    '仅允许有绕过权限的用户更新匹配的引用。',
+  'Only allow users with bypass permissions to delete matching refs.':
+    '仅允许有绕过权限的用户删除匹配的引用。',
 
   // 规则集（/settings/rules）
   'New ruleset': '新建规则集',

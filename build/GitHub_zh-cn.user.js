@@ -3261,6 +3261,402 @@ const securityPagesDictionary = {
 };
 
 /**
+ * GitHub 仓库设置词典 — 导航 / 常规 / 访问与审核
+ * @file src/dictionaries/repoSettings.js
+ */
+
+const repoSettingsDictionary = {
+  // 侧栏导航
+  'Code and automation': '代码与自动化',
+  'Collaborators and teams': '协作者和团队',
+  'Moderation options': '审核选项',
+  Rules: '规则',
+  Ruleset: '规则集',
+  'Custom properties': '自定义属性',
+
+  // 常规（/settings）
+  'Require contributors to sign off on web-based commits': '要求贡献者在基于网页的提交上签名',
+  "Enabling this setting will require contributors to sign off on commits made through GitHub's web interface. Signing off is a way for contributors to affirm that their commit complies with the repository's terms, commonly the":
+    '启用此设置后，贡献者通过 GitHub 网页界面所做的提交都需要签署。签署是贡献者确认其提交符合仓库条款的一种方式，通常指',
+  'Developer Certificate of Origin': '开发者原创声明',
+  'Developer Certificate of Origin (DCO)': '开发者原创声明（DCO）',
+  Wikis: '维基',
+  'Restrict editing to users in teams with push access only': '仅限拥有推送权限的团队成员编辑',
+  'Wikis host documentation for your repository.': '维基用于承载仓库的文档。',
+  Sponsorships: '赞助',
+  'Sponsorships help your community know how to financially support this repository.':
+    '赞助功能可让社区了解如何为您的仓库提供财务支持。',
+  'Preserve this repository': '保留此仓库',
+  'Change repository visibility': '更改仓库可见性',
+  'Change visibility': '更改可见性',
+  'Archive this repository': '归档此仓库',
+  'Transfer ownership': '转移所有权',
+  'Delete this repository': '删除此仓库',
+  'I understand the consequences, archive this repository': '我了解后果，归档此仓库',
+  'I want to delete this repository': '我要删除此仓库',
+  'Disable branch protection rules': '禁用分支保护规则',
+  'Disable branch protection rules enforcement and APIs': '禁用分支保护规则强制执行和 API',
+  'For security reasons, you cannot change the visibility of a fork.':
+    '出于安全原因，您无法更改复刻的可见性。',
+  'Learn more about default branches.': '进一步了解默认分支。',
+  'Switch default branch to another branch': '将默认分支切换到其他分支',
+  'Update default branch': '更新默认分支',
+  'I understand, update the default branch.': '我了解，更新默认分支。',
+  'Template repositories let users generate new repositories with the same directory structure, branches, and files.':
+    '模板仓库允许用户生成具有相同目录结构、分支和文件的新仓库。',
+
+  // 合并按钮与默认分支说明
+  'Allow auto-merge': '允许自动合并',
+  'Automatically delete head branches': '自动删除头分支',
+  'Allow merge commits': '允许合并提交',
+  'Allow squash merging': '允许压缩合并',
+  'Allow rebase merging': '允许变基合并',
+  Pushes: '推送',
+  'Always suggest updating pull request branches': '始终建议更新拉取请求分支',
+  'Learn more about auto-merge': '进一步了解自动合并',
+  'You can allow setting pull requests to merge automatically once all required reviews and status checks have passed.':
+    '您可以在所有必需的审查和状态检查通过后允许自动合并拉取请求。',
+  'After pull requests are merged, you can have head branches deleted automatically.':
+    '拉取请求合并后，您可以自动删除头分支。',
+  'When merging pull requests, you can allow any combination of merge commits, squashing, or rebasing. At least one option must be enabled. If you have linear history requirement enabled on any protected branch, you must enable squashing or rebasing.':
+    '合并拉取请求时，您可以允许合并提交、压缩或变基的任意组合。必须至少启用一个选项。如果在任何受保护分支上启用了线性历史要求，则必须启用压缩或变基。',
+  'The default branch is considered the "base" branch in your repository, against which all pull requests and code commits are automatically made, unless you specify a different branch.':
+    '默认分支被视为仓库的“基础”分支；除非您指定其他分支，否则所有拉取请求和代码提交都会自动基于该分支。',
+  'Changing your default branch': '更改默认分支',
+  'Repository default branch': '仓库默认分支',
+
+  // 访问与审核（/settings/access、/settings/moderation）
+  'Manage access': '管理访问权限',
+  'Add people': '添加成员',
+  'Add teams': '添加团队',
+  'Invite collaborators': '邀请协作者',
+  'Invite teams or people': '邀请团队或成员',
+  'Base role': '基础角色',
+  'Direct access': '直接访问权限',
+  'No outside collaborators': '没有外部协作者',
+  'Organization access': '组织访问权限',
+  'Reported content': '举报的内容',
+  'Temporary interaction limits': '临时互动限制',
+  'Users that have not previously committed to the default branch of one of your repositories will be unable to interact with that repository.':
+    '之前未在您的某个仓库的默认分支上提交过的用户将无法与该仓库交互。',
+  'Limit to users with prior contributions to the default branch': '限制为曾向默认分支贡献的用户',
+  'Limit to repository collaborators': '限制为仓库协作者',
+  'Limit to existing users': '限制为现有用户',
+  '24 hours': '24 小时',
+  '3 days': '3 天',
+  '1 week': '1 周',
+  '1 month': '1 个月',
+  '6 months': '6 个月',
+};
+
+/**
+ * GitHub 仓库设置词典 — 分支保护 / 规则集 / 标签保护 / 部署密钥
+ * @file src/dictionaries/repoSettingsProtection.js
+ */
+
+const repoSettingsProtectionDictionary = {
+  // 分支保护规则（/settings/branches）
+  'Branch protection rules': '分支保护规则',
+  'Branch protection rule': '分支保护规则',
+  'Add branch protection rule': '添加分支保护规则',
+  'Add classic branch protection rule': '添加经典分支保护规则',
+  'New branch protection rule': '新建分支保护规则',
+  'Classic branch protections have not been configured': '尚未配置经典分支保护',
+  'Branch name pattern': '分支名称模式',
+  'Protect matching branches': '保护匹配的分支',
+  'Require a pull request before merging': '合并前要求发起拉取请求',
+  'Require approvals': '要求批准',
+  'Dismiss stale pull request approvals when new commits are pushed':
+    '推送新提交时关闭过时的拉取请求批准',
+  'Require review from Code Owners': '要求代码所有者审查',
+  'Restrict who can dismiss pull request reviews': '限制可关闭拉取请求审查的人员',
+  'Allow specified actors to bypass required pull requests': '允许指定主体绕过必需的拉取请求',
+  'Require status checks to pass': '要求状态检查通过',
+  'Require status checks to pass before merging': '合并前要求状态检查通过',
+  'Require branches to be up to date before merging': '合并前要求分支为最新状态',
+  'Require conversation resolution before merging': '合并前要求解决所有对话',
+  'Require signed commits': '要求签名提交',
+  'Require linear history': '要求线性历史',
+  'Require deployments to succeed': '要求部署成功',
+  'Require deployments to succeed before merging': '合并前要求部署成功',
+  'Lock branch': '锁定分支',
+  'Do not allow bypassing the above settings': '不允许绕过上述设置',
+  'Allow force pushes': '允许强制推送',
+  'Allow deletions': '允许删除',
+  'Rules applied to everyone including administrators': '规则应用于包括管理员在内的所有人',
+  'Include administrators': '包括管理员',
+  'Required status checks': '必需的状态检查',
+  'Status checks found in the last week for this repository': '过去一周此仓库中发现的状态检查',
+  'Learn more about protected branches': '进一步了解受保护分支',
+  'Learn more about repository rules and protected branches.': '进一步了解仓库规则和受保护分支。',
+  'Classic branch protections': '经典分支保护',
+  'This will hide the branch protection settings and disable branch protection rules for this repository.':
+    '这将隐藏分支保护设置并禁用此仓库的分支保护规则。',
+  'Disabling branch protection rules allows you to enforce branch and tag protections exclusively with Repository Rules.':
+    '禁用分支保护规则后，您可以仅通过仓库规则来强制执行分支和标签保护。',
+  'Protect your branches with repository rulesets': '使用仓库规则集保护您的分支',
+  'Create a branch ruleset': '创建分支规则集',
+  'Use rulesets to request a review when a pull request is opened, on each new push, or while it is still a draft.':
+    '使用规则集在拉取请求打开时、每次新推送时，或仍为草稿时请求审查。',
+  'Require all commits be made to a non-target branch and submitted via a pull request before they can be merged.':
+    '要求所有提交先推送到非目标分支并经拉取请求提交，才能合并。',
+  'Prevent merge commits from being pushed to matching refs.': '阻止向匹配的引用推送合并提交。',
+  'Prevent users with push access from force pushing to refs.':
+    '阻止有推送权限的用户对引用强制推送。',
+  'Only allow users with bypass permission to create matching refs.':
+    '仅允许有绕过权限的用户创建匹配的引用。',
+  'Only allow users with bypass permission to update matching refs.':
+    '仅允许有绕过权限的用户更新匹配的引用。',
+  'Only allow users with bypass permissions to delete matching refs.':
+    '仅允许有绕过权限的用户删除匹配的引用。',
+
+  // 规则集（/settings/rules）
+  'New ruleset': '新建规则集',
+  'New branch ruleset': '新建分支规则集',
+  'New tag ruleset': '新建标签规则集',
+  'Create ruleset for default branch': '为默认分支创建规则集',
+  'Add branch ruleset': '添加分支规则集',
+  'Add tag ruleset': '添加标签规则集',
+  'View all rulesets': '查看所有规则集',
+  'No rulesets': '没有规则集',
+  "You haven't created any rulesets": '您还没有创建任何规则集',
+  'Bypass list': '绕过列表',
+  'Bypass list is empty': '绕过列表为空',
+  'Add bypass': '添加绕过项',
+  'Add users to bypass list': '将用户添加到绕过列表',
+  'Define branch rules to disable force pushing, prevent branches from being deleted, or require pull requests before merging. Learn more about repository rules and protected branches.':
+    '定义分支规则以禁止强制推送、防止分支被删除，或在合并前要求拉取请求。进一步了解仓库规则和受保护分支。',
+  'Define whether collaborators can delete or force push and set requirements for any pushes, such as passing status checks or a linear commit history.':
+    '定义协作者是否可以删除或强制推送，并为推送设置要求，例如通过状态检查或保持线性提交历史。',
+  'Learn more about rulesets': '进一步了解规则集',
+  'Block force pushes': '阻止强制推送',
+  'Exempt roles, teams, agents, apps, and users from this ruleset by adding them to the bypass list.':
+    '将角色、团队、智能体、应用和用户加入绕过列表，即可豁免此规则集。',
+  'Level up your tag protections with Repository Rules': '使用仓库规则增强标签保护',
+  'Go to rulesets to create new tag rules': '前往规则集创建新的标签规则',
+  'Protected tags': '受保护的标签',
+  'Protected tags are being deprecated. To continue protecting tags, please migrate to a tag ruleset by August 30th. You can learn more about the sunset in our':
+    '受保护的标签功能正在被弃用。要继续保护标签，请在 8 月 30 日前迁移到标签规则集。您可以在我们的',
+  'New tag protection rule': '新建标签保护规则',
+  'Add tag protection rule': '添加标签保护规则',
+  'Tag protection rules': '标签保护规则',
+  'Tag name pattern': '标签名称模式',
+
+  // 部署密钥（/settings/keys）
+  'Deploy key': '部署密钥',
+  'Add deploy key': '添加部署密钥',
+  'Add new deploy key': '添加新部署密钥',
+  'Allow write access': '允许写入权限',
+  'There are no deploy keys for this repository': '此仓库没有部署密钥',
+  'Deploy keys are SSH keys that grant access to a single repository.':
+    '部署密钥是授予单个仓库访问权限的 SSH 密钥。',
+};
+
+/**
+ * GitHub 仓库设置词典 — Actions / Webhook / 环境 / 代码空间
+ * @file src/dictionaries/repoSettingsAutomation.js
+ */
+
+const repoSettingsAutomationDictionary = {
+  // Actions 常规（/settings/actions）
+  'Actions permissions': 'Actions 权限',
+  'Disable actions': '禁用 Actions',
+  'Allow all actions and reusable workflows': '允许所有 Actions 和可复用工作流',
+  'Allow enterprise actions and reusable workflows': '允许企业级 Actions 和可复用工作流',
+  'Allow select actions and reusable workflows': '允许选定的 Actions 和可复用工作流',
+  'Allow or block specified actions and reusable workflows':
+    '允许或阻止指定的 Actions 和可复用工作流',
+  'Enter a comma-separated list of actions and reusable workflows':
+    '输入以逗号分隔的 Actions 和可复用工作流列表',
+  'Require actions to be pinned to a full-length commit SHA':
+    '要求 Actions 固定到完整长度的提交 SHA',
+  'The Actions tab is hidden and no workflows can run.':
+    'Actions 选项卡会被隐藏，任何工作流都无法运行。',
+  'Learn more about allowing specific actions and reusable workflows to run.':
+    '进一步了解如何允许特定的 Actions 和可复用工作流运行。',
+  'Workflow permissions': '工作流权限',
+  'Read and write permissions': '读写权限',
+  'Read repository contents and packages permissions': '读取仓库内容与软件包的权限',
+  'Allow GitHub Actions to create and approve pull requests':
+    '允许 GitHub Actions 创建并批准拉取请求',
+  'Workflows have read and write permissions in the repository for all scopes.':
+    '工作流在仓库中对所有范围都具有读写权限。',
+  'Workflows have read permissions in the repository for the contents and packages scopes only.':
+    '工作流在仓库中仅对内容和软件包范围具有读取权限。',
+  'Choose the default permissions granted to the GITHUB_TOKEN when running workflows in this repository. You can specify more granular permissions in the workflow using YAML.':
+    '选择在此仓库中运行工作流时授予 GITHUB_TOKEN 的默认权限。您可以在工作流中使用 YAML 指定更细粒度的权限。',
+  'Save workflow permissions settings': '保存工作流权限设置',
+
+  // 复刻拉取请求工作流批准（/settings/actions）
+  'Fork pull request workflows from outside collaborators': '来自外部协作者的复刻拉取请求工作流',
+  'Require approval for all external contributors': '要求所有外部贡献者获得批准',
+  'Require approval for first-time contributors': '要求首次贡献者获得批准',
+  'Require approval for first-time contributors who are new to GitHub':
+    '要求新加入 GitHub 的首次贡献者获得批准',
+  'Require approval for workflow runs': '工作流运行需要批准',
+  'All users that are not a member or owner of this repository will require approval to run workflows.':
+    '所有不是此仓库成员或所有者的用户都需要获得批准才能运行工作流。',
+  'Only users who have never had a commit or pull request merged into this repository will require approval to run workflows.':
+    '只有从未向此仓库提交过提交或合并过拉取请求的用户，才需要在运行工作流前获得批准。',
+  'Only users who are both new on GitHub and who have never had a commit or pull request merged into this repository will require approval to run workflows.':
+    '只有同时满足“GitHub 新用户”且“从未向此仓库提交过提交或合并过拉取请求”的用户，才需要在运行工作流前获得批准。',
+  'Save fork pull request workflows setting': '保存复刻拉取请求工作流设置',
+  'Learn more about approving workflows.': '进一步了解如何批准工作流。',
+
+  // 运行器与构建产物保留（/settings/actions/runners）
+  Runners: '运行器',
+  'Self-hosted runners': '自托管运行器',
+  'New self-hosted runner': '新建自托管运行器',
+  'Standard GitHub runner': '标准 GitHub 运行器',
+  'There are no runners configured': '尚未配置任何运行器',
+  'Runner type': '运行器类型',
+  'Host your own runners and customize the environment used to run jobs in your GitHub Actions workflows.':
+    '托管您自己的运行器，并自定义 GitHub Actions 工作流中用于运行作业的环境。',
+  'Learn more about self-hosted runners': '进一步了解自托管运行器',
+  'Learn more about using runners': '进一步了解如何使用运行器',
+  'Artifact and log retention': '构建产物和日志保留期',
+  'Choose the repository settings for checks, workflow runs, statuses, artifacts, and logs.':
+    '选择检查、工作流运行、状态、构建产物和日志的仓库设置。',
+  'Learn more about the check, workflow run, status, artifact and log retention policy.':
+    '进一步了解检查、工作流运行、状态、构建产物和日志的保留策略。',
+
+  // Webhook（/settings/hooks）
+  Webhook: 'Webhook',
+  'Add webhook': '添加 Webhook',
+  "Webhooks allow external services to be notified when certain events happen. When the specified events happen, we'll send a POST request to each of the URLs you provide. Learn more in our":
+    'Webhook 允许在特定事件发生时通知外部服务。当指定事件发生时，我们会向您提供的每个 URL 发送 POST 请求。进一步了解请参阅我们的',
+  'Webhooks Guide': 'Webhook 指南',
+  'Payload URL': '负载 URL',
+  'Content type': '内容类型',
+  Secret: '密钥',
+  'SSL verification': 'SSL 验证',
+  'Enable SSL verification': '启用 SSL 验证',
+  'Which events would you like to trigger this webhook?': '您希望哪些事件触发此 Webhook？',
+  'Just the push event.': '仅推送事件。',
+  'Let me select individual events.': '让我选择单独的事件。',
+  'Send me everything.': '向我发送所有事件。',
+  Inactive: '未激活',
+  'Recent Deliveries': '最近的交付',
+  'Edit webhook': '编辑 Webhook',
+  'Delete webhook': '删除 Webhook',
+  Redeliver: '重新交付',
+  'Disable, I understand my webhooks may not be secure': '禁用，我了解我的 Webhook 可能不安全',
+  'secure your webhooks': '保护您的 Webhook',
+
+  // 环境（/settings/environments）
+  Environment: '环境',
+  'New environment': '新建环境',
+  'No environments': '没有环境',
+  'No environments have been configured': '尚未配置任何环境',
+  'There are no environments': '没有环境',
+  'Deployment branches and tags': '部署分支和标签',
+  'Environment secrets': '环境密钥',
+  'Environment variables': '环境变量',
+  'This environment has no secrets.': '此环境没有密钥。',
+  'This environment has no variables.': '此环境没有变量。',
+  'Manage environment secrets': '管理环境密钥',
+  'Manage environment variables': '管理环境变量',
+  'Delete environment': '删除环境',
+  'Are you sure you want to delete this environment?': '确定要删除此环境吗？',
+  'I understand, delete this environment': '我了解，删除此环境',
+  'Deleting an environment will delete all associated secrets, variables, and protection rules.':
+    '删除环境将同时删除其关联的所有密钥、变量和保护规则。',
+  'Learn more about configuring environments.': '进一步了解如何配置环境。',
+  'You can configure environments with protection rules, variables, and secrets.':
+    '您可以为环境配置保护规则、变量和密钥。',
+  'Manage repository environments.': '管理仓库环境。',
+
+  // Codespaces 预构建（/settings/codespaces）
+  'Prebuild configurations speed up Codespace creations significantly by pre-executing all the tasks required to build your development environment.':
+    '预构建配置会预先执行构建开发环境所需的全部任务，从而显著加快代码空间的创建速度。',
+};
+
+/**
+ * GitHub 仓库设置词典 — Pages / 密钥与变量 / 安全扩展 / GitHub 应用
+ * @file src/dictionaries/repoSettingsPages.js
+ */
+
+const repoSettingsPagesDictionary = {
+  // 密钥与变量（/settings/secrets）
+  'Actions secrets and variables': 'Actions 密钥和变量',
+  'Repository secrets': '仓库密钥',
+  'Repository variables': '仓库变量',
+  'Organization secrets': '组织密钥',
+  'Organization variables': '组织变量',
+  'New repository secret': '新建仓库密钥',
+  'New repository variable': '新建仓库变量',
+  'New organization secret': '新建组织密钥',
+  'New organization variable': '新建组织变量',
+  'New secret': '新建密钥',
+  'New variable': '新建变量',
+  'Add secret': '添加密钥',
+  'Add variable': '添加变量',
+  'This repository has no secrets.': '此仓库没有密钥。',
+  'This repository has no variables.': '此仓库没有变量。',
+  Variables: '变量',
+  Secrets: '密钥',
+  'Anyone with collaborator access to this repository can use these secrets and variables for actions. They are not passed to workflows that are triggered by a pull request from a fork.':
+    '拥有此仓库协作者权限的任何人都可在 Actions 中使用这些密钥和变量。它们不会传递给由复刻仓库发起的拉取请求所触发的工作流。',
+  'Secrets are not passed to forks.': '密钥不会传递给复刻。',
+  'Secrets are credentials that are encrypted. Anyone with collaborator access to this repository can use these secrets for Dependabot.':
+    '密钥是加密的凭据。任何对此仓库具有协作者访问权限的人都可以将这些密钥用于 Dependabot。',
+  'Secrets and variables allow you to manage reusable configuration data. Secrets are':
+    '「密钥和变量」让您管理可复用的配置数据。密钥是',
+  'Manage Actions repository secrets.': '管理 Actions 仓库密钥。',
+  'Manage Actions repository variables.': '管理 Actions 仓库变量。',
+  'Manage Actions organization secrets.': '管理 Actions 组织密钥。',
+  'Manage Actions organization variables.': '管理 Actions 组织变量。',
+  'Manage Dependabot repository secrets.': '管理 Dependabot 仓库密钥。',
+  'Manage Dependabot organization secrets.': '管理 Dependabot 组织密钥。',
+  'Manage Codespaces Secrets for an organization.': '管理组织的代码空间密钥。',
+  'Manage Codespaces user secrets.': '管理代码空间用户密钥。',
+  'Learn more about encrypted secrets': '进一步了解加密密钥',
+  'Learn more about variables': '进一步了解变量',
+
+  // GitHub Pages（/settings/pages）
+  'GitHub Pages is currently disabled. Select a source below to enable GitHub Pages for this repository.':
+    'GitHub Pages 当前已禁用。请在下方选择一个来源，为此仓库启用 GitHub Pages。',
+  Source: '来源',
+  'Deploy from a branch': '从分支部署',
+  Folder: '文件夹',
+  '/ (root)': '/（根目录）',
+  'Enforce HTTPS': '强制 HTTPS',
+  'Check again': '再次检查',
+  'Visit site': '访问站点',
+  'Unpublish site': '取消发布站点',
+  'Unpublishing will remove this GitHub Pages site and prevent it from being served, but it will not prevent it from being rebuilt. To completely disable the site, remove the GitHub Actions workflow that builds the page.':
+    '取消发布会移除此 GitHub Pages 站点并停止其服务，但无法阻止其重新构建。要彻底停用站点，请移除构建页面的 GitHub Actions 工作流。',
+  'Learn more about securing your GitHub Pages site with HTTPS':
+    '进一步了解如何使用 HTTPS 保护您的 GitHub Pages 站点',
+  'Learn more about the visibility of your GitHub Pages site.':
+    '进一步了解 GitHub Pages 站点的可见性。',
+  'Learn more about deploying to GitHub Pages using custom workflows':
+    '进一步了解如何使用自定义工作流部署到 GitHub Pages',
+  'Build and deployment': '构建与部署',
+  'Classic Pages experience': '经典 Pages 体验',
+  'Pages for static website hosting': '用于静态网站托管的 Pages',
+  'Workflow details will appear here once your site has been deployed.':
+    '站点部署完成后，工作流详情会显示在这里。',
+  'Your site is live at': '您的站点已上线：',
+  'Your GitHub Pages site is currently being built from the': '您的 GitHub Pages 站点当前正在从',
+  'Remove domain': '移除域名',
+
+  // 安全扩展（/settings/security_analysis）
+  'CodeQL analysis': 'CodeQL 分析',
+  'Require code quality results': '要求代码质量结果',
+  'Set up Dependabot alerts': '设置 Dependabot 警报',
+  'Learn more about Dependabot alerts': '进一步了解 Dependabot 警报',
+  'Learn more about dependency graph': '进一步了解依赖关系图',
+  'Learn more about code scanning': '进一步了解代码扫描',
+  'Learn more about secret scanning': '进一步了解机密信息扫描',
+  'Security and analysis': '安全与分析',
+
+  // GitHub 应用（/settings/installations）
+  'Install GitHub App': '安装 GitHub 应用',
+  Uninstall: '卸载',
+};
+
+/**
  * 词典分册清单（唯一来源）
  * @file src/dictionaries/registry.js
  * @description 所有词典分册在此登记：构建合并、覆盖率看板、门禁脚本共用同一份清单，
@@ -3298,6 +3694,10 @@ const DICTIONARY_PARTS = [
   { group: 'page', name: 'settingsWorkspace', dict: settingsWorkspaceDictionary },
   { group: 'page', name: 'settingsDeveloper', dict: settingsDeveloperDictionary },
   { group: 'page', name: 'securityPages', dict: securityPagesDictionary },
+  { group: 'page', name: 'repoSettings', dict: repoSettingsDictionary },
+  { group: 'page', name: 'repoSettingsProtection', dict: repoSettingsProtectionDictionary },
+  { group: 'page', name: 'repoSettingsAutomation', dict: repoSettingsAutomationDictionary },
+  { group: 'page', name: 'repoSettingsPages', dict: repoSettingsPagesDictionary },
 ];
 
 /** 全站通用分册（跨页面复用，不含页面专有文案） */
