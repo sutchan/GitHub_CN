@@ -83,7 +83,11 @@ class ConfigUI {
     this.container.className = 'github-i18n-config-container';
 
     const configPanel = document.createElement('div');
+    configPanel.id = 'github-i18n-config-panel';
     configPanel.className = 'github-i18n-config-panel';
+    configPanel.setAttribute('role', 'dialog');
+    configPanel.setAttribute('aria-modal', 'true');
+    configPanel.setAttribute('aria-labelledby', 'github-i18n-config-title');
 
     const header = configRenderer.createHeader();
     const content = configRenderer.createContent(this.config);

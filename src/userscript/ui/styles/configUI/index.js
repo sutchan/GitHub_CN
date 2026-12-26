@@ -5,6 +5,7 @@
 
 import { baseStyles } from './base.js';
 import { componentStyles } from './components.js';
+import { metricStyles } from './metrics.js';
 import { buttonStyles } from './buttons.js';
 
 /**
@@ -12,7 +13,7 @@ import { buttonStyles } from './buttons.js';
  * @returns {string} CSS样式字符串
  */
 export function getConfigUIStyles() {
-  return baseStyles + componentStyles + buttonStyles;
+  return baseStyles + componentStyles + metricStyles + buttonStyles;
 }
 
 /**

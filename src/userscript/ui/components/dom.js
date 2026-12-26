@@ -1,7 +1,7 @@
 /**
  * 配置界面通用 DOM 构建原语
  * @file src/userscript/ui/components/dom.js
- * @description configUI/renderer 与 perfPanel 此前各自重复拼装 section / item 结构，
+ * @description configUI/renderer 与 perfPanel 共用 section / item / label 结构，
  *   这里收敛为三个原语，保证两个面板的层级与类名一致。
  */
 
@@ -11,14 +11,17 @@ const LABEL_CLASS = 'github-i18n-config-label';
 const DEFAULT_EMOJI_COLOR = '#d29922';
 
 /**
- * 创建配置分区（可选前置 emoji）
+ * 创建配置分区（可选前置 emoji 与语义化 id）
  * @param {string} title - 分区标题
- * @param {{emoji?: string, emojiColor?: string}} [options] - 标题前的 emoji
+ * @param {{id?: string, emoji?: string, emojiColor?: string}} [options] - 分区选项
  * @returns {HTMLElement} 分区元素
  */
 export function createSection(title, options = {}) {
   const section = document.createElement('div');
   section.className = SECTION_CLASS;
+  if (options.id) {
+    section.id = options.id;
+  }
 
   const heading = document.createElement('h4');
   if (options.emoji) {
@@ -47,11 +50,14 @@ export function createItemRow() {
 
 /**
  * 创建勾选项（label 包裹 checkbox 与文案）
- * @param {{id: string, label: string, checked?: boolean}} item - 勾选项配置
+ * @param {{id: string, label: string, checked?: boolean, className?: string}} item - 勾选项配置
  * @returns {HTMLElement} 行容器
  */
 export function createCheckboxItem(item) {
   const row = createItemRow();
+  if (item.className) {
+    row.classList.add(item.className);
+  }
 
   const label = document.createElement('label');
   label.className = LABEL_CLASS;

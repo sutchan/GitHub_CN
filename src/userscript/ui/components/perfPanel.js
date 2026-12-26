@@ -34,7 +34,7 @@ export function setPerformanceSource(source) {
  * @returns {HTMLElement} 性能监控区域元素
  */
 export function createPerformanceMonitoringSection() {
-  const section = createSection('性能监控', { emoji: '📊' });
+  const section = createSection('性能监控', { id: 'github-i18n-performance-section' });
 
   const perfGrid = document.createElement('div');
   perfGrid.className = 'github-i18n-perf-grid';
@@ -68,21 +68,20 @@ export function createPerformanceMonitoringSection() {
   section.appendChild(perfGrid);
 
   const advancedStatsDiv = document.createElement('div');
+  advancedStatsDiv.id = 'github-i18n-advanced-stats';
   advancedStatsDiv.className = 'github-i18n-advanced-stats';
 
   const advancedStats = [
-    { label: '缓存命中:', id: 'github-i18n-stat-cache-hits' },
-    { label: '缓存未命中:', id: 'github-i18n-stat-cache-misses' },
-    { label: 'DOM操作:', id: 'github-i18n-stat-dom' },
-    { label: '网络请求:', id: 'github-i18n-stat-network' },
-    { label: '批处理次数:', id: 'github-i18n-stat-batches' },
+    { label: '缓存命中', id: 'github-i18n-stat-cache-hits' },
+    { label: '缓存未命中', id: 'github-i18n-stat-cache-misses' },
+    { label: 'DOM 操作', id: 'github-i18n-stat-dom' },
+    { label: '网络请求', id: 'github-i18n-stat-network' },
+    { label: '批处理次数', id: 'github-i18n-stat-batches' },
   ];
 
   advancedStats.forEach((stat) => {
     const { row, value } = createTextItem(stat.label, stat.id);
-    value.style.fontFamily =
-      '"JetBrains Mono", "SF Mono", SFMono-Regular, Menlo, Consolas, "Courier New", monospace';
-    value.style.color = '#8b949e';
+    value.className = 'github-i18n-stat-value';
     value.textContent = '-';
     advancedStatsDiv.appendChild(row);
   });
@@ -90,14 +89,17 @@ export function createPerformanceMonitoringSection() {
   section.appendChild(advancedStatsDiv);
 
   const actionsDiv = document.createElement('div');
+  actionsDiv.id = 'github-i18n-perf-actions';
   actionsDiv.className = 'github-i18n-config-actions';
 
   const refreshBtn = document.createElement('button');
+  refreshBtn.type = 'button';
   refreshBtn.id = 'github-i18n-refresh-stats';
   refreshBtn.textContent = '刷新性能数据';
   refreshBtn.addEventListener('click', updatePerformanceStats);
 
   const exportBtn = document.createElement('button');
+  exportBtn.type = 'button';
   exportBtn.id = 'github-i18n-export-stats';
   exportBtn.textContent = '导出性能数据';
   exportBtn.addEventListener('click', () => {

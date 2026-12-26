@@ -7210,143 +7210,300 @@ const translationCore = {
 };
 
 /**
- * 配置界面基础布局样式
+ * 配置界面基础布局样式（遮罩、面板外壳、头部、底部与全局响应式）
  * @file src/userscript/ui/styles/configUI/base.js
  */
 
 const baseStyles = `
-    /* ========== 配置面板容器 ========== */
+    /* ========== 设计令牌（限定在配置遮罩内，避免污染宿主页面） ========== */
     .github-i18n-config-container {
+      --ghi-bg: #0d1117;
+      --ghi-surface: #161b22;
+      --ghi-hover: #1c2128;
+      --ghi-border: #21262d;
+      --ghi-border-strong: #30363d;
+      --ghi-text: #e6edf3;
+      --ghi-muted: #8b949e;
+      --ghi-faint: #6e7681;
+      --ghi-green: #3fb950;
+      --ghi-green-solid: #238636;
+      --ghi-green-hover: #1f883d;
+      --ghi-green-active: #196c2e;
+      --ghi-focus: #58a6ff;
       position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background-color: rgba(0, 0, 0, 0.55);
+      inset: 0;
+      z-index: 2147483647;
       display: flex;
-      justify-content: center;
       align-items: center;
-      z-index: 2147483200;
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC",
-        "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial,
-        sans-serif;
+      justify-content: center;
+      padding: 16px;
+      box-sizing: border-box;
+      background-color: rgba(1, 4, 9, 0.72);
     }
 
-    /* ========== 配置面板主体 ========== */
+    /* ========== 面板主体 ========== */
     .github-i18n-config-panel {
-      background-color: #161b22;
-      border: 1px solid #30363d;
-      border-radius: 12px;
-      width: 560px;
-      max-width: 90%;
-      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      width: 600px;
+      max-width: 100%;
+      max-height: min(760px, calc(100vh - 32px));
+      box-sizing: border-box;
       overflow: hidden;
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+      color: var(--ghi-text);
+      color-scheme: dark;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", "Noto Sans",
+        Helvetica, Arial, sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+      text-align: left;
+      background-color: var(--ghi-bg);
+      border: 1px solid var(--ghi-border-strong);
+      border-radius: 12px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
+    }
+
+    .github-i18n-config-panel *,
+    .github-i18n-config-panel *::before,
+    .github-i18n-config-panel *::after {
+      box-sizing: border-box;
     }
 
     /* ========== 面板头部 ========== */
     .github-i18n-config-header {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      padding: 16px 20px;
-      background-color: #0d1117;
-      border-bottom: 1px solid #21262d;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      padding: 14px 18px;
+      background-color: var(--ghi-bg);
+      border-bottom: 1px solid var(--ghi-border);
+    }
+
+    .github-i18n-config-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
     }
 
     .github-i18n-config-header h3 {
       margin: 0;
-      font-size: 18px;
+      font-size: 15px;
       font-weight: 600;
-      color: #e6edf3;
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      line-height: 1.4;
+      color: var(--ghi-text);
+    }
+
+    .github-i18n-config-version {
+      padding: 1px 7px;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.6;
+      color: var(--ghi-muted);
+      background-color: var(--ghi-surface);
+      border: 1px solid var(--ghi-border-strong);
+      border-radius: 999px;
+      white-space: nowrap;
     }
 
     .github-i18n-config-close {
-      background: none;
-      border: none;
-      font-size: 20px;
-      cursor: pointer;
-      color: #8b949e;
-      padding: 0;
-      width: 32px;
-      height: 32px;
       display: flex;
       align-items: center;
       justify-content: center;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      font-size: 18px;
+      line-height: 1;
+      color: var(--ghi-muted);
+      cursor: pointer;
+      background: transparent;
+      border: none;
       border-radius: 6px;
-      transition: all 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: background-color 0.12s ease, color 0.12s ease;
     }
 
     .github-i18n-config-close:hover {
-      background-color: #21262d;
-      color: #e6edf3;
+      color: var(--ghi-text);
+      background-color: var(--ghi-border);
+    }
+
+    .github-i18n-config-close:focus-visible {
+      outline: 2px solid var(--ghi-focus);
+      outline-offset: 2px;
     }
 
     /* ========== 面板底部 ========== */
     .github-i18n-config-footer {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      padding: 12px 20px;
-      background-color: #0d1117;
-      border-top: 1px solid #21262d;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      padding: 10px 18px;
+      background-color: var(--ghi-bg);
+      border-top: 1px solid var(--ghi-border);
     }
 
-    .github-i18n-config-footer .github-i18n-config-footer-right {
+    .github-i18n-config-footer-right {
       display: flex;
+      align-items: center;
       gap: 8px;
+    }
+
+    /* ========== 窄屏适配 ========== */
+    @media (max-width: 520px) {
+      .github-i18n-config-container {
+        padding: 10px;
+      }
+
+      .github-i18n-config-panel {
+        max-height: calc(100vh - 20px);
+      }
+
+      .github-i18n-config-header,
+      .github-i18n-config-footer {
+        padding-right: 14px;
+        padding-left: 14px;
+      }
+    }
+
+    /* ========== 减弱动效偏好 ========== */
+    @media (prefers-reduced-motion: reduce) {
+      .github-i18n-config-panel *,
+      .github-i18n-config-panel *::before,
+      .github-i18n-config-panel *::after {
+        transition: none !important;
+        animation: none !important;
+      }
     }
 `;
 
 /**
- * 配置界面组件样式
+ * 配置界面内容区与设置项样式
  * @file src/userscript/ui/styles/configUI/components.js
  */
 
 const componentStyles = `
     /* ========== 面板内容区 ========== */
     .github-i18n-config-content {
-      padding: 24px;
-      max-height: calc(80vh - 120px);
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px 18px 18px;
       overflow-y: auto;
-      display: grid;
-      gap: 20px;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: var(--ghi-border-strong) transparent;
     }
 
-    /* 滚动条样式 */
     .github-i18n-config-content::-webkit-scrollbar {
       width: 8px;
     }
+
     .github-i18n-config-content::-webkit-scrollbar-track {
-      background: #010409;
+      background: transparent;
     }
+
     .github-i18n-config-content::-webkit-scrollbar-thumb {
-      background: #30363d;
-      border-radius: 4px;
+      background-color: var(--ghi-border-strong);
+      border: 2px solid var(--ghi-bg);
+      border-radius: 999px;
     }
+
     .github-i18n-config-content::-webkit-scrollbar-thumb:hover {
-      background: #484f58;
+      background-color: #484f58;
     }
 
     /* ========== 配置分组 ========== */
     .github-i18n-config-section {
-      background-color: #0d1117;
-      border: 1px solid #21262d;
-      border-radius: 8px;
-      padding: 16px;
+      flex-shrink: 0;
+      padding: 12px 14px;
+      background-color: var(--ghi-surface);
+      border: 1px solid var(--ghi-border);
+      border-radius: 10px;
     }
 
     .github-i18n-config-section h4 {
-      margin: 0 0 12px 0;
-      font-size: 15px;
+      margin: 0 0 10px 0;
+      font-size: 13px;
       font-weight: 600;
-      color: #e6edf3;
+      line-height: 1.4;
+      color: var(--ghi-text);
       display: flex;
       align-items: center;
       gap: 6px;
+    }
+
+    /* ========== 页面语言分段 ========== */
+    .github-i18n-language-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+      padding: 3px;
+      background-color: var(--ghi-bg);
+      border: 1px solid var(--ghi-border);
+      border-radius: 8px;
+    }
+
+    .github-i18n-language-option-btn {
+      height: 30px;
+      padding: 0 12px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1;
+      color: var(--ghi-muted);
+      cursor: pointer;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .github-i18n-language-option-btn:hover {
+      color: var(--ghi-text);
+      background-color: var(--ghi-hover);
+    }
+
+    .github-i18n-language-option-btn[aria-pressed="true"] {
+      color: #ffffff;
+      background-color: var(--ghi-green-solid);
+      border-color: rgba(240, 246, 252, 0.1);
+    }
+
+    .github-i18n-language-option-btn:focus-visible {
+      outline: 2px solid var(--ghi-focus);
+      outline-offset: 2px;
+    }
+
+    /* ========== 翻译设置网格 ========== */
+    .github-i18n-settings-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px 8px;
+      margin: 0 -6px;
+    }
+
+    .github-i18n-settings-grid .github-i18n-config-item {
+      min-height: 34px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      transition: background-color 0.12s ease;
+    }
+
+    .github-i18n-settings-grid .github-i18n-config-item:hover {
+      background-color: var(--ghi-bg);
+    }
+
+    .github-i18n-config-item-wide {
+      grid-column: 1 / -1;
     }
 
     /* ========== 配置项行 ========== */
@@ -7354,233 +7511,254 @@ const componentStyles = `
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
       padding: 6px 0;
-      border-bottom: 1px dashed #21262d;
-    }
-
-    .github-i18n-config-item:last-child {
-      border-bottom: none;
     }
 
     .github-i18n-config-label {
       display: flex;
       align-items: center;
-      cursor: pointer;
-      font-size: 14px;
-      color: #e6edf3;
       gap: 8px;
       flex: 1;
+      min-width: 0;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--ghi-text);
+    }
+
+    label.github-i18n-config-label {
+      cursor: pointer;
     }
 
     .github-i18n-config-label input[type="checkbox"] {
+      flex: 0 0 auto;
+      width: 15px;
+      height: 15px;
       margin: 0;
-      accent-color: #2ea44f;
-      width: 16px;
-      height: 16px;
+      cursor: pointer;
+      accent-color: var(--ghi-green-solid);
+    }
+
+    .github-i18n-config-label input[type="checkbox"]:focus-visible {
+      outline: 2px solid var(--ghi-focus);
+      outline-offset: 2px;
     }
 
     /* ========== 配置项提示文字 ========== */
     .github-i18n-config-hint {
-      font-size: 12px;
-      color: #6e7681;
       margin-top: 2px;
+      font-size: 12px;
+      color: var(--ghi-muted);
     }
 
-    /* ========== 性能监控网格 ========== */
-    .github-i18n-perf-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 8px;
-    }
+    /* ========== 窄屏适配 ========== */
+    @media (max-width: 520px) {
+      .github-i18n-config-content {
+        padding: 12px 14px 14px;
+      }
 
-    .github-i18n-perf-stat {
-      background-color: #010409;
-      border: 1px solid #21262d;
-      border-radius: 6px;
-      padding: 8px 10px;
-      text-align: left;
-    }
+      .github-i18n-settings-grid {
+        grid-template-columns: 1fr;
+      }
 
-    .github-i18n-perf-stat .k {
-      font-family: "JetBrains Mono", "SF Mono", SFMono-Regular, Menlo, Consolas,
-        "Courier New", monospace;
-      font-size: 11px;
-      color: #6e7681;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .github-i18n-perf-stat .v {
-      font-size: 20px;
-      font-weight: 600;
-      color: #3fb950;
-      margin-top: 4px;
-    }
-
-    /* ========== 高级统计区 ========== */
-    .github-i18n-advanced-stats {
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px dashed #21262d;
-    }
-
-    /* ========== 页面语言分段 ========== */
-    .github-i18n-language-options {
-      display: inline-flex;
-      gap: 4px;
-      padding: 3px;
-      background-color: #010409;
-      border: 1px solid #21262d;
-      border-radius: 6px;
-    }
-
-    .github-i18n-language-option-btn {
-      min-width: 88px;
-      padding: 6px 12px;
-      border: none;
-      border-radius: 4px;
-      background: transparent;
-      color: #8b949e;
-      font-size: 13px;
-      font-family: inherit;
-      cursor: pointer;
-      transition: background-color 0.15s ease, color 0.15s ease;
-    }
-
-    .github-i18n-language-option-btn:hover {
-      color: #e6edf3;
-      background: #161b22;
-    }
-
-    .github-i18n-language-option-btn[aria-pressed="true"] {
-      background: #238636;
-      color: #ffffff;
-    }
-
-    .github-i18n-language-option-btn:focus-visible {
-      outline: 2px solid #3fb950;
-      outline-offset: 2px;
-    }
-
-    /* ========== 操作按钮区 ========== */
-    .github-i18n-config-actions {
-      display: flex;
-      gap: 8px;
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px dashed #21262d;
+      .github-i18n-config-item-wide {
+        grid-column: auto;
+      }
     }
 `;
 
 /**
- * 配置界面按钮样式
+ * 性能监控面板样式（2×2 指标网格、两列明细与操作按钮）
+ * @file src/userscript/ui/styles/configUI/metrics.js
+ */
+
+const metricStyles = `
+    /* ========== 性能指标 2×2 网格 ========== */
+    .github-i18n-perf-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .github-i18n-perf-stat {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 40px;
+      padding: 8px 12px;
+      background-color: var(--ghi-bg);
+      border: 1px solid var(--ghi-border);
+      border-radius: 8px;
+    }
+
+    .github-i18n-perf-stat .k {
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--ghi-muted);
+      white-space: nowrap;
+    }
+
+    .github-i18n-perf-stat .v {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--ghi-green);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* ========== 性能明细（两列） ========== */
+    .github-i18n-advanced-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 24px;
+      margin-top: 10px;
+      padding-top: 4px;
+      border-top: 1px solid var(--ghi-border);
+    }
+
+    .github-i18n-advanced-stats .github-i18n-config-item {
+      padding: 7px 0;
+      border-bottom: 1px solid var(--ghi-border);
+    }
+
+    .github-i18n-advanced-stats .github-i18n-config-item:last-child {
+      border-bottom: none;
+    }
+
+    .github-i18n-advanced-stats .github-i18n-config-item:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+
+    .github-i18n-advanced-stats .github-i18n-config-label {
+      flex: 0 1 auto;
+      font-size: 12px;
+      color: var(--ghi-muted);
+    }
+
+    .github-i18n-advanced-stats .github-i18n-stat-value {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 12px;
+      color: var(--ghi-text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ========== 性能操作按钮 ========== */
+    .github-i18n-config-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .github-i18n-config-actions button {
+      height: 32px;
+      padding: 0 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1;
+      color: var(--ghi-text);
+      cursor: pointer;
+      background-color: var(--ghi-bg);
+      border: 1px solid var(--ghi-border-strong);
+      border-radius: 6px;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .github-i18n-config-actions button:hover {
+      background-color: var(--ghi-border);
+      border-color: var(--ghi-faint);
+    }
+
+    .github-i18n-config-actions button:focus-visible {
+      outline: 2px solid var(--ghi-focus);
+      outline-offset: 2px;
+    }
+
+    .github-i18n-config-actions button:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
+
+    /* ========== 窄屏适配 ========== */
+    @media (max-width: 520px) {
+      .github-i18n-advanced-stats {
+        column-gap: 16px;
+      }
+    }
+`;
+
+/**
+ * 配置界面底部操作按钮样式
  * @file src/userscript/ui/styles/configUI/buttons.js
  */
 
 const buttonStyles = `
     .github-i18n-config-footer button {
-      padding: 5px 12px;
-      border-radius: 6px;
-      font-size: 14px;
-      font-weight: 500;
-      cursor: pointer;
-      border: 1px solid transparent;
-      transition: all 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+      height: 32px;
+      padding: 0 12px;
       font-family: inherit;
-    }
-
-    .github-i18n-config-reset {
-      background-color: transparent;
-      color: #8b949e;
-      border-color: transparent;
-    }
-
-    .github-i18n-config-reset:hover {
-      background-color: #21262d;
-      color: #e6edf3;
-    }
-
-    .github-i18n-config-cancel {
-      background-color: transparent;
-      color: #8b949e;
-      border-color: transparent;
-    }
-
-    .github-i18n-config-cancel:hover {
-      background-color: #21262d;
-      color: #e6edf3;
-    }
-
-    .github-i18n-config-save {
-      background-color: #2ea44f;
-      color: #ffffff;
-      border-color: rgba(240, 246, 252, 0.1);
-      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 1px 2px rgba(0, 0, 0, 0.25);
-    }
-
-    .github-i18n-config-save:hover {
-      background-color: #2c974b;
-    }
-
-    .github-i18n-config-save:active {
-      background-color: #298e46;
-      transform: translateY(1px);
-    }
-
-    /* ========== 浮动设置按钮 ========== */
-    .github-i18n-toggle-btn {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      background-color: #2ea44f !important;
-      color: #ffffff !important;
-      border: 1px solid rgba(255, 255, 255, 0.15) !important;
-      border-radius: 50% !important;
-      width: 56px !important;
-      height: 56px !important;
-      font-size: 22px !important;
-      cursor: pointer !important;
-      box-shadow: 0 6px 18px rgba(46, 160, 67, 0.22), 0 2px 6px rgba(0, 0, 0, 0.35) !important;
-      z-index: 2147483000 !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-        box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
-      opacity: 1 !important;
-      visibility: visible !important;
-      pointer-events: auto !important;
-    }
-
-    .github-i18n-toggle-btn:hover {
-      background-color: #2c974b !important;
-      transform: translateY(-2px) scale(1.05) !important;
-      box-shadow: 0 10px 28px rgba(46, 160, 67, 0.3),
-        0 4px 12px rgba(0, 0, 0, 0.35) !important;
-    }
-
-    .github-i18n-toggle-btn:active {
-      transform: translateY(1px) scale(0.98) !important;
-    }
-
-    .github-i18n-config-actions button {
-      flex: 1;
-      padding: 5px 10px;
-      border-radius: 6px;
       font-size: 13px;
       font-weight: 500;
+      line-height: 1;
+      color: var(--ghi-text);
       cursor: pointer;
-      border: 1px solid #30363d;
-      background-color: #161b22;
-      color: #e6edf3;
-      transition: all 0.12s cubic-bezier(0.22, 1, 0.36, 1);
-      font-family: inherit;
+      background-color: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
     }
 
-    .github-i18n-config-actions button:hover {
-      background-color: #21262d;
-      border-color: #484f58;
+    .github-i18n-config-footer button:focus-visible {
+      outline: 2px solid var(--ghi-focus);
+      outline-offset: 2px;
+    }
+
+    .github-i18n-config-footer .github-i18n-config-reset {
+      padding: 0 8px;
+      color: var(--ghi-muted);
+    }
+
+    .github-i18n-config-footer .github-i18n-config-reset:hover,
+    .github-i18n-config-footer .github-i18n-config-cancel:hover {
+      color: var(--ghi-text);
+      background-color: var(--ghi-border);
+    }
+
+    .github-i18n-config-footer .github-i18n-config-cancel {
+      color: var(--ghi-muted);
+    }
+
+    .github-i18n-config-footer .github-i18n-config-save {
+      padding: 0 14px;
+      color: #ffffff;
+      background-color: var(--ghi-green-solid);
+      border-color: rgba(240, 246, 252, 0.1);
+      box-shadow: 0 1px 0 rgba(240, 246, 252, 0.08) inset;
+    }
+
+    .github-i18n-config-footer .github-i18n-config-save:hover {
+      background-color: var(--ghi-green-hover);
+    }
+
+    .github-i18n-config-footer .github-i18n-config-save:active {
+      background-color: var(--ghi-green-active);
+    }
+
+    @media (max-width: 520px) {
+      .github-i18n-config-footer {
+        gap: 8px;
+      }
+
+      .github-i18n-config-footer button {
+        padding-right: 10px;
+        padding-left: 10px;
+      }
     }
 `;
 
@@ -7594,7 +7772,7 @@ const buttonStyles = `
  * @returns {string} CSS样式字符串
  */
 function getConfigUIStyles() {
-  return baseStyles + componentStyles + buttonStyles;
+  return baseStyles + componentStyles + metricStyles + buttonStyles;
 }
 
 /**
@@ -7609,7 +7787,7 @@ function addConfigUIStyles() {
 /**
  * 配置界面通用 DOM 构建原语
  * @file src/userscript/ui/components/dom.js
- * @description configUI/renderer 与 perfPanel 此前各自重复拼装 section / item 结构，
+ * @description configUI/renderer 与 perfPanel 共用 section / item / label 结构，
  *   这里收敛为三个原语，保证两个面板的层级与类名一致。
  */
 
@@ -7619,14 +7797,17 @@ const LABEL_CLASS = 'github-i18n-config-label';
 const DEFAULT_EMOJI_COLOR = '#d29922';
 
 /**
- * 创建配置分区（可选前置 emoji）
+ * 创建配置分区（可选前置 emoji 与语义化 id）
  * @param {string} title - 分区标题
- * @param {{emoji?: string, emojiColor?: string}} [options] - 标题前的 emoji
+ * @param {{id?: string, emoji?: string, emojiColor?: string}} [options] - 分区选项
  * @returns {HTMLElement} 分区元素
  */
 function createSection(title, options = {}) {
   const section = document.createElement('div');
   section.className = SECTION_CLASS;
+  if (options.id) {
+    section.id = options.id;
+  }
 
   const heading = document.createElement('h4');
   if (options.emoji) {
@@ -7655,11 +7836,14 @@ function createItemRow() {
 
 /**
  * 创建勾选项（label 包裹 checkbox 与文案）
- * @param {{id: string, label: string, checked?: boolean}} item - 勾选项配置
+ * @param {{id: string, label: string, checked?: boolean, className?: string}} item - 勾选项配置
  * @returns {HTMLElement} 行容器
  */
 function createCheckboxItem(item) {
   const row = createItemRow();
+  if (item.className) {
+    row.classList.add(item.className);
+  }
 
   const label = document.createElement('label');
   label.className = LABEL_CLASS;
@@ -7730,7 +7914,7 @@ function setPerformanceSource(source) {
  * @returns {HTMLElement} 性能监控区域元素
  */
 function createPerformanceMonitoringSection() {
-  const section = createSection('性能监控', { emoji: '📊' });
+  const section = createSection('性能监控', { id: 'github-i18n-performance-section' });
 
   const perfGrid = document.createElement('div');
   perfGrid.className = 'github-i18n-perf-grid';
@@ -7764,21 +7948,20 @@ function createPerformanceMonitoringSection() {
   section.appendChild(perfGrid);
 
   const advancedStatsDiv = document.createElement('div');
+  advancedStatsDiv.id = 'github-i18n-advanced-stats';
   advancedStatsDiv.className = 'github-i18n-advanced-stats';
 
   const advancedStats = [
-    { label: '缓存命中:', id: 'github-i18n-stat-cache-hits' },
-    { label: '缓存未命中:', id: 'github-i18n-stat-cache-misses' },
-    { label: 'DOM操作:', id: 'github-i18n-stat-dom' },
-    { label: '网络请求:', id: 'github-i18n-stat-network' },
-    { label: '批处理次数:', id: 'github-i18n-stat-batches' },
+    { label: '缓存命中', id: 'github-i18n-stat-cache-hits' },
+    { label: '缓存未命中', id: 'github-i18n-stat-cache-misses' },
+    { label: 'DOM 操作', id: 'github-i18n-stat-dom' },
+    { label: '网络请求', id: 'github-i18n-stat-network' },
+    { label: '批处理次数', id: 'github-i18n-stat-batches' },
   ];
 
   advancedStats.forEach((stat) => {
     const { row, value } = createTextItem(stat.label, stat.id);
-    value.style.fontFamily =
-      '"JetBrains Mono", "SF Mono", SFMono-Regular, Menlo, Consolas, "Courier New", monospace';
-    value.style.color = '#8b949e';
+    value.className = 'github-i18n-stat-value';
     value.textContent = '-';
     advancedStatsDiv.appendChild(row);
   });
@@ -7786,14 +7969,17 @@ function createPerformanceMonitoringSection() {
   section.appendChild(advancedStatsDiv);
 
   const actionsDiv = document.createElement('div');
+  actionsDiv.id = 'github-i18n-perf-actions';
   actionsDiv.className = 'github-i18n-config-actions';
 
   const refreshBtn = document.createElement('button');
+  refreshBtn.type = 'button';
   refreshBtn.id = 'github-i18n-refresh-stats';
   refreshBtn.textContent = '刷新性能数据';
   refreshBtn.addEventListener('click', updatePerformanceStats);
 
   const exportBtn = document.createElement('button');
+  exportBtn.type = 'button';
   exportBtn.id = 'github-i18n-export-stats';
   exportBtn.textContent = '导出性能数据';
   exportBtn.addEventListener('click', () => {
@@ -8097,31 +8283,26 @@ const configStore = {
 const configRenderer = {
   createHeader() {
     const header = document.createElement('div');
+    header.id = 'github-i18n-config-header';
     header.className = 'github-i18n-config-header';
 
     const title = document.createElement('h3');
+    title.id = 'github-i18n-config-title';
     title.textContent = 'GitHub 中文翻译';
 
     const versionBadge = document.createElement('span');
-    versionBadge.style.fontFamily =
-      '"JetBrains Mono", "SF Mono", SFMono-Regular, Menlo, Consolas, "Courier New", monospace';
-    versionBadge.style.fontSize = '11px';
-    versionBadge.style.color = '#6e7681';
-    versionBadge.style.padding = '2px 8px';
-    versionBadge.style.borderRadius = '4px';
-    versionBadge.style.background = '#010409';
-    versionBadge.style.border = '1px solid #21262d';
+    versionBadge.className = 'github-i18n-config-version';
     versionBadge.textContent = `v${VERSION}`;
 
     const headerLeft = document.createElement('div');
-    headerLeft.style.display = 'flex';
-    headerLeft.style.alignItems = 'center';
-    headerLeft.style.gap = '10px';
+    headerLeft.className = 'github-i18n-config-header-left';
     headerLeft.appendChild(title);
     headerLeft.appendChild(versionBadge);
 
     const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
     closeBtn.className = 'github-i18n-config-close';
+    closeBtn.setAttribute('aria-label', '关闭配置面板');
     closeBtn.textContent = '×';
 
     header.appendChild(headerLeft);
@@ -8132,9 +8313,11 @@ const configRenderer = {
 
   createFooter() {
     const footer = document.createElement('div');
+    footer.id = 'github-i18n-config-footer';
     footer.className = 'github-i18n-config-footer';
 
     const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
     resetBtn.className = 'github-i18n-config-reset';
     resetBtn.textContent = '重置默认';
 
@@ -8142,10 +8325,12 @@ const configRenderer = {
     footerRight.className = 'github-i18n-config-footer-right';
 
     const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
     cancelBtn.className = 'github-i18n-config-cancel';
     cancelBtn.textContent = '取消';
 
     const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
     saveBtn.className = 'github-i18n-config-save';
     saveBtn.textContent = '保存配置';
 
@@ -8158,20 +8343,8 @@ const configRenderer = {
     return footer;
   },
 
-  createConfigSection(title, items) {
-    const section = createSection(title);
-
-    items.forEach((item) => {
-      section.appendChild(createCheckboxItem(item));
-    });
-
-    return section;
-  },
-
   createLanguageSection() {
-    const section = createSection('页面语言');
-    const row = document.createElement('div');
-    row.className = 'github-i18n-config-item';
+    const section = createSection('页面语言', { id: 'github-i18n-language-section' });
 
     const group = document.createElement('div');
     group.className = 'github-i18n-language-options';
@@ -8191,61 +8364,60 @@ const configRenderer = {
       group.appendChild(btn);
     });
 
-    row.appendChild(group);
-    section.appendChild(row);
+    section.appendChild(group);
     return section;
   },
 
-  createContent(config) {
-    const content = document.createElement('div');
-    content.className = 'github-i18n-config-content';
+  createTranslationSection(config) {
+    const section = createSection('翻译设置', { id: 'github-i18n-translation-settings' });
+    const grid = document.createElement('div');
+    grid.className = 'github-i18n-settings-grid';
 
-    const basicSection = this.createConfigSection('基本设置', [
+    const items = [
       {
-        type: 'checkbox',
-        id: 'github-i18n-debug-mode',
-        label: '启用调试模式',
-        checked: config.debugMode,
+        id: 'github-i18n-content-translation',
+        label: '翻译页面内容（README / 文件正文）',
+        checked: config.performance.enableContentTranslation !== false,
+        className: 'github-i18n-config-item-wide',
       },
       {
-        type: 'checkbox',
         id: 'github-i18n-enable-partial-match',
         label: '启用部分匹配',
         checked: config.performance.enablePartialMatch,
       },
       {
-        type: 'checkbox',
-        id: 'github-i18n-content-translation',
-        label: '翻译页面内容（README / 文件正文）',
-        checked: config.performance.enableContentTranslation !== false,
-      },
-    ]);
-
-    const updateSection = this.createConfigSection('更新设置', [
-      {
-        type: 'checkbox',
-        id: 'github-i18n-auto-update',
-        label: '自动检查更新',
-        checked: config.updateCheck.enabled,
-      },
-    ]);
-
-    const performanceSection = this.createConfigSection('性能设置', [
-      {
-        type: 'checkbox',
         id: 'github-i18n-translation-cache',
         label: '启用翻译缓存',
         checked: config.performance.enableTranslationCache,
       },
-    ]);
+      {
+        id: 'github-i18n-auto-update',
+        label: '自动检查更新',
+        checked: config.updateCheck.enabled,
+      },
+      {
+        id: 'github-i18n-debug-mode',
+        label: '启用调试模式',
+        checked: config.debugMode,
+      },
+    ];
 
-    const monitoringSection = createPerformanceMonitoringSection();
+    items.forEach((item) => {
+      grid.appendChild(createCheckboxItem(item));
+    });
+
+    section.appendChild(grid);
+    return section;
+  },
+
+  createContent(config) {
+    const content = document.createElement('div');
+    content.id = 'github-i18n-config-content';
+    content.className = 'github-i18n-config-content';
 
     content.appendChild(this.createLanguageSection());
-    content.appendChild(basicSection);
-    content.appendChild(updateSection);
-    content.appendChild(performanceSection);
-    content.appendChild(monitoringSection);
+    content.appendChild(this.createTranslationSection(config));
+    content.appendChild(createPerformanceMonitoringSection());
 
     return content;
   },
@@ -8906,7 +9078,11 @@ class ConfigUI {
     this.container.className = 'github-i18n-config-container';
 
     const configPanel = document.createElement('div');
+    configPanel.id = 'github-i18n-config-panel';
     configPanel.className = 'github-i18n-config-panel';
+    configPanel.setAttribute('role', 'dialog');
+    configPanel.setAttribute('aria-modal', 'true');
+    configPanel.setAttribute('aria-labelledby', 'github-i18n-config-title');
 
     const header = configRenderer.createHeader();
     const content = configRenderer.createContent(this.config);
