@@ -5,9 +5,11 @@
  *   每次对账都从当前 DOM 重新判定，不读取「上次翻到哪」的快照。
  */
 import { performanceData } from '../stats.js';
+import { isTranslationEnabled } from '../../core/languageMode.js';
 import { reconcileElementText } from './groupPlan.js';
 import { reconcileAttributes } from './attributePlan.js';
 import { reconcileTextNode } from './textPlan.js';
+import { reconcileRelativeTimeLocale } from './relativeTime.js';
 import { isInsideContent, isUiHost } from './policy.js';
 
 /** TreeWalker 的 whatToShow 掩码：同时遍历元素与文本节点（SHOW_ELEMENT | SHOW_TEXT） */
@@ -28,23 +30,12 @@ export function isCandidateElement(element) {
 }
 
 /**
- * 让 GitHub <relative-time> 组件按中文渲染 Shadow DOM 文案（如「4 minutes ago」→「4分钟前」）
- * @param {Element} element - 目标元素
- * @returns {boolean} 是否改写了 lang 属性
- */
-function reconcileRelativeTimeLocale(element) {
-  if (element.tagName !== 'RELATIVE-TIME') return false;
-  if (element.getAttribute('lang') === 'zh-CN') return false;
-  element.setAttribute('lang', 'zh-CN');
-  return true;
-}
-
-/**
  * 对单个元素做幂等对账
  * @param {Element} element - 目标元素
  * @returns {boolean} 是否发生改写
  */
 export function reconcileElement(element) {
+  if (!isTranslationEnabled()) return false;
   if (!element || element.nodeType !== 1 || !element.isConnected) return false;
   performanceData.elementsProcessed++;
   let changed = reconcileRelativeTimeLocale(element);
@@ -59,6 +50,7 @@ export function reconcileElement(element) {
  * @returns {boolean} 是否发生改写
  */
 export function reconcileNode(node) {
+  if (!isTranslationEnabled()) return false;
   if (!node || !node.isConnected) return false;
   if (node.nodeType === 3) {
     // UI 文案由宿主元素统一处理（整句组也挂在宿主上），正文文本单独走
@@ -74,6 +66,7 @@ export function reconcileNode(node) {
  * @returns {number} 改写次数
  */
 export function reconcileSubtree(root) {
+  if (!isTranslationEnabled()) return 0;
   if (!root || !root.isConnected) return 0;
   let changed = 0;
 
@@ -98,6 +91,7 @@ export function reconcileSubtree(root) {
  * @returns {number} 改写次数
  */
 export function reconcileBatch(batch) {
+  if (!isTranslationEnabled()) return 0;
   if (!batch) return 0;
   let changed = 0;
   for (const node of batch.texts || []) {

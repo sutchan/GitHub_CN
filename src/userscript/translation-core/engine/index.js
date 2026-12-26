@@ -5,6 +5,7 @@
  *   全量翻译按时间片推进，路由切换时旧的翻译轮次会被自动作废，避免两轮互相覆盖。
  */
 import { performanceData, markTranslationStart, markTranslationEnd } from '../stats.js';
+import { isTranslationEnabled } from '../../core/languageMode.js';
 import { clearRegistry } from './registry.js';
 import {
   reconcileBatch,
@@ -32,6 +33,7 @@ function now() {
  * @returns {number} 改写次数
  */
 export function translateTargets(targets) {
+  if (!isTranslationEnabled()) return 0;
   let changed = 0;
   for (const target of targets || []) {
     if (!target) continue;
@@ -45,6 +47,7 @@ export function translateTargets(targets) {
  * @returns {Promise<number>} 改写次数
  */
 export function translateDocument() {
+  if (!isTranslationEnabled()) return Promise.resolve(0);
   const token = ++runToken;
   markTranslationStart();
   return new Promise((resolve) => {
@@ -60,6 +63,12 @@ export function translateDocument() {
 
     const step = () => {
       if (token !== runToken) {
+        resolve(changed);
+        return;
+      }
+      if (!isTranslationEnabled()) {
+        // 切换到英文原文模式：中止本轮时间片，已写入的译文由还原模块负责回滚
+        markTranslationEnd();
         resolve(changed);
         return;
       }
@@ -90,6 +99,7 @@ export function translateDocument() {
  * @returns {number} 改写次数
  */
 export function reconcileChanged(batch) {
+  if (!isTranslationEnabled()) return 0;
   return reconcileBatch(batch);
 }
 

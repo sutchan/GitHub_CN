@@ -9,6 +9,8 @@ import { updatePerformanceStats } from '../components/perfPanel.js';
 import { configStore } from './store.js';
 import { configRenderer } from './renderer.js';
 import { configBootstrap } from './bootstrap.js';
+import { languageSwitch } from './languageSwitch.js';
+import { readSettingsFromPanel, applySettingsToConfig } from './settingsForm.js';
 
 class ConfigUI {
   constructor() {
@@ -33,7 +35,16 @@ class ConfigUI {
   }
 
   /**
-   * 初始化配置界面：合并用户配置、注册脚本菜单、创建浮动入口按钮
+   * 注入语言切换动作（由 main/lifecycle 装配时调用）
+   * @param {(mode: 'zh'|'en') => Promise<string>} fn - 应用页面语言模式
+   */
+  setLanguageAction(fn) {
+    this.languageAction = typeof fn === 'function' ? fn : null;
+    languageSwitch.setAction(this.languageAction);
+  }
+
+  /**
+   * 初始化配置界面：合并用户配置、注册脚本菜单、创建悬浮工具条
    */
   init() {
     this.mergeUserConfig();
@@ -41,9 +52,11 @@ class ConfigUI {
     configBootstrap.registerMenuCommands({
       open: () => this.show(),
       translate: () => this.translateAction?.(),
+      toggleLanguage: () => languageSwitch.switchTo(languageSwitch.mode === 'en' ? 'zh' : 'en'),
     });
 
-    configBootstrap.createFloatingButton(() => this.toggle());
+    const { languageToggle } = configBootstrap.createFloatingTool(() => this.toggle());
+    languageSwitch.attachToolbarToggle(languageToggle);
   }
 
   cleanup() {
@@ -92,6 +105,7 @@ class ConfigUI {
     }
 
     document.body.appendChild(this.container);
+    languageSwitch.attachPanel(this.container);
     this.isOpen = true;
 
     setTimeout(() => {
@@ -103,6 +117,7 @@ class ConfigUI {
     if (this.container && this.container.parentNode) {
       this.container.parentNode.removeChild(this.container);
     }
+    languageSwitch.detachPanel();
     this.isOpen = false;
   }
 
@@ -154,23 +169,9 @@ class ConfigUI {
   }
 
   handleSave() {
-    const settings = {
-      debugMode: document.getElementById('github-i18n-debug-mode')?.checked || false,
-      enablePartialMatch:
-        document.getElementById('github-i18n-enable-partial-match')?.checked || false,
-      enableContentTranslation:
-        document.getElementById('github-i18n-content-translation')?.checked || false,
-      autoUpdate: document.getElementById('github-i18n-auto-update')?.checked || false,
-      enableTranslationCache:
-        document.getElementById('github-i18n-translation-cache')?.checked || false,
-    };
-
+    const settings = readSettingsFromPanel();
     // 写入消费方实际读取的路径（此前写成 CONFIG 顶层键，4 个开关均为空操作）
-    CONFIG.debugMode = settings.debugMode;
-    CONFIG.performance.enablePartialMatch = settings.enablePartialMatch;
-    CONFIG.performance.enableContentTranslation = settings.enableContentTranslation;
-    CONFIG.performance.enableTranslationCache = settings.enableTranslationCache;
-    CONFIG.updateCheck.enabled = settings.autoUpdate;
+    applySettingsToConfig(settings);
 
     this.saveUserSettings(settings);
     this.hide();

@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.5.0] - 2026-12-26
+
+### Added（悬浮工具优化与中英文切换）
+- **悬浮工具条**：右下角悬浮入口球（`#github-i18n-floating-button`）上方新增「中 / EN」语言切换胶囊（`#github-i18n-language-toggle`），单击一键切换页面显示语言；入口球保留拖动与位置记忆（`github-i18n-floating-button-position`），拖动不误触打开面板。
+- **中英文切换（默认中文）**：偏好写入 `localStorage`（`github-i18n-language-mode`，默认 `zh`），刷新与跨页保持；切到英文时暂停后续翻译并把已翻译文本节点、可译属性（`placeholder` / `title` / `aria-label` / `data-content`）与 `<relative-time lang>` 还原为英文原文；切回中文复用文本注册表即时重译，新节点按词典正常翻译。
+- **配置面板与菜单**：面板顶部新增「页面语言」分段（中文译文 / English 原文，`aria-pressed` 同步），脚本管理器菜单新增「切换中文 / English」；所有对账入口增加 `isTranslationEnabled()` 守卫，英文模式下 React 回写或新增节点不再被翻译。
+- **模块拆分**：新增 `core/languageMode.js`、`translation-core/restoreOriginals.js`、`translation-core/engine/relativeTime.js`、`ui/configUI/languageSwitch.js`、`ui/configUI/settingsForm.js`、`ui/styles/configUI/floating.js`；`bootstrap.js` 改为 `createFloatingTool()` / `updateLanguageToggle()`，`dragController.js` 泛化到悬浮工具条，`configUI/index.js` 保持 ≤200 行并复用面板设置读写模块；`translationCore.applyLanguageMode()` 由装配根经 `configUI.setLanguageAction()` 注入。
+- **验证**：`npm run lint` 0 error / 0 warning；`format:check`、`lint:length`、`typecheck`、`validate`、`check:temps`、`check-version-consistency`、`check-handoff-state`、`check-prompt-alignment`、`check-repo-name` 通过；无头 Chrome 合成页面 29 项断言全通过（默认翻译、胶囊切英文还原文本/属性/relative-time、英文模式守卫、刷新保持、面板分段与菜单命令、切回中文重译）。
+- **版本与文档**：7 个版本槽位升至 `2.5.0` 并重建 `build/GitHub_zh-cn.user.js`（361.82 KB，`@version 2.5.0`）；同步 `README.md`、`llms.txt`、`docs/README.md`、`docs/STATE.md`、`docs/tasks.md`（T74 目标升至 v2.5.0）、`PROMPT.md`、`docs/project.md`（源码 217 文件 / 17767 行、用户脚本 73 文件 / 6308 行、纳入模块 110、产物 361.82 KB、词条 2295、分册 28）、`docs/architecture.md`、`docs/wiki/Home.md`、`docs/wiki/Installation.md`；按用户选择仅本地提交，未推送。
+
 ## [2.4.7] - 2026-12-26
 
 ### Changed（文档校准与发布同步清单）

@@ -2,7 +2,7 @@
 // @name         GitHub 汉化插件（离线词典·不动机翻）
 // @name:en      GitHub Chinese Localizer
 // @namespace    https://github.com/sutchan/GitHub_CN
-// @version      2.4.7
+// @version      2.5.0
 // @description  GitHub 界面汉化油猴脚本：内置离线本地词典，翻译过程零网络请求，只翻界面与 README 术语，代码块、仓库名、用户名、提交信息保持原文；跟随 SPA 路由与懒加载内容，带可拖动配置面板。
 // @description:en  Offline local dictionary that localizes the GitHub UI into Simplified Chinese; code blocks, repo names and commit messages stay original. Follows SPA navigation and lazy-loaded content; includes a draggable configuration panel.
 // @author       Sut
@@ -33,7 +33,7 @@
 /**
  * 版本信息模块
  * @file src\userscript\version.js
- * @version 2.4.7
+ * @version 2.5.0
  * @date 2026-12-26
  * @author Sut
  * @description 统一管理 GitHub Chinese 简体中文的版本信息
@@ -44,7 +44,7 @@
  * @type {string}
  * @description 这是项目的单一版本源，所有其他版本号引用都应从此处获取
  */
-const VERSION = '2.4.7';
+const VERSION = '2.5.0';
 
 /**
  * 当前发版日期（YYYY-MM-DD）
@@ -543,6 +543,84 @@ const ErrorHandler = {
 
 // 初始化错误处理器
 ErrorHandler.init();
+
+/**
+ * 页面显示语言模式（中文译文 / 英文原文）
+ * @file src/userscript/core/languageMode.js
+ * @description 全局单一状态：'zh'（翻译为中文，默认）或 'en'（显示英文原文）。
+ *   用户选择持久化到 localStorage（键 github-i18n-language-mode），非法值回退 'zh'。
+ *   翻译引擎各对账入口通过 isTranslationEnabled() 读取：切到 'en' 后不再产生新译文。
+ */
+
+/** 语言模式持久化键 */
+const LANGUAGE_MODE_STORAGE_KEY = 'github-i18n-language-mode';
+
+/** 默认语言模式（中文译文） */
+const DEFAULT_LANGUAGE_MODE = 'zh';
+
+/** 合法语言模式列表 */
+const LANGUAGE_MODES = Object.freeze(['zh', 'en']);
+
+/** 内存缓存：null 表示尚未从存储读取 */
+let currentMode = null;
+
+/**
+ * 把任意输入归一化为合法模式（仅 'en' 视为英文，其余一律 'zh'）
+ * @param {*} mode - 输入值
+ * @returns {'zh'|'en'} 合法模式
+ */
+function normalizeLanguageMode(mode) {
+  return mode === 'en' ? 'en' : DEFAULT_LANGUAGE_MODE;
+}
+
+/**
+ * 从 localStorage 读取语言模式（读取失败或非法值回退默认中文）
+ * @returns {'zh'|'en'} 存储的语言模式
+ */
+function readStoredLanguageMode() {
+  try {
+    if (typeof localStorage === 'undefined') return DEFAULT_LANGUAGE_MODE;
+    return normalizeLanguageMode(localStorage.getItem(LANGUAGE_MODE_STORAGE_KEY));
+  } catch (_error) {
+    return DEFAULT_LANGUAGE_MODE;
+  }
+}
+
+/**
+ * 读取当前语言模式（首次调用时从存储加载）
+ * @returns {'zh'|'en'} 当前语言模式
+ */
+function getLanguageMode() {
+  if (currentMode === null) {
+    currentMode = readStoredLanguageMode();
+  }
+  return currentMode;
+}
+
+/**
+ * 写入语言模式并持久化（存储不可用时仅在本次会话生效）
+ * @param {*} mode - 目标模式
+ * @returns {'zh'|'en'} 规范化后的模式
+ */
+function setLanguageMode(mode) {
+  currentMode = normalizeLanguageMode(mode);
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(LANGUAGE_MODE_STORAGE_KEY, currentMode);
+    }
+  } catch (_error) {
+    // 隐私模式或配额不足：内存状态继续生效
+  }
+  return currentMode;
+}
+
+/**
+ * 当前是否允许翻译（仅中文模式启用）
+ * @returns {boolean} 是否启用翻译
+ */
+function isTranslationEnabled() {
+  return getLanguageMode() !== 'en';
+}
 
 /**
  * 页面生命周期状态与卸载事件统一注册
@@ -5413,6 +5491,8 @@ let textRecords = new WeakMap();
 let attrRecords = new WeakMap();
 /** 多节点整句记录：{ kind: 'merged'|'pattern', nodes, sources, applied, target } */
 let groupRecords = new WeakMap();
+/** <relative-time> 原始 lang 记录：{ had: boolean, value: string|null } */
+let originalLangRecords = new WeakMap();
 
 /**
  * 读取文本节点记录
@@ -5506,6 +5586,32 @@ function setAttrRecord(element, name, record) {
 }
 
 /**
+ * 读取 <relative-time> 元素的原始 lang 记录
+ * @param {Element} element - 目标元素
+ * @returns {{had: boolean, value: string|null}|null} 记录
+ */
+function getOriginalLangRecord(element) {
+  return originalLangRecords.get(element) || null;
+}
+
+/**
+ * 写入 <relative-time> 元素的原始 lang 记录
+ * @param {Element} element - 目标元素
+ * @param {{had: boolean, value: string|null}} record - 记录
+ */
+function setOriginalLangRecord(element, record) {
+  originalLangRecords.set(element, record);
+}
+
+/**
+ * 清除 <relative-time> 元素的原始 lang 记录
+ * @param {Element} element - 目标元素
+ */
+function clearOriginalLangRecord(element) {
+  originalLangRecords.delete(element);
+}
+
+/**
  * 清空注册表（仅清理内存索引，不回滚已写入的译文）
  * @description 译文是幂等的：即使记录被清空，节点当前值仍是中文，
  *   后续对账不会把中文再翻一次；React 回写英文时会重新走词典查询。
@@ -5514,6 +5620,7 @@ function clearRegistry() {
   textRecords = new WeakMap();
   attrRecords = new WeakMap();
   groupRecords = new WeakMap();
+  originalLangRecords = new WeakMap();
 }
 
 /**
@@ -6124,6 +6231,7 @@ function applyText(node, source, target) {
  * @returns {boolean} 是否改写了节点
  */
 function reconcileTextNode(node) {
+  if (!isTranslationEnabled()) return false;
   if (!node || node.nodeType !== 3 || !node.isConnected) return false;
   // 整句组的成员由宿主元素统一处理，单点改写会把句子拆碎
   if (isGroupNode(node)) return false;
@@ -6355,6 +6463,7 @@ function reconcileElementText(element) {
  * @returns {boolean} 是否发生改写
  */
 function reconcileAttributes(element) {
+  if (!isTranslationEnabled()) return false;
   if (!element || element.nodeType !== 1 || !element.isConnected) return false;
   let changed = false;
 
@@ -6398,6 +6507,52 @@ function reconcileAttributes(element) {
 }
 
 /**
+ * <relative-time> 语言属性对账
+ * @file src/userscript/translation-core/engine/relativeTime.js
+ * @description 让 GitHub 的 <relative-time> 组件按中文渲染相对时间（如「4 minutes ago」→「4分钟前」）。
+ *   改写前登记原始 lang（是否存在与取值），切换到英文原文模式时按登记还原，
+ *   避免英文模式下相对时间仍被强制显示为中文。
+ */
+
+const RELATIVE_TIME_TAG = 'RELATIVE-TIME';
+const CHINESE_LANG = 'zh-CN';
+
+/**
+ * 对 <relative-time> 设置中文 lang，并记录改写前的原始值（只记录第一次）
+ * @param {Element} element - 目标元素
+ * @returns {boolean} 是否改写了 lang 属性
+ */
+function reconcileRelativeTimeLocale(element) {
+  if (element.tagName !== RELATIVE_TIME_TAG) return false;
+  if (element.getAttribute('lang') === CHINESE_LANG) return false;
+  if (!getOriginalLangRecord(element)) {
+    setOriginalLangRecord(element, {
+      had: element.hasAttribute('lang'),
+      value: element.getAttribute('lang'),
+    });
+  }
+  element.setAttribute('lang', CHINESE_LANG);
+  return true;
+}
+
+/**
+ * 还原 <relative-time> 的原始 lang 属性并清除记录
+ * @param {Element} element - 目标元素
+ * @returns {boolean} 是否发生还原
+ */
+function restoreRelativeTimeLocale(element) {
+  const record = getOriginalLangRecord(element);
+  if (!record) return false;
+  if (record.had) {
+    element.setAttribute('lang', record.value ?? '');
+  } else {
+    element.removeAttribute('lang');
+  }
+  clearOriginalLangRecord(element);
+  return true;
+}
+
+/**
  * 元素 / 子树对账
  * @file src/userscript/translation-core/engine/elementReconcile.js
  * @description 所有翻译入口最终都落到这里：元素自身文本、整句组、属性各对账一次。
@@ -6422,23 +6577,12 @@ function isCandidateElement(element) {
 }
 
 /**
- * 让 GitHub <relative-time> 组件按中文渲染 Shadow DOM 文案（如「4 minutes ago」→「4分钟前」）
- * @param {Element} element - 目标元素
- * @returns {boolean} 是否改写了 lang 属性
- */
-function reconcileRelativeTimeLocale(element) {
-  if (element.tagName !== 'RELATIVE-TIME') return false;
-  if (element.getAttribute('lang') === 'zh-CN') return false;
-  element.setAttribute('lang', 'zh-CN');
-  return true;
-}
-
-/**
  * 对单个元素做幂等对账
  * @param {Element} element - 目标元素
  * @returns {boolean} 是否发生改写
  */
 function reconcileElement(element) {
+  if (!isTranslationEnabled()) return false;
   if (!element || element.nodeType !== 1 || !element.isConnected) return false;
   performanceData.elementsProcessed++;
   let changed = reconcileRelativeTimeLocale(element);
@@ -6453,6 +6597,7 @@ function reconcileElement(element) {
  * @returns {boolean} 是否发生改写
  */
 function reconcileNode(node) {
+  if (!isTranslationEnabled()) return false;
   if (!node || !node.isConnected) return false;
   if (node.nodeType === 3) {
     // UI 文案由宿主元素统一处理（整句组也挂在宿主上），正文文本单独走
@@ -6468,6 +6613,7 @@ function reconcileNode(node) {
  * @returns {number} 改写次数
  */
 function reconcileSubtree(root) {
+  if (!isTranslationEnabled()) return 0;
   if (!root || !root.isConnected) return 0;
   let changed = 0;
 
@@ -6492,6 +6638,7 @@ function reconcileSubtree(root) {
  * @returns {number} 改写次数
  */
 function reconcileBatch(batch) {
+  if (!isTranslationEnabled()) return 0;
   if (!batch) return 0;
   let changed = 0;
   for (const node of batch.texts || []) {
@@ -6532,6 +6679,7 @@ function now() {
  * @returns {number} 改写次数
  */
 function translateTargets(targets) {
+  if (!isTranslationEnabled()) return 0;
   let changed = 0;
   for (const target of targets || []) {
     if (!target) continue;
@@ -6545,6 +6693,7 @@ function translateTargets(targets) {
  * @returns {Promise<number>} 改写次数
  */
 function translateDocument() {
+  if (!isTranslationEnabled()) return Promise.resolve(0);
   const token = ++runToken;
   markTranslationStart();
   return new Promise((resolve) => {
@@ -6560,6 +6709,12 @@ function translateDocument() {
 
     const step = () => {
       if (token !== runToken) {
+        resolve(changed);
+        return;
+      }
+      if (!isTranslationEnabled()) {
+        // 切换到英文原文模式：中止本轮时间片，已写入的译文由还原模块负责回滚
+        markTranslationEnd();
         resolve(changed);
         return;
       }
@@ -6590,6 +6745,7 @@ function translateDocument() {
  * @returns {number} 改写次数
  */
 function reconcileChanged(batch) {
+  if (!isTranslationEnabled()) return 0;
   return reconcileBatch(batch);
 }
 
@@ -6783,6 +6939,7 @@ const elementTranslator = {
  * @returns {Promise<void>} 完成后 resolve
  */
 async function translate(targetElements = null) {
+  if (!isTranslationEnabled()) return;
   if (!dictionaryManager.dictionary || Object.keys(dictionaryManager.dictionary).length === 0) {
     dictionaryManager.init();
   }
@@ -6822,6 +6979,88 @@ async function translate(targetElements = null) {
 /** 只翻关键区域（装配根与降级链使用） */
 function translateCriticalElementsOnly() {
   return elementTranslator.translateCriticalElementsOnly();
+}
+
+/**
+ * 英文原文还原模块
+ * @file src/userscript/translation-core/restoreOriginals.js
+ * @description 切换到英文原文模式时，按翻译注册表把本引擎写入的译文还原：
+ *   文本节点写回 record.source；可译属性写回 record.source；<relative-time> 恢复原始 lang。
+ *   只还原「当前值仍是本引擎写入值」的节点，React 后来改写过的内容保持不变；
+ *   注册表记录继续保留，切回中文时可复用原文/译文直接重译。
+ */
+
+/** NodeFilter.SHOW_TEXT 的值（固定为 4，避免依赖全局 NodeFilter） */
+const SHOW_TEXT = 4;
+const ELEMENT_NODE = 1;
+
+/**
+ * 还原单个文本节点（含整句组成员）
+ * @param {Text} node - 文本节点
+ * @returns {boolean} 是否发生还原
+ */
+function restoreTextNode(node) {
+  const record = getTextRecord(node);
+  if (!record) return false;
+  const current = node.nodeValue || '';
+  if (current !== record.applied || current === record.source) return false;
+  node.nodeValue = record.source;
+  return true;
+}
+
+/**
+ * 还原元素上的可译属性与相对时间 lang
+ * @param {Element} element - 目标元素
+ * @returns {number} 还原的属性条数
+ */
+function restoreElementAttributes(element) {
+  let restored = 0;
+  for (const name of TRANSLATABLE_ATTRIBUTES) {
+    const record = getAttrRecord(element, name);
+    if (!record) continue;
+    const current = element.getAttribute(name) || '';
+    if (current !== record.applied || current === record.source) continue;
+    element.setAttribute(name, record.source);
+    restored++;
+  }
+  if (restoreRelativeTimeLocale(element)) restored++;
+  return restored;
+}
+
+/**
+ * 解析还原范围（缺省为整页 body）
+ * @param {Element} [root] - 范围根
+ * @returns {Element|null} 实际根元素
+ */
+function resolveRoot(root) {
+  if (root && root.nodeType === ELEMENT_NODE) return root;
+  if (typeof document === 'undefined') return null;
+  return document.body || document.documentElement;
+}
+
+/**
+ * 还原整页（或指定根子树）的英文原文
+ * @param {Element} [root] - 范围根，缺省整页
+ * @returns {number} 还原的文本与属性条数
+ */
+function restoreOriginals(root) {
+  const scope = resolveRoot(root);
+  if (!scope) return 0;
+  let restored = 0;
+
+  const doc = scope.ownerDocument || document;
+  const walker = doc.createTreeWalker(scope, SHOW_TEXT);
+  let node = walker.nextNode();
+  while (node) {
+    if (restoreTextNode(node)) restored++;
+    node = walker.nextNode();
+  }
+
+  restored += restoreElementAttributes(scope);
+  for (const element of scope.querySelectorAll('*')) {
+    restored += restoreElementAttributes(element);
+  }
+  return restored;
 }
 
 /**
@@ -6924,6 +7163,22 @@ const translationCore = {
 
   translateCriticalElementsOnly() {
     return translateCriticalElementsOnly();
+  },
+
+  /**
+   * 应用页面显示语言模式（中文译文 / 英文原文）
+   * @param {'zh'|'en'} mode - 目标模式
+   * @returns {Promise<'zh'|'en'>} 实际应用的模式
+   */
+  async applyLanguageMode(mode) {
+    const next = setLanguageMode(normalizeLanguageMode(mode));
+    if (next === 'en') {
+      // 先置 en 阻断引擎后续对账，再把已写入的译文还原为英文原文
+      restoreOriginals();
+      return next;
+    }
+    await this.translate();
+    return next;
   },
 
   /**
@@ -7168,6 +7423,44 @@ const componentStyles = `
       margin-top: 12px;
       padding-top: 12px;
       border-top: 1px dashed #21262d;
+    }
+
+    /* ========== 页面语言分段 ========== */
+    .github-i18n-language-options {
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      background-color: #010409;
+      border: 1px solid #21262d;
+      border-radius: 6px;
+    }
+
+    .github-i18n-language-option-btn {
+      min-width: 88px;
+      padding: 6px 12px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: #8b949e;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .github-i18n-language-option-btn:hover {
+      color: #e6edf3;
+      background: #161b22;
+    }
+
+    .github-i18n-language-option-btn[aria-pressed="true"] {
+      background: #238636;
+      color: #ffffff;
+    }
+
+    .github-i18n-language-option-btn:focus-visible {
+      outline: 2px solid #3fb950;
+      outline-offset: 2px;
     }
 
     /* ========== 操作按钮区 ========== */
@@ -7875,6 +8168,34 @@ const configRenderer = {
     return section;
   },
 
+  createLanguageSection() {
+    const section = createSection('页面语言');
+    const row = document.createElement('div');
+    row.className = 'github-i18n-config-item';
+
+    const group = document.createElement('div');
+    group.className = 'github-i18n-language-options';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', '页面语言');
+
+    [
+      ['zh', '中文译文'],
+      ['en', 'English 原文'],
+    ].forEach(([lang, text]) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'github-i18n-language-option-btn';
+      btn.dataset.lang = lang;
+      btn.textContent = text;
+      btn.setAttribute('aria-pressed', String(lang === 'zh'));
+      group.appendChild(btn);
+    });
+
+    row.appendChild(group);
+    section.appendChild(row);
+    return section;
+  },
+
   createContent(config) {
     const content = document.createElement('div');
     content.className = 'github-i18n-config-content';
@@ -7920,6 +8241,7 @@ const configRenderer = {
 
     const monitoringSection = createPerformanceMonitoringSection();
 
+    content.appendChild(this.createLanguageSection());
     content.appendChild(basicSection);
     content.appendChild(updateSection);
     content.appendChild(performanceSection);
@@ -8002,25 +8324,26 @@ function placeButton(button, left, top) {
 }
 
 /** 拖动结束后恢复上一次保存的位置（无记录或记录已越界时回落到默认右下角） */
-function restoreDragPosition(button) {
+function restoreDragPosition(element) {
   const saved = readStoredPosition();
   if (!saved) {
     return;
   }
-  const rect = button.getBoundingClientRect();
+  const rect = element.getBoundingClientRect();
   const pos = clampToViewport(saved.left, saved.top, {
     width: rect.width || DEFAULT_BUTTON_SIZE_PX,
     height: rect.height || DEFAULT_BUTTON_SIZE_PX,
   });
-  placeButton(button, pos.left, pos.top);
+  placeButton(element, pos.left, pos.top);
 }
 
 /**
  * 绑定拖动行为
- * @param {HTMLElement} button - 待拖动元素
+ * @param {HTMLElement} element - 被移动并记录位置的元素
+ * @param {HTMLElement} [handle=element] - 接收指针事件的拖动手柄（默认同 element）
  * @returns {() => boolean} 读取并复位「本次 click 是否由拖动产生」
  */
-function makeDraggable(button) {
+function makeDraggable(element, handle = element) {
   let pressed = false;
   let dragging = false;
   let suppressClick = false;
@@ -8033,8 +8356,8 @@ function makeDraggable(button) {
     if (dragging) {
       // 取写进样式的值而不是再量一次布局：拖动过程中样式已是最终位置，
       // 且 getBoundingClientRect 在无布局环境下（测试、隐藏页）会返回 0
-      const left = parseFloat(button.style.left);
-      const top = parseFloat(button.style.top);
+      const left = parseFloat(element.style.left);
+      const top = parseFloat(element.style.top);
       if (Number.isFinite(left) && Number.isFinite(top)) {
         storePosition(left, top);
       }
@@ -8042,14 +8365,14 @@ function makeDraggable(button) {
     }
     pressed = false;
     dragging = false;
-    button.classList.remove('github-i18n-dragging');
+    element.classList.remove('github-i18n-dragging');
   };
 
-  button.addEventListener('pointerdown', (event) => {
+  handle.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) {
       return;
     }
-    const rect = button.getBoundingClientRect();
+    const rect = element.getBoundingClientRect();
     startX = event.clientX;
     startY = event.clientY;
     offsetX = event.clientX - rect.left;
@@ -8057,13 +8380,13 @@ function makeDraggable(button) {
     pressed = true;
     dragging = false;
     try {
-      button.setPointerCapture(event.pointerId);
+      handle.setPointerCapture(event.pointerId);
     } catch (_error) {
       // 合成事件没有真实指针，捕获失败不影响拖动
     }
   });
 
-  button.addEventListener('pointermove', (event) => {
+  handle.addEventListener('pointermove', (event) => {
     if (!pressed) {
       return;
     }
@@ -8073,30 +8396,30 @@ function makeDraggable(button) {
         return;
       }
       dragging = true;
-      button.classList.add('github-i18n-dragging');
+      element.classList.add('github-i18n-dragging');
     }
-    const rect = button.getBoundingClientRect();
+    const rect = element.getBoundingClientRect();
     const pos = clampToViewport(event.clientX - offsetX, event.clientY - offsetY, {
       width: rect.width,
       height: rect.height,
     });
-    placeButton(button, pos.left, pos.top);
-    // 触边后按钮会落后于指针，重算抓取偏移，往回拖时才不会「黏住不动」
+    placeButton(element, pos.left, pos.top);
+    // 触边后元素会落后于指针，重算抓取偏移，往回拖时才不会「黏住不动」
     offsetX = event.clientX - pos.left;
     offsetY = event.clientY - pos.top;
   });
 
-  button.addEventListener('pointerup', finishPress);
-  button.addEventListener('pointercancel', finishPress);
+  handle.addEventListener('pointerup', finishPress);
+  handle.addEventListener('pointercancel', finishPress);
 
-  // 视口变化后可能把按钮留在屏幕外，重新夹一次
+  // 视口变化后可能把工具条留在屏幕外，重新夹一次
   window.addEventListener('resize', () => {
-    const rect = button.getBoundingClientRect();
-    if (!button.style.left) {
+    const rect = element.getBoundingClientRect();
+    if (!element.style.left) {
       return;
     }
     const pos = clampToViewport(rect.left, rect.top, { width: rect.width, height: rect.height });
-    placeButton(button, pos.left, pos.top);
+    placeButton(element, pos.left, pos.top);
   });
 
   return () => {
@@ -8107,81 +8430,208 @@ function makeDraggable(button) {
 }
 
 /**
- * 配置界面启动引导模块
- * @file src/userscript/ui/configUI/bootstrap.js
- * @description 负责浮动入口按钮注入、用户脚本菜单注册与清理
+ * 悬浮工具（悬浮球 + 语言切换胶囊）样式
+ * @file src/userscript/ui/styles/configUI/floating.js
  */
 
-/** 浮动按钮元素 ID（语义化，便于脚本选取与测试定位） */
+/**
+ * 获取悬浮工具样式
+ * @returns {string} CSS 文本
+ */
+function getFloatingToolStyles() {
+  return `
+    /* ========== 悬浮工具条 ========== */
+    #github-i18n-floating-toolbar {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      z-index: 2147483646;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+        "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    }
+
+    /* ========== 语言切换胶囊 ========== */
+    #github-i18n-language-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 4px;
+      min-width: 64px;
+      height: 34px;
+      box-sizing: border-box;
+      border-radius: 999px;
+      border: 1px solid #30363d;
+      background: #0d1117;
+      color: #8b949e;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1;
+      font-family: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+    }
+    #github-i18n-language-toggle:hover {
+      border-color: #484f58;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+    }
+    #github-i18n-language-toggle:focus-visible {
+      outline: 2px solid #3fb950;
+      outline-offset: 2px;
+    }
+    .github-i18n-language-option {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 26px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 999px;
+      box-sizing: border-box;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    #github-i18n-language-toggle[data-mode="zh"] .github-i18n-language-option[data-lang="zh"],
+    #github-i18n-language-toggle[data-mode="en"] .github-i18n-language-option[data-lang="en"] {
+      background: #238636;
+      color: #ffffff;
+    }
+
+    /* ========== 悬浮入口按钮 ========== */
+    #github-i18n-floating-button {
+      width: 52px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      border: 2px solid #2ea44f;
+      background: #0d1117;
+      color: #2ea44f;
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1;
+      font-family: inherit;
+      cursor: grab;
+      touch-action: none;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+      transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+    #github-i18n-floating-button:hover {
+      transform: scale(1.08);
+      background: #2ea44f;
+      color: #ffffff;
+    }
+    #github-i18n-floating-button:focus-visible {
+      outline: 2px solid #3fb950;
+      outline-offset: 2px;
+    }
+    #github-i18n-floating-toolbar.github-i18n-dragging #github-i18n-floating-button {
+      cursor: grabbing;
+      transform: none;
+      transition: none;
+    }
+  `;
+}
+
+/**
+ * 配置界面启动引导模块
+ * @file src/userscript/ui/configUI/bootstrap.js
+ * @description 负责悬浮工具（入口球 + 中英文切换胶囊）注入、用户脚本菜单注册与清理
+ */
+
+/** 悬浮工具条容器 ID（语义化，便于脚本选取与测试定位） */
+const FLOATING_TOOLBAR_ID = 'github-i18n-floating-toolbar';
+/** 悬浮入口球元素 ID */
 const FLOATING_BUTTON_ID = 'github-i18n-floating-button';
+/** 中英文切换胶囊元素 ID */
+const LANGUAGE_TOGGLE_ID = 'github-i18n-language-toggle';
 
-const FLOATING_BUTTON_STYLE_ID = 'github-i18n-floating-button-style';
+const FLOATING_TOOL_STYLE_ID = 'github-i18n-floating-tool-style';
 
-const FLOATING_BUTTON_STYLES = `
-#${FLOATING_BUTTON_ID} {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
-  width: 52px;
-  height: 52px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  border: 2px solid #2ea44f;
-  background: #0d1117;
-  color: #2ea44f;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1;
-  cursor: grab;
-  touch-action: none;
-  z-index: 2147483646;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
-  transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
-}
-#${FLOATING_BUTTON_ID}:hover {
-  transform: scale(1.08);
-  background: #2ea44f;
-  color: #ffffff;
-}
-#${FLOATING_BUTTON_ID}.github-i18n-dragging {
-  cursor: grabbing;
-  transform: none;
-  transition: none;
-}
-#${FLOATING_BUTTON_ID}:focus-visible {
-  outline: 2px solid #3fb950;
-  outline-offset: 2px;
-}
-`;
+/** 语言切换胶囊的无障碍/提示文案 */
+const LANGUAGE_LABELS = {
+  zh: '当前显示中文译文，点击切换为英文原文',
+  en: '当前显示英文原文，点击切换为中文译文',
+};
 
 const configBootstrap = {
   /**
-   * 注入浮动按钮所需样式（幂等）
+   * 注入悬浮工具所需样式（幂等）
    */
   injectStyles() {
-    if (document.getElementById(FLOATING_BUTTON_STYLE_ID)) {
+    if (document.getElementById(FLOATING_TOOL_STYLE_ID)) {
       return;
     }
     const style = document.createElement('style');
-    style.id = FLOATING_BUTTON_STYLE_ID;
-    style.textContent = FLOATING_BUTTON_STYLES;
+    style.id = FLOATING_TOOL_STYLE_ID;
+    style.textContent = getFloatingToolStyles();
     document.head.appendChild(style);
   },
 
   /**
-   * 创建页面右下角浮动入口按钮
-   * @param {Function} onClick - 点击回调
-   * @returns {HTMLButtonElement} 按钮元素
+   * 创建页面右下角悬浮工具条（上方语言切换胶囊 + 下方入口球）
+   * @param {Function} onOpenPanel - 点击入口球回调
+   * @returns {{toolbar: HTMLElement, button: HTMLButtonElement, languageToggle: HTMLButtonElement}} 元素集合
    */
-  createFloatingButton(onClick) {
+  createFloatingTool(onOpenPanel) {
     this.injectStyles();
 
-    const existing = document.getElementById(FLOATING_BUTTON_ID);
-    if (existing) {
-      return existing;
+    let toolbar = document.getElementById(FLOATING_TOOLBAR_ID);
+    if (!toolbar) {
+      toolbar = this.buildFloatingTool();
+      document.body.appendChild(toolbar);
+
+      // 先恢复上次拖动后的位置，再绑定拖动；点击回调要能区分「拖动结束」与「真点击」
+      restoreDragPosition(toolbar);
+      const button = toolbar.querySelector(`#${FLOATING_BUTTON_ID}`);
+      const isDragClick = makeDraggable(toolbar, button);
+      button.addEventListener('click', (event) => {
+        if (isDragClick()) {
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+        onOpenPanel?.(event);
+      });
     }
+
+    return {
+      toolbar,
+      button: toolbar.querySelector(`#${FLOATING_BUTTON_ID}`),
+      languageToggle: toolbar.querySelector(`#${LANGUAGE_TOGGLE_ID}`),
+    };
+  },
+
+  /**
+   * 构建悬浮工具条 DOM（未挂载）
+   * @returns {HTMLElement} 工具条元素
+   */
+  buildFloatingTool() {
+    const toolbar = document.createElement('div');
+    toolbar.id = FLOATING_TOOLBAR_ID;
+
+    const languageToggle = document.createElement('button');
+    languageToggle.id = LANGUAGE_TOGGLE_ID;
+    languageToggle.type = 'button';
+    const options = [
+      ['zh', '中'],
+      ['en', 'EN'],
+    ];
+    options.forEach(([lang, text]) => {
+      const option = document.createElement('span');
+      option.className = 'github-i18n-language-option';
+      option.dataset.lang = lang;
+      option.setAttribute('aria-hidden', 'true');
+      option.textContent = text;
+      languageToggle.appendChild(option);
+    });
+    this.updateLanguageToggle(languageToggle, 'zh');
 
     const button = document.createElement('button');
     button.id = FLOATING_BUTTON_ID;
@@ -8190,36 +8640,39 @@ const configBootstrap = {
     button.setAttribute('aria-label', '打开 GitHub 中文翻译设置');
     button.textContent = '中';
 
-    document.body.appendChild(button);
+    toolbar.appendChild(languageToggle);
+    toolbar.appendChild(button);
 
-    // 先恢复上次拖动后的位置，再绑定拖动；点击回调要能区分「拖动结束」与「真点击」
-    restoreDragPosition(button);
-    const isDragClick = makeDraggable(button);
-    button.addEventListener('click', (event) => {
-      if (isDragClick()) {
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      onClick(event);
-    });
-
-    return button;
+    return toolbar;
   },
 
   /**
-   * 移除浮动入口按钮
+   * 更新语言切换胶囊的当前模式显示与无障碍文案
+   * @param {HTMLButtonElement|null} toggle - 胶囊按钮
+   * @param {'zh'|'en'} mode - 当前语言模式
+   */
+  updateLanguageToggle(toggle, mode) {
+    if (!toggle) return;
+    const normalized = mode === 'en' ? 'en' : 'zh';
+    const label = LANGUAGE_LABELS[normalized];
+    toggle.dataset.mode = normalized;
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+  },
+
+  /**
+   * 移除悬浮工具条
    */
   removeFloatingButton() {
-    const button = document.getElementById(FLOATING_BUTTON_ID);
-    if (button && button.parentNode) {
-      button.parentNode.removeChild(button);
+    const toolbar = document.getElementById(FLOATING_TOOLBAR_ID);
+    if (toolbar && toolbar.parentNode) {
+      toolbar.parentNode.removeChild(toolbar);
     }
   },
 
   /**
    * 注册用户脚本管理器菜单命令（管理器不支持时静默跳过）
-   * @param {{open: Function, translate: Function}} handlers - 菜单回调
+   * @param {{open: Function, translate: Function, toggleLanguage: Function}} handlers - 菜单回调
    */
   registerMenuCommands(handlers) {
     if (typeof GM_registerMenuCommand !== 'function') {
@@ -8229,11 +8682,153 @@ const configBootstrap = {
     try {
       GM_registerMenuCommand('打开配置面板', handlers.open);
       GM_registerMenuCommand('立即翻译页面', handlers.translate);
+      GM_registerMenuCommand('切换中文 / English', handlers.toggleLanguage);
     } catch (_error) {
       // 菜单注册失败不影响主流程
     }
   },
 };
+
+/**
+ * 页面语言切换控制器
+ * @file src/userscript/ui/configUI/languageSwitch.js
+ * @description 串联悬浮工具胶囊与配置面板「页面语言」分段按钮的显示与点击：
+ *   读取持久化模式、刷新按钮状态，并把切换请求交给装配根注入的动作（不直连翻译核心）。
+ */
+
+const languageSwitch = {
+  /** 当前语言模式（与核心 languageMode 同步） */
+  mode: getLanguageMode(),
+  toggle: null,
+  panel: null,
+  action: null,
+
+  /**
+   * 注入语言切换动作（由装配根调用）
+   * @param {(mode: 'zh'|'en') => Promise<string>} fn - 切换动作
+   */
+  setAction(fn) {
+    this.action = typeof fn === 'function' ? fn : null;
+  },
+
+  /**
+   * 绑定悬浮工具胶囊按钮
+   * @param {HTMLButtonElement|null} toggle - 胶囊按钮
+   */
+  attachToolbarToggle(toggle) {
+    if (this.toggle) {
+      this.toggle.removeEventListener('click', this.handleToggleClick);
+    }
+    this.toggle = toggle || null;
+    this.toggle?.addEventListener('click', this.handleToggleClick);
+    this.refresh();
+  },
+
+  /**
+   * 绑定配置面板语言分段按钮（事件委托）
+   * @param {HTMLElement|null} container - 配置面板容器
+   */
+  attachPanel(container) {
+    if (this.panel) {
+      this.panel.removeEventListener('click', this.handlePanelClick);
+    }
+    this.panel = container || null;
+    this.panel?.addEventListener('click', this.handlePanelClick);
+    this.refresh();
+  },
+
+  /** 解除面板绑定 */
+  detachPanel() {
+    if (this.panel) {
+      this.panel.removeEventListener('click', this.handlePanelClick);
+    }
+    this.panel = null;
+  },
+
+  /** 胶囊点击：在中文译文与英文原文间切换 */
+  handleToggleClick() {
+    const next = languageSwitch.mode === 'en' ? 'zh' : 'en';
+    languageSwitch.switchTo(next).catch(() => {});
+  },
+
+  /**
+   * 面板分段点击（事件委托）
+   * @param {MouseEvent} event - 点击事件
+   */
+  handlePanelClick(event) {
+    const target = event.target;
+    if (!target || typeof target.closest !== 'function') return;
+    const option = target.closest('.github-i18n-language-option-btn');
+    const lang = option?.dataset?.lang;
+    if (!lang) return;
+    languageSwitch.switchTo(lang).catch(() => {});
+  },
+
+  /**
+   * 切换并应用语言模式
+   * @param {'zh'|'en'} mode - 目标模式
+   * @returns {Promise<'zh'|'en'>} 应用后的模式
+   */
+  async switchTo(mode) {
+    const next = normalizeLanguageMode(mode);
+    this.mode = next;
+    this.refresh();
+    if (this.action) {
+      try {
+        await this.action(next);
+      } catch (error) {
+        if (CONFIG.debugMode) {
+          console.error('[GitHub 中文翻译] 切换页面语言失败:', error);
+        }
+      }
+    }
+    return next;
+  },
+
+  /** 刷新胶囊与面板按钮的视觉/无障碍状态 */
+  refresh() {
+    configBootstrap.updateLanguageToggle(this.toggle, this.mode);
+    if (!this.panel) return;
+    for (const btn of this.panel.querySelectorAll('.github-i18n-language-option-btn')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.lang === this.mode));
+    }
+  },
+};
+
+/**
+ * 配置面板表单读写
+ * @file src/userscript/ui/configUI/settingsForm.js
+ * @description 从配置面板 DOM 读取开关值，并写入 CONFIG 实际消费的配置路径。
+ */
+
+/**
+ * 读取配置面板上的开关值
+ * @returns {{debugMode: boolean, enablePartialMatch: boolean, enableContentTranslation: boolean, autoUpdate: boolean, enableTranslationCache: boolean}} 扁平设置对象
+ */
+function readSettingsFromPanel() {
+  return {
+    debugMode: document.getElementById('github-i18n-debug-mode')?.checked || false,
+    enablePartialMatch:
+      document.getElementById('github-i18n-enable-partial-match')?.checked || false,
+    enableContentTranslation:
+      document.getElementById('github-i18n-content-translation')?.checked || false,
+    autoUpdate: document.getElementById('github-i18n-auto-update')?.checked || false,
+    enableTranslationCache:
+      document.getElementById('github-i18n-translation-cache')?.checked || false,
+  };
+}
+
+/**
+ * 把面板设置写入 CONFIG 的实际消费路径
+ * @param {object} settings - 面板设置对象
+ */
+function applySettingsToConfig(settings) {
+  CONFIG.debugMode = settings.debugMode;
+  CONFIG.performance.enablePartialMatch = settings.enablePartialMatch;
+  CONFIG.performance.enableContentTranslation = settings.enableContentTranslation;
+  CONFIG.performance.enableTranslationCache = settings.enableTranslationCache;
+  CONFIG.updateCheck.enabled = settings.autoUpdate;
+}
 
 /**
  * GitHub 中文翻译配置界面模块
@@ -8263,7 +8858,16 @@ class ConfigUI {
   }
 
   /**
-   * 初始化配置界面：合并用户配置、注册脚本菜单、创建浮动入口按钮
+   * 注入语言切换动作（由 main/lifecycle 装配时调用）
+   * @param {(mode: 'zh'|'en') => Promise<string>} fn - 应用页面语言模式
+   */
+  setLanguageAction(fn) {
+    this.languageAction = typeof fn === 'function' ? fn : null;
+    languageSwitch.setAction(this.languageAction);
+  }
+
+  /**
+   * 初始化配置界面：合并用户配置、注册脚本菜单、创建悬浮工具条
    */
   init() {
     this.mergeUserConfig();
@@ -8271,9 +8875,11 @@ class ConfigUI {
     configBootstrap.registerMenuCommands({
       open: () => this.show(),
       translate: () => this.translateAction?.(),
+      toggleLanguage: () => languageSwitch.switchTo(languageSwitch.mode === 'en' ? 'zh' : 'en'),
     });
 
-    configBootstrap.createFloatingButton(() => this.toggle());
+    const { languageToggle } = configBootstrap.createFloatingTool(() => this.toggle());
+    languageSwitch.attachToolbarToggle(languageToggle);
   }
 
   cleanup() {
@@ -8322,6 +8928,7 @@ class ConfigUI {
     }
 
     document.body.appendChild(this.container);
+    languageSwitch.attachPanel(this.container);
     this.isOpen = true;
 
     setTimeout(() => {
@@ -8333,6 +8940,7 @@ class ConfigUI {
     if (this.container && this.container.parentNode) {
       this.container.parentNode.removeChild(this.container);
     }
+    languageSwitch.detachPanel();
     this.isOpen = false;
   }
 
@@ -8384,23 +8992,9 @@ class ConfigUI {
   }
 
   handleSave() {
-    const settings = {
-      debugMode: document.getElementById('github-i18n-debug-mode')?.checked || false,
-      enablePartialMatch:
-        document.getElementById('github-i18n-enable-partial-match')?.checked || false,
-      enableContentTranslation:
-        document.getElementById('github-i18n-content-translation')?.checked || false,
-      autoUpdate: document.getElementById('github-i18n-auto-update')?.checked || false,
-      enableTranslationCache:
-        document.getElementById('github-i18n-translation-cache')?.checked || false,
-    };
-
+    const settings = readSettingsFromPanel();
     // 写入消费方实际读取的路径（此前写成 CONFIG 顶层键，4 个开关均为空操作）
-    CONFIG.debugMode = settings.debugMode;
-    CONFIG.performance.enablePartialMatch = settings.enablePartialMatch;
-    CONFIG.performance.enableContentTranslation = settings.enableContentTranslation;
-    CONFIG.performance.enableTranslationCache = settings.enableTranslationCache;
-    CONFIG.updateCheck.enabled = settings.autoUpdate;
+    applySettingsToConfig(settings);
 
     this.saveUserSettings(settings);
     this.hide();
@@ -9560,6 +10154,7 @@ const lifecycleManager = {
 
       // 装配根注入：UI 不直连核心门面，核心也不感知 UI
       configUI.setTranslateAction(() => translationCore.translate());
+      configUI.setLanguageAction((mode) => translationCore.applyLanguageMode(mode));
       setPerformanceSource(translationCore);
 
       if (typeof configUI !== 'undefined' && typeof configUI.init === 'function') {

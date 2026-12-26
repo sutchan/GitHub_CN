@@ -12,19 +12,20 @@
 ## 事实
 
 - 仓库：<https://github.com/sutchan/GitHub_CN>
-- 当前版本：2.4.7（产物 `build/GitHub_zh-cn.user.js`，随源码入库）
+- 当前版本：2.5.0（产物 `build/GitHub_zh-cn.user.js`，随源码入库）
 - 许可证：GPL-2.0
 - 主要语言：JavaScript（ES Modules）+ 原生 DOM
 - 运行时依赖：无（仅需浏览器 + 脚本管理器）
 - 生效域名：`github.com`、`docs.github.com`
 - 覆盖页面：仓库、Issues、Pull Request、设置、通知、Codespaces、Explore、Wiki、Actions、Projects
 - 词典规模：28 个分册 / 2295 条界面词条
+- 语言切换：右下角悬浮工具条的「中 / EN」胶囊、配置面板「页面语言」或脚本菜单可一键切换中文译文与英文原文，偏好保存在本机 `localStorage`
 
 ## 安装
 
 1. 安装 Tampermonkey 或 Violentmonkey。
 2. 打开 <https://github.com/sutchan/GitHub_CN/raw/refs/heads/main/build/GitHub_zh-cn.user.js> 并确认安装；也可从 <https://greasyfork.org/zh-CN/scripts/610968> 安装。
-3. 刷新任意 GitHub 页面，右下角浮动按钮可打开配置面板。
+3. 刷新任意 GitHub 页面，右下角入口球可打开配置面板，上方「中 / EN」胶囊可切换中文译文与英文原文。
 
 ## 不做什么
 

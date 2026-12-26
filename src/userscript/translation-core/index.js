@@ -4,12 +4,14 @@
  */
 import { CONFIG } from '../config/index.js';
 import { ErrorHandler } from '../core/errorHandler/index.js';
+import { normalizeLanguageMode, setLanguageMode } from '../core/languageMode.js';
 import { isPageUnloading } from '../core/pageLifecycle.js';
 import { pageModeDetector } from '../core/pageModeDetector.js';
 import { dictionaryManager } from './dictionaryManager.js';
 import { performanceMonitor } from './performanceMonitor.js';
 import { cacheController } from './cacheController.js';
 import { translate, translateCriticalElementsOnly } from './translator.js';
+import { restoreOriginals } from './restoreOriginals.js';
 import { setupPageUnloadHandler, startCacheCleanupTimer } from './lifecycle.js';
 import { reconcileChanged } from './engine/index.js';
 
@@ -78,6 +80,22 @@ export const translationCore = {
 
   translateCriticalElementsOnly() {
     return translateCriticalElementsOnly();
+  },
+
+  /**
+   * 应用页面显示语言模式（中文译文 / 英文原文）
+   * @param {'zh'|'en'} mode - 目标模式
+   * @returns {Promise<'zh'|'en'>} 实际应用的模式
+   */
+  async applyLanguageMode(mode) {
+    const next = setLanguageMode(normalizeLanguageMode(mode));
+    if (next === 'en') {
+      // 先置 en 阻断引擎后续对账，再把已写入的译文还原为英文原文
+      restoreOriginals();
+      return next;
+    }
+    await this.translate();
+    return next;
   },
 
   /**

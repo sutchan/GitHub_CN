@@ -71,25 +71,26 @@ function placeButton(button, left, top) {
 }
 
 /** 拖动结束后恢复上一次保存的位置（无记录或记录已越界时回落到默认右下角） */
-export function restoreDragPosition(button) {
+export function restoreDragPosition(element) {
   const saved = readStoredPosition();
   if (!saved) {
     return;
   }
-  const rect = button.getBoundingClientRect();
+  const rect = element.getBoundingClientRect();
   const pos = clampToViewport(saved.left, saved.top, {
     width: rect.width || DEFAULT_BUTTON_SIZE_PX,
     height: rect.height || DEFAULT_BUTTON_SIZE_PX,
   });
-  placeButton(button, pos.left, pos.top);
+  placeButton(element, pos.left, pos.top);
 }
 
 /**
  * 绑定拖动行为
- * @param {HTMLElement} button - 待拖动元素
+ * @param {HTMLElement} element - 被移动并记录位置的元素
+ * @param {HTMLElement} [handle=element] - 接收指针事件的拖动手柄（默认同 element）
  * @returns {() => boolean} 读取并复位「本次 click 是否由拖动产生」
  */
-export function makeDraggable(button) {
+export function makeDraggable(element, handle = element) {
   let pressed = false;
   let dragging = false;
   let suppressClick = false;
@@ -102,8 +103,8 @@ export function makeDraggable(button) {
     if (dragging) {
       // 取写进样式的值而不是再量一次布局：拖动过程中样式已是最终位置，
       // 且 getBoundingClientRect 在无布局环境下（测试、隐藏页）会返回 0
-      const left = parseFloat(button.style.left);
-      const top = parseFloat(button.style.top);
+      const left = parseFloat(element.style.left);
+      const top = parseFloat(element.style.top);
       if (Number.isFinite(left) && Number.isFinite(top)) {
         storePosition(left, top);
       }
@@ -111,14 +112,14 @@ export function makeDraggable(button) {
     }
     pressed = false;
     dragging = false;
-    button.classList.remove('github-i18n-dragging');
+    element.classList.remove('github-i18n-dragging');
   };
 
-  button.addEventListener('pointerdown', (event) => {
+  handle.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) {
       return;
     }
-    const rect = button.getBoundingClientRect();
+    const rect = element.getBoundingClientRect();
     startX = event.clientX;
     startY = event.clientY;
     offsetX = event.clientX - rect.left;
@@ -126,13 +127,13 @@ export function makeDraggable(button) {
     pressed = true;
     dragging = false;
     try {
-      button.setPointerCapture(event.pointerId);
+      handle.setPointerCapture(event.pointerId);
     } catch (_error) {
       // 合成事件没有真实指针，捕获失败不影响拖动
     }
   });
 
-  button.addEventListener('pointermove', (event) => {
+  handle.addEventListener('pointermove', (event) => {
     if (!pressed) {
       return;
     }
@@ -142,30 +143,30 @@ export function makeDraggable(button) {
         return;
       }
       dragging = true;
-      button.classList.add('github-i18n-dragging');
+      element.classList.add('github-i18n-dragging');
     }
-    const rect = button.getBoundingClientRect();
+    const rect = element.getBoundingClientRect();
     const pos = clampToViewport(event.clientX - offsetX, event.clientY - offsetY, {
       width: rect.width,
       height: rect.height,
     });
-    placeButton(button, pos.left, pos.top);
-    // 触边后按钮会落后于指针，重算抓取偏移，往回拖时才不会「黏住不动」
+    placeButton(element, pos.left, pos.top);
+    // 触边后元素会落后于指针，重算抓取偏移，往回拖时才不会「黏住不动」
     offsetX = event.clientX - pos.left;
     offsetY = event.clientY - pos.top;
   });
 
-  button.addEventListener('pointerup', finishPress);
-  button.addEventListener('pointercancel', finishPress);
+  handle.addEventListener('pointerup', finishPress);
+  handle.addEventListener('pointercancel', finishPress);
 
-  // 视口变化后可能把按钮留在屏幕外，重新夹一次
+  // 视口变化后可能把工具条留在屏幕外，重新夹一次
   window.addEventListener('resize', () => {
-    const rect = button.getBoundingClientRect();
-    if (!button.style.left) {
+    const rect = element.getBoundingClientRect();
+    if (!element.style.left) {
       return;
     }
     const pos = clampToViewport(rect.left, rect.top, { width: rect.width, height: rect.height });
-    placeButton(button, pos.left, pos.top);
+    placeButton(element, pos.left, pos.top);
   });
 
   return () => {

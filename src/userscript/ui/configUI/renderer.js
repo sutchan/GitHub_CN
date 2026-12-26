@@ -80,6 +80,34 @@ export const configRenderer = {
     return section;
   },
 
+  createLanguageSection() {
+    const section = createSection('页面语言');
+    const row = document.createElement('div');
+    row.className = 'github-i18n-config-item';
+
+    const group = document.createElement('div');
+    group.className = 'github-i18n-language-options';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', '页面语言');
+
+    [
+      ['zh', '中文译文'],
+      ['en', 'English 原文'],
+    ].forEach(([lang, text]) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'github-i18n-language-option-btn';
+      btn.dataset.lang = lang;
+      btn.textContent = text;
+      btn.setAttribute('aria-pressed', String(lang === 'zh'));
+      group.appendChild(btn);
+    });
+
+    row.appendChild(group);
+    section.appendChild(row);
+    return section;
+  },
+
   createContent(config) {
     const content = document.createElement('div');
     content.className = 'github-i18n-config-content';
@@ -125,6 +153,7 @@ export const configRenderer = {
 
     const monitoringSection = createPerformanceMonitoringSection();
 
+    content.appendChild(this.createLanguageSection());
     content.appendChild(basicSection);
     content.appendChild(updateSection);
     content.appendChild(performanceSection);

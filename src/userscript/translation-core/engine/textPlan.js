@@ -7,6 +7,7 @@
  */
 import { dictionaryManager } from '../dictionaryManager.js';
 import { performanceData } from '../stats.js';
+import { isTranslationEnabled } from '../../core/languageMode.js';
 import { getTextRecord, setTextRecord, isGroupNode } from './registry.js';
 import { canTranslateContentText, canTranslateUiText } from './policy.js';
 
@@ -56,6 +57,7 @@ export function applyText(node, source, target) {
  * @returns {boolean} 是否改写了节点
  */
 export function reconcileTextNode(node) {
+  if (!isTranslationEnabled()) return false;
   if (!node || node.nodeType !== 3 || !node.isConnected) return false;
   // 整句组的成员由宿主元素统一处理，单点改写会把句子拆碎
   if (isGroupNode(node)) return false;

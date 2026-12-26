@@ -91,6 +91,7 @@ export const lifecycleManager = {
 
       // 装配根注入：UI 不直连核心门面，核心也不感知 UI
       configUI.setTranslateAction(() => translationCore.translate());
+      configUI.setLanguageAction((mode) => translationCore.applyLanguageMode(mode));
       setPerformanceSource(translationCore);
 
       if (typeof configUI !== 'undefined' && typeof configUI.init === 'function') {

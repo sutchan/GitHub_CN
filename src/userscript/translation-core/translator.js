@@ -6,6 +6,7 @@
  */
 import { CONFIG } from '../config/index.js';
 import { ErrorHandler } from '../core/errorHandler/index.js';
+import { isTranslationEnabled } from '../core/languageMode.js';
 import { pageModeDetector } from '../core/pageModeDetector.js';
 import { dictionaryManager } from './dictionaryManager.js';
 import { elementTranslator } from './elementTranslator/index.js';
@@ -19,6 +20,7 @@ import { translateDocument, translateTargets } from './engine/index.js';
  * @returns {Promise<void>} 完成后 resolve
  */
 export async function translate(targetElements = null) {
+  if (!isTranslationEnabled()) return;
   if (!dictionaryManager.dictionary || Object.keys(dictionaryManager.dictionary).length === 0) {
     dictionaryManager.init();
   }

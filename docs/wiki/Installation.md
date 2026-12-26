@@ -22,7 +22,7 @@ Violentmonkey 同样可用；Greasemonkey（Firefox）在 4.x 之后对 `@grant`
 
 - 打开 <https://github.com> ，左侧导航与按钮应显示中文
 - 脚本管理器面板里能看到「GitHub Chinese 简体中文」，版本与 [Releases](https://github.com/sutchan/GitHub_CN/releases) 一致
-- 右下角出现绿色浮动按钮，点击可打开配置面板
+- 右下角出现悬浮工具条：入口球可拖动并打开配置面板，上方「中 / EN」胶囊可一键切换中文译文与英文原文
 
 ## 二、装了但没效果：排查顺序
 

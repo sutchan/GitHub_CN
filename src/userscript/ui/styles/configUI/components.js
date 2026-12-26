@@ -122,6 +122,44 @@ export const componentStyles = `
       border-top: 1px dashed #21262d;
     }
 
+    /* ========== 页面语言分段 ========== */
+    .github-i18n-language-options {
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      background-color: #010409;
+      border: 1px solid #21262d;
+      border-radius: 6px;
+    }
+
+    .github-i18n-language-option-btn {
+      min-width: 88px;
+      padding: 6px 12px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: #8b949e;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .github-i18n-language-option-btn:hover {
+      color: #e6edf3;
+      background: #161b22;
+    }
+
+    .github-i18n-language-option-btn[aria-pressed="true"] {
+      background: #238636;
+      color: #ffffff;
+    }
+
+    .github-i18n-language-option-btn:focus-visible {
+      outline: 2px solid #3fb950;
+      outline-offset: 2px;
+    }
+
     /* ========== 操作按钮区 ========== */
     .github-i18n-config-actions {
       display: flex;

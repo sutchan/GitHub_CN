@@ -7,6 +7,7 @@
  */
 import { dictionaryManager } from '../dictionaryManager.js';
 import { performanceData } from '../stats.js';
+import { isTranslationEnabled } from '../../core/languageMode.js';
 import { getAttrRecord, setAttrRecord } from './registry.js';
 import { canTranslateAttribute, TRANSLATABLE_ATTRIBUTES } from './policy.js';
 import { toSafeText } from './textPlan.js';
@@ -17,6 +18,7 @@ import { toSafeText } from './textPlan.js';
  * @returns {boolean} 是否发生改写
  */
 export function reconcileAttributes(element) {
+  if (!isTranslationEnabled()) return false;
   if (!element || element.nodeType !== 1 || !element.isConnected) return false;
   let changed = false;
 

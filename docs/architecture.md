@@ -137,8 +137,9 @@ GitHub Chinese 简体中文是一个浏览器用户脚本，旨在为 GitHub 提
 - 提供配置界面和用户交互功能
 
 #### 2.4.2 组件组成
-- **configUI/**：配置界面模块（`index.js` 主入口 + `store.js` 配置持久化 + `renderer.js` 面板渲染 + `bootstrap.js` 浮动按钮与菜单命令 + `dragController.js` 浮动按钮拖拽）
-  - 浮动设置按钮（右下角，可自由拖动并记忆位置，见 `dragController.js`）
+- **configUI/**：配置界面模块（`index.js` 主入口 + `store.js` 配置持久化 + `renderer.js` 面板渲染 + `bootstrap.js` 悬浮工具条与菜单命令 + `dragController.js` 悬浮工具条拖拽 + `languageSwitch.js` 中英文切换控制 + `settingsForm.js` 面板设置读写）
+  - 悬浮工具条（右下角，可自由拖动并记忆位置，见 `dragController.js`）：入口球 + 「中 / EN」语言切换胶囊
+  - 页面语言模式（`core/languageMode.js` + `translation-core/restoreOriginals.js` + `engine/relativeTime.js`）：默认中文译文，`localStorage` 键 `github-i18n-language-mode` 持久化；切英文还原已译文本/属性/`<relative-time lang>` 并暂停后续翻译，切回中文复用注册表重译
   - 配置面板 (响应式设计)
   - 性能监控面板
   - 关于信息面板
@@ -192,6 +193,7 @@ translationCore 的能力以回调形式注入下游，避免下游反向依赖�
 |------|----------|----------|
 | page-monitor | `pageMonitor.setTranslateActions()` | `translate(elements)` / `translateCriticalElementsOnly()` / `reconcileBatch(batch)` |
 | ui/configUI | `configUI.setTranslateAction()` | 菜单「立即翻译页面」的动作 |
+| ui/configUI | `configUI.setLanguageAction()` | 页面语言切换动作（`translationCore.applyLanguageMode`） |
 | ui/components/perfPanel | `setPerformanceSource()` | 性能快照数据源（`getPerformanceStats`） |
 
 同时 `main/index.js` 暴露 `window.GitHub_i18n = { translationCore, configUI }`，仅作为调试入口；
@@ -202,10 +204,12 @@ translationCore 的能力以回调形式注入下游，避免下游反向依赖�
 ```
 lifecycleManager.init()
   ├─ configUI.setTranslateAction()             ← 注入「立即翻译页面」动作（不读 window 全局）
+  ├─ configUI.setLanguageAction()              ← 注入「中英文切换」动作（applyLanguageMode）
   └─ configUI.init()
       ├─ mergeUserConfig()                     ← 合并 localStorage 中的用户配置
-      ├─ configBootstrap.registerMenuCommands() ← 注册「打开配置面板 / 立即翻译页面」
-      └─ configBootstrap.createFloatingButton() ← 页面右下角浮动入口按钮
+      ├─ configBootstrap.registerMenuCommands() ← 注册「打开配置面板 / 立即翻译页面 / 切换中文 / English」
+      ├─ configBootstrap.createFloatingTool()   ← 页面右下角悬浮工具条（语言切换胶囊 + 入口球）
+      └─ languageSwitch.attachToolbarToggle()   ← 绑定胶囊点击与模式显示
 ```
 
 ---
@@ -233,7 +237,7 @@ lifecycleManager.init()
    └─ 初始化配置界面 (configUI.init())
       ├─ 合并用户配置
       ├─ 注册菜单命令
-      └─ 创建浮动按钮
+      └─ 创建悬浮工具条（入口球 + 中英文切换胶囊）
    ↓
 4. 脚本运行中
 ```

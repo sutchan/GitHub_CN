@@ -14,6 +14,8 @@ let textRecords = new WeakMap();
 let attrRecords = new WeakMap();
 /** 多节点整句记录：{ kind: 'merged'|'pattern', nodes, sources, applied, target } */
 let groupRecords = new WeakMap();
+/** <relative-time> 原始 lang 记录：{ had: boolean, value: string|null } */
+let originalLangRecords = new WeakMap();
 
 /**
  * 读取文本节点记录
@@ -107,6 +109,32 @@ export function setAttrRecord(element, name, record) {
 }
 
 /**
+ * 读取 <relative-time> 元素的原始 lang 记录
+ * @param {Element} element - 目标元素
+ * @returns {{had: boolean, value: string|null}|null} 记录
+ */
+export function getOriginalLangRecord(element) {
+  return originalLangRecords.get(element) || null;
+}
+
+/**
+ * 写入 <relative-time> 元素的原始 lang 记录
+ * @param {Element} element - 目标元素
+ * @param {{had: boolean, value: string|null}} record - 记录
+ */
+export function setOriginalLangRecord(element, record) {
+  originalLangRecords.set(element, record);
+}
+
+/**
+ * 清除 <relative-time> 元素的原始 lang 记录
+ * @param {Element} element - 目标元素
+ */
+export function clearOriginalLangRecord(element) {
+  originalLangRecords.delete(element);
+}
+
+/**
  * 清空注册表（仅清理内存索引，不回滚已写入的译文）
  * @description 译文是幂等的：即使记录被清空，节点当前值仍是中文，
  *   后续对账不会把中文再翻一次；React 回写英文时会重新走词典查询。
@@ -115,4 +143,5 @@ export function clearRegistry() {
   textRecords = new WeakMap();
   attrRecords = new WeakMap();
   groupRecords = new WeakMap();
+  originalLangRecords = new WeakMap();
 }
