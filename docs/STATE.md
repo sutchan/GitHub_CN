@@ -1,12 +1,12 @@
 # 项目接力状态（Handoff State）
 
-> 版本：**v2.4.3** ｜ 更新日期：2026-12-26 ｜ 配套：[tasks.md](./tasks.md)（唯一活动任务清单）、[tasks-done.md](./tasks-done.md)（已交付归档）
+> 版本：**v2.4.4** ｜ 更新日期：2026-12-26 ｜ 配套：[tasks.md](./tasks.md)（唯一活动任务清单）、[tasks-done.md](./tasks-done.md)（已交付归档）
 
 > 本文件仅记录**当前状态**：上轮做了什么、下一步、已知坑。禁止在此维护任务清单、已完成项或历史进度日志；历史日志归入 `tasks-done.md`。接力执行规则见根目录 [`PROMPT.md`](../PROMPT.md)。
 
 ## 上轮完成
 
-- 2026-12-26：补齐安全公告 / Pulse / 拉取请求页面与子页面残余英文（词典 1851 → 1867，23 分册）：`skipIdsTechnical.js` 哈希 id 规则锚定整串（修复安全公告侧栏标题不翻）、`hasSkipId` 豁免 `-label` 语义 id（修复搜索框读屏标签）、`policy.js` 放行 Highcharts 坐标轴标题、`selectors.js` 增加 `ActionListItem-label` / `.Subhead-description` / `svg text.highcharts-axis-title`，`groupPlan.js` 跨元素模板节点上限提至 24 以覆盖 Pulse 17 节点汇总句并新增日期区间模板；`patternRules*` 补 `date-range` / `tasks-count` / `was-state` / `by-prefix` / `insights-heading` / `results-count` / `chart-point-label` / `releases-published-by` / `advisories-filter` / `more-info-below-label`；`domObserver` + `mutationQueue` 监听 `data-overflowing` 子树补翻（窄屏 ActionBar 溢出按钮显现后补翻）；真实 Chrome 1366/800 宽度复验 `/security`、`/security/advisories`、`/security/policy`、`/pulse`、`/pulls` 及 `state:closed|open|author` 子页主内容 0 残余（仅保留 PR 标题、品牌名与搜索语法 token）；`/agents?author=sutchan` 与 `/settings` 实测为 GitHub 404 页（其可译标签已补）；基线刷新 1867、产物 306.96 KB，版本保持 `2.4.3` 待确认后续升版与提交方式。
+- 2026-12-26：补齐安全公告 / Pulse / 拉取请求页面与子页面残余英文（词典 1851 → 1867，23 分册）：`skipIdsTechnical.js` 哈希 id 规则锚定整串（修复安全公告侧栏标题不翻）、`hasSkipId` 豁免 `-label` 语义 id（修复搜索框读屏标签）、`policy.js` 放行 Highcharts 坐标轴标题、`selectors.js` 增加 `ActionListItem-label` / `.Subhead-description` / `svg text.highcharts-axis-title`，`groupPlan.js` 跨元素模板节点上限提至 24 以覆盖 Pulse 17 节点汇总句并新增日期区间模板；`patternRules*` 补 `date-range` / `tasks-count` / `was-state` / `by-prefix` / `insights-heading` / `results-count` / `chart-point-label` / `releases-published-by` / `advisories-filter` / `more-info-below-label`；`domObserver` + `mutationQueue` 监听 `data-overflowing` 子树补翻（窄屏 ActionBar 溢出按钮显现后补翻）；真实 Chrome 1366/800 宽度复验 `/security`、`/security/advisories`、`/security/policy`、`/pulse`、`/pulls` 及 `state:closed|open|author` 子页主内容 0 残余（仅保留 PR 标题、品牌名与搜索语法 token）；`/agents?author=sutchan` 与 `/settings` 实测为 GitHub 404 页（其可译标签已补）；基线刷新 1867；版本升至 `2.4.4`（7 槽位同步并重建产物 306.96 KB）；按用户选择仅本地提交，未推送。
 - 2026-12-26：修复运行时误跳过并补齐 466 条词条（1385 → 1851，23 分册）：`skipIdsEntity.js` / `skipIdsTechnical.js` 收窄实体与技术 id 规则（`marketplace-search-filter-label`、`individual-plan-tab`、`faq-tab-*` 等恢复翻译），`policy.js` / `groupPlan.js` 豁免 `sr-only` 等读屏辅助文案与图标链接 `aria-label`，属性长度下限降为 2，新增 `lookupDictionaryHash` 折叠换行/多空白再查；新增 9 个分册（`repoUi` / `profileActivity` / `marketingFooter` / `marketplace` / `docsSite` / `marketingPages` / `pricingCopilot` / `pricingFeatures` / `copilotPage`）与 3 个模板规则模块（`patternRulesCounts` / `patternRulesPages` / `patternRulesExtra`）；真实 Chrome 复验首页、Explore、Trending、Marketplace、docs.github.com、Pricing、Copilot、仓库页、Issues 与个人页；版本升至 `2.4.3`（7 槽位同步并重建产物 302.75 KB），文档指标同步为 1851 / 23 分册，`npm run lint` 警告清零为 0 error / 0 warning；按用户选择仅本地提交、未推送。
 - 2026-12-25：补齐设置页深层词条 207 条（1178 → 1385，14 分册）：`settingsProfile`（+10）、`settingsPreferences`（+16）、`settingsSecurity`（+38）、`settingsBilling`（+41）、`settingsWorkspace`（+77）、`settingsDeveloper`（+25）新增主题选择器、2FA/通行密钥、会话与 SSH、预算与用量、域名/组织企业/代码空间预构建/Copilot 策略、令牌确认与 GitHub App 安装等文案；`data/dictionary-baseline.json` 刷新为 1385；版本升至 `2.4.2`（7 槽位同步并重建产物 255.25 KB），文档指标同步为 1385 / 14 分册；仅本地提交，未推送。
 - 2026-12-25：版本升至 `2.4.1`（7 槽位同步并重建 `build/GitHub_zh-cn.user.js`），同步 `README.md`、`docs/README.md`、`docs/tasks.md`、`PROMPT.md`、`docs/project.md`、`llms.txt` 的版本与指标；本次仅本地提交，未推送。
@@ -34,7 +34,7 @@
 
 ## 下一步
 
-1. **T74 剩余人工步骤**：`origin/main` 与 Release 仍为 v2.4.2（本轮 v2.4.3 按用户选择仅本地提交未推送）；待你在 GreasyFork 网页端登录后「管理 → 源代码同步」填写 `https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js`（旧名 `GitHub_Chinese` 会重定向；2026-12-25 复核 curl 与内置浏览器均显示「登录」、无可用登录态，代配置已停止），配置后复核 GF 脚本页版本与安装直链生效。
+1. **T74 剩余人工步骤**：`origin/main` 与 Release 仍为 v2.4.2（v2.4.3 与 v2.4.4 均按用户选择仅本地提交未推送）；待你在 GreasyFork 网页端登录后「管理 → 源代码同步」填写 `https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js`（旧名 `GitHub_Chinese` 会重定向；2026-12-25 复核 curl 与内置浏览器均显示「登录」、无可用登录态，代配置已停止），配置后复核 GF 脚本页版本与安装直链生效。
 2. 按 `docs/tasks.md` 取第一条「未完成且未被阻塞」的任务；只剩待拍板项时停下如实汇报，不自行造任务；需用户拍板时用弹窗选项给出 2~4 个互斥方案，等待明确选择。
 
 ## 已知坑

@@ -12,7 +12,7 @@
 ## 事实
 
 - 仓库：<https://github.com/sutchan/GitHub_CN>
-- 当前版本：2.4.3（产物 `build/GitHub_zh-cn.user.js`，随源码入库）
+- 当前版本：2.4.4（产物 `build/GitHub_zh-cn.user.js`，随源码入库）
 - 许可证：GPL-2.0
 - 主要语言：JavaScript（ES Modules）+ 原生 DOM
 - 运行时依赖：无（仅需浏览器 + 脚本管理器）

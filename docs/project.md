@@ -1,6 +1,6 @@
 # 项目规范
 
-> 版本：**2.4.3** ｜ 版本权威源：`src/userscript/version.js` ｜ 指标快照：2026-12-26
+> 版本：**2.4.4** ｜ 版本权威源：`src/userscript/version.js` ｜ 指标快照：2026-12-26
 
 ## 项目概述
 
@@ -204,7 +204,7 @@ npm test                  # lint → lint:length → build
 
 ### 当前版本与双链路
 
-- 当前版本 **v2.4.3**（2026-12-26）。
+- 当前版本 **v2.4.4**（2026-12-26）。
 - 双链路：① 用户脚本引擎（核心交付物 `build/GitHub_zh-cn.user.js`，Tampermonkey / Greasemonkey）；② 词典采集工作台（Next.js 16 App Router，五页 `/`、`/overview`、`/coverage`、`/dictionary`、`/dictionary/manage`）。两链路仅共享词典数据。
 
 ### 量化指标
@@ -412,7 +412,7 @@ npm test                  # lint → lint:length → build
 |------|------|
 | **项目名称** | GitHub Chinese 简体中文 |
 | **仓库** | https://github.com/sutchan/GitHub_CN |
-| **当前版本** | 2.4.3 |
+| **当前版本** | 2.4.4 |
 | **核心语言** | JavaScript (ES6+) / TypeScript |
 | **目标平台** | 浏览器用户脚本 + Next.js 采集工作台 |
 | **默认署名** | Sut |

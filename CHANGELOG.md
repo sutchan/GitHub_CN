@@ -1,6 +1,6 @@
 # Changelog
 
-## [2.4.3] - 2026-12-26
+## [2.4.4] - 2026-12-26
 
 ### Fixed（安全公告 / Pulse / 拉取请求页面与子页残余英文）
 - **跳过规则与宿主选择器修正**：`skipIdsTechnical.js` 哈希 id 规则改为整串锚定 `^[0-9a-f]{12,}$`（修复安全公告侧栏 `Security and quality`、`Reporting` 被误判技术 id）；`matchers.js` 的 `hasSkipId` 豁免 `-label$` 语义 id（修复 PR 页读屏标签 `Search pull requests`）；`policy.js` 放行 Highcharts 坐标轴标题 `svg text.highcharts-axis-title`；`selectors.js` 新增 `span[class*="ActionListItem-label"] > div`、`.Subhead-description` 与 Highcharts 坐标轴标题宿主。
@@ -10,7 +10,9 @@
 
 ### Added（安全公告 / Pulse / PR 列表词条，1851 → 1867）
 - **词条新增 16 条（23 分册）**：`repo.js` +5（`Advisories`、`Security Advisories`、安全公告说明长句、`Community standards`、`Code frequency`）；`repoUi.js` +10（`Collaborator`、`results`、`Merged pull request`、`Closed pull request`、`Interactive chart`、`Top committers. Interactive chart.`、`Available filters`、`Clear filters`、`Filter advisories`、`Find code, projects, and people on GitHub:`）；`pr.js` +1（`Learn more about searching and filtering pull requests.`）。
-- **文档与产物**：`data/dictionary-baseline.json` 刷新为 1867；同步 `README.md`、`llms.txt`、`docs/project.md`（源码 16634 行、用户脚本 5736 行、产物 306.96 KB、词条 1867）、`docs/STATE.md`、`docs/wiki/Home.md`、`docs/wiki/Dictionary-Contribution.md`；版本保持 `2.4.3`，待用户确认升版 / 提交方式。
+- **文档与产物**：`data/dictionary-baseline.json` 刷新为 1867；同步 `README.md`、`llms.txt`、`docs/project.md`（源码 16634 行、用户脚本 5736 行、产物 306.96 KB、词条 1867）、`docs/STATE.md`、`docs/wiki/Home.md`、`docs/wiki/Dictionary-Contribution.md`；版本升至 `2.4.4`（7 槽位同步并重建 `build/GitHub_zh-cn.user.js` 306.96 KB）；按用户选择仅本地提交，未推送。
+
+## [2.4.3] - 2026-12-26
 
 ### Fixed（运行时跳过规则与辅助文案误伤）
 - **实体/技术 id 跳过规则收窄**：`skipIdsEntity.js` 的 `/-\d+$/` 收窄为仅匹配实体名词前缀（如 `comments-123`、`issues-42`），技术类前缀全部锚定 `^`，并豁免 `pull-requests-tab-*`、`plan-*`、`marketplace-*` 等语义 id 尾缀，React useId（`_R_il_-0`）、Primer 标签页 id（`faq-tab-0`）与 `marketplace-search-filter-label`、`individual-plan-tab` 等界面标签恢复翻译。
