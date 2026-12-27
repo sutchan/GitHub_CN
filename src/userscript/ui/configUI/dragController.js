@@ -115,6 +115,20 @@ export function makeDraggable(element, handle = element) {
     element.classList.remove('github-i18n-dragging');
   };
 
+  handle.addEventListener(
+    'click',
+    (event) => {
+      if (!suppressClick) {
+        return;
+      }
+      // 拖动结束后的合成 click 在捕获阶段吞掉，避免内部按钮（语言切换 / 设置入口）误触发
+      suppressClick = false;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    true,
+  );
+
   handle.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) {
       return;
@@ -126,6 +140,8 @@ export function makeDraggable(element, handle = element) {
     offsetY = event.clientY - rect.top;
     pressed = true;
     dragging = false;
+    // 新手势按下即清掉上次残留的抑制标记，避免误吞后续正常点击
+    suppressClick = false;
     try {
       handle.setPointerCapture(event.pointerId);
     } catch (_error) {

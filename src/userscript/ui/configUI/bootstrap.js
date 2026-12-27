@@ -1,7 +1,7 @@
 /**
  * 配置界面启动引导模块
  * @file src/userscript/ui/configUI/bootstrap.js
- * @description 负责悬浮工具（入口球 + 中英文切换胶囊）注入、用户脚本菜单注册与清理
+ * @description 负责合并悬浮胶囊（中英文切换 + 设置入口）注入、用户脚本菜单注册与清理
  */
 
 import { makeDraggable, restoreDragPosition } from './dragController.js';
@@ -9,9 +9,9 @@ import { getFloatingToolStyles } from '../styles/configUI/floating.js';
 
 /** 悬浮工具条容器 ID（语义化，便于脚本选取与测试定位） */
 export const FLOATING_TOOLBAR_ID = 'github-i18n-floating-toolbar';
-/** 悬浮入口球元素 ID */
+/** 悬浮胶囊内设置入口按钮 ID */
 export const FLOATING_BUTTON_ID = 'github-i18n-floating-button';
-/** 中英文切换胶囊元素 ID */
+/** 中英文切换分段按钮 ID */
 export const LANGUAGE_TOGGLE_ID = 'github-i18n-language-toggle';
 
 const FLOATING_TOOL_STYLE_ID = 'github-i18n-floating-tool-style';
@@ -37,8 +37,8 @@ export const configBootstrap = {
   },
 
   /**
-   * 创建页面右下角悬浮工具条（上方语言切换胶囊 + 下方入口球）
-   * @param {Function} onOpenPanel - 点击入口球回调
+   * 创建页面右下角合并悬浮胶囊（左侧语言切换 + 右侧设置入口）
+   * @param {Function} onOpenPanel - 点击设置入口回调
    * @returns {{toolbar: HTMLElement, button: HTMLButtonElement, languageToggle: HTMLButtonElement}} 元素集合
    */
   createFloatingTool(onOpenPanel) {
@@ -49,10 +49,10 @@ export const configBootstrap = {
       toolbar = this.buildFloatingTool();
       document.body.appendChild(toolbar);
 
-      // 先恢复上次拖动后的位置，再绑定拖动；点击回调要能区分「拖动结束」与「真点击」
+      // 先恢复上次拖动后的位置，再绑定拖动；整颗胶囊为拖动柄，点击回调区分「拖动结束」与「真点击」
       restoreDragPosition(toolbar);
       const button = toolbar.querySelector(`#${FLOATING_BUTTON_ID}`);
-      const isDragClick = makeDraggable(toolbar, button);
+      const isDragClick = makeDraggable(toolbar, toolbar);
       button.addEventListener('click', (event) => {
         if (isDragClick()) {
           event.preventDefault();
@@ -71,8 +71,8 @@ export const configBootstrap = {
   },
 
   /**
-   * 构建悬浮工具条 DOM（未挂载）
-   * @returns {HTMLElement} 工具条元素
+   * 构建合并悬浮胶囊 DOM（未挂载）
+   * @returns {HTMLElement} 胶囊元素
    */
   buildFloatingTool() {
     const toolbar = document.createElement('div');
@@ -95,22 +95,59 @@ export const configBootstrap = {
     });
     this.updateLanguageToggle(languageToggle, 'zh');
 
+    // 细分隔线：区分「切换语言」与「打开设置」两组操作
+    const divider = document.createElement('span');
+    divider.className = 'github-i18n-floating-divider';
+    divider.setAttribute('aria-hidden', 'true');
+
     const button = document.createElement('button');
     button.id = FLOATING_BUTTON_ID;
     button.type = 'button';
     button.title = '打开 GitHub 中文翻译设置';
     button.setAttribute('aria-label', '打开 GitHub 中文翻译设置');
-    button.textContent = '中';
+    button.appendChild(this.createGearIcon());
 
     toolbar.appendChild(languageToggle);
+    toolbar.appendChild(divider);
     toolbar.appendChild(button);
 
     return toolbar;
   },
 
   /**
-   * 更新语言切换胶囊的当前模式显示与无障碍文案
-   * @param {HTMLButtonElement|null} toggle - 胶囊按钮
+   * 创建设置入口的齿轮图标（内联 SVG，避免依赖字体）
+   * @returns {SVGElement} 图标元素
+   */
+  createGearIcon() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+
+    const circle = document.createElementNS(ns, 'circle');
+    circle.setAttribute('cx', '12');
+    circle.setAttribute('cy', '12');
+    circle.setAttribute('r', '3');
+    svg.appendChild(circle);
+
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute(
+      'd',
+      'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z',
+    );
+    svg.appendChild(path);
+
+    return svg;
+  },
+
+  /**
+   * 更新语言切换分段的当前模式显示与无障碍文案
+   * @param {HTMLButtonElement|null} toggle - 分段按钮
    * @param {'zh'|'en'} mode - 当前语言模式
    */
   updateLanguageToggle(toggle, mode) {
