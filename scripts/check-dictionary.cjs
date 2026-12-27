@@ -14,8 +14,8 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const DICT_DIR = path.join(ROOT, 'src', 'dictionaries');
 const BASELINE_FILE = path.join(ROOT, 'data', 'dictionary-baseline.json');
-/** 非分册文件：对外入口 / 通用门面 / 分册清单 */
-const NON_PART_FILES = ['index.js', 'common.js', 'registry.js'];
+/** 非分册文件：对外入口 / 分册清单 */
+const NON_PART_FILES = ['index.js', 'registry.js'];
 
 /** 由 registry 的 name 推导分册文件路径，与磁盘实际文件双向比对 */
 function fileOf(part) {

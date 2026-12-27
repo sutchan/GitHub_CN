@@ -17,7 +17,7 @@ import { isInsideContent, isUiHost } from './policy.js';
 export const SHOW_ELEMENT_AND_TEXT = 1 | 4;
 
 /** 元素是否是本引擎关心的候选（UI 文案宿主、正文容器、带可翻译属性、相对时间组件） */
-export function isCandidateElement(element) {
+function isCandidateElement(element) {
   if (!element || element.nodeType !== 1) return false;
   if (element.tagName === 'RELATIVE-TIME') return true;
   if (isUiHost(element)) return true;

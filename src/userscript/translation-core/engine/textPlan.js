@@ -21,7 +21,7 @@ export function toSafeText(text) {
  * @param {string} raw - 节点当前完整文本
  * @returns {{target: string}|null} 规划结果，无译文返回 null
  */
-export function planTextValue(raw) {
+function planTextValue(raw) {
   const trimmed = raw.trim();
   if (!trimmed) return null;
   const translated = dictionaryManager.getTranslatedText(trimmed);
@@ -40,7 +40,7 @@ export function planTextValue(raw) {
  * @param {string} target - 目标文本
  * @returns {boolean} 是否发生写入
  */
-export function applyText(node, source, target) {
+function applyText(node, source, target) {
   const changed = node.nodeValue !== target;
   if (changed) {
     node.nodeValue = target;

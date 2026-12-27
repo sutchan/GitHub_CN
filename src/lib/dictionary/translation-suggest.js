@@ -29,7 +29,7 @@ const CONFIDENCE = {
  * @param {unknown} value
  * @returns {boolean}
  */
-export function isPlaceholder(value) {
+function isPlaceholder(value) {
   return typeof value === 'string' && value.startsWith(PLACEHOLDER_PREFIX);
 }
 
@@ -38,7 +38,7 @@ export function isPlaceholder(value) {
  * @param {unknown} term
  * @returns {string}
  */
-export function normalizeEn(term) {
+function normalizeEn(term) {
   return String(term ?? '')
     .trim()
     .replace(/\s+/g, ' ');

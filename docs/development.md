@@ -1,6 +1,6 @@
 # 开发流程规范
 
-> 版本：**v2.2.0** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**v2.6.0** ｜ 版本权威源：`src/userscript/version.js`
 
 本文是**分支策略、提交信息、代码审查流程、质量门禁、测试与发布流程的唯一权威正文**。编码风格与命名见 [coding-style.md](./coding-style.md)，文档权威来源分工见 [docs/README.md](./README.md)。
 
@@ -70,7 +70,7 @@ npm run dev        # http://localhost:3000
 | `npm run typecheck` | `tsc --noEmit -p tsconfig.json`（strict 模式） |
 | `npm run format` / `format:check` | Prettier 格式化 / 格式校验 |
 | `npm run validate` | 词典完整性校验 + 翻译抽样校验（`scripts/check-dictionary.cjs`、`scripts/check-translation.cjs`） |
-| `npm test` | 质量流水线：`lint` → `lint:length` → `build` |
+| `npm test` | 质量流水线：`lint` → `lint:length` → `lint:dict` → `lint:i18n` → `build` |
 | `npm run dict:collect -- <文件>` | 从文本文件采集待翻译词条 |
 | `npm run collect-service` | 启动独立采集服务 |
 | `npm run clean` | 清理 `build/` `dist/` `coverage/` `.next/` `.tmp/` |
@@ -196,9 +196,9 @@ Version: v1.13.22
 
 ### 6.1 本地质量流水线
 
-`npm test` = `npm run lint` → `npm run lint:length` → `npm run build`。全部通过方可提交 PR。
+`npm test` = `npm run lint` → `npm run lint:length` → `npm run lint:dict` → `npm run lint:i18n` → `npm run build`。全部通过方可提交 PR。
 
-> `tests/` 已于 2026-12-25 退出跟踪（`git rm --cached`，本地文件保留，`.gitignore` 忽略），`test:unit` / `test:integration` / `tests/smoke.test.mjs` 门禁已同步移除，CI 不再运行测试作业。
+> `tests/` 不纳入版本库（`.gitignore` 已忽略），CI 不含测试作业；词典与翻译校验由 `lint:dict` / `lint:i18n` 承担。
 
 ### 6.2 CI 流水线（`.github/workflows/ci-cd.yml`）
 
@@ -226,32 +226,12 @@ Version: v1.13.22
 
 ## 7. 测试规范
 
-> **现状（2026-12-25）**：`tests/` 已取消跟踪并写入 `.gitignore`（本地文件保留），`test:unit` / `test:integration` / `tests/smoke.test.mjs` 门禁已从脚本与 CI 移除。以下约定仅适用于本地保留的测试文件，不构成合并门禁。
+> **现状**：`tests/` 不纳入版本库（`.gitignore` 已忽略），`package.json` 与 CI 均不再包含测试命令或作业；以下仅作约定，不构成合并门禁。
 
-### 7.1 框架与位置
-
-- 框架：Node 内置 `node:test` + `node:assert/strict`，**不用 Jest**；本地可执行 `node --test`。
-- 位置：统一放在仓库根 `tests/`，不设 `__tests__/` 目录。
-
-| 路径 | 用途 | 命名 |
-|------|------|------|
-| `tests/*.test.mjs` | ESM 单元测试（统一扩展名） | `<模块名>.test.mjs` |
-| `tests/integration/` | 集成测试（真实 HTTP） | `*.integration.mjs` |
-| `tests/helpers/` | 测试辅助（如 axe 封装） | 不以 `.test.` 开头 |
-| `tests/a11y.test.mjs` | 原型无障碍断言（axe-core，无 serious/critical 违规） | 固定名 |
-| `tests/smoke.test.mjs` | 用户脚本产物冒烟校验 | 固定名 |
-
-### 7.2 编写要求
-
-- 用 `test()`（或 `describe()` / `it()`）组织，描述清晰说明被测行为（中英文均可，同一文件内保持一致）。
-- 每个用例独立；用 `beforeEach` / `afterEach` 或 `t.after()` 清理；Mock 外部依赖，禁止真实网络与真实浏览器进入单测。
-- 新增核心逻辑须配套用例；词典数据文件与 UI 展示组件不强求单测。
-- 断言边界输入：`null` / `undefined` / 空数组 / 非法 JSON / 畸形数组元素。
+- 框架：Node 内置 `node:test` + `node:assert/strict`，不引入 Jest / Vitest；如需本地保留测试，统一放 `tests/`，命名 `<模块名>.test.mjs`。
+- 编写要求：用例独立、Mock 外部依赖，禁止真实网络与真实浏览器进入单测；断言边界输入（`null` / `undefined` / 空数组 / 非法 JSON）。
 - 当前**未设置覆盖率门禁**；不得在文档中声称「发布前覆盖率达标」。
-
-### 7.3 合并前
-
-`npm test` + `npm run typecheck` + `npm run format:check` 通过；CI 全绿方可合并。
+- 合并前门禁为 `npm test` + `npm run typecheck` + `npm run format:check`，CI 全绿方可合并。
 
 ---
 
@@ -299,7 +279,7 @@ Version: v1.13.22
 1. 确认 `main` 为最新，`npm test` 与 §2 附加命令全部通过；
 2. 按 §8.2 同步版本、写 CHANGELOG、重建产物并提交（提交信息页脚注明版本号）；
 3. 推送 `main`；CI 自动全量检查并部署 Pages；
-4. `build` / `integration` / `security` 三个作业全部成功后，`release` 作业自动执行：校验版本一致性 → 幂等护栏（tag 已存在则跳过）→ 构建产物 → 抽取 Release Notes → 创建 `v<版本号>` tag 与 GitHub Release；
+4. `build` / `security` 两个作业全部成功后，`release` 作业自动执行：校验版本一致性 → 幂等护栏（tag 已存在则跳过）→ 构建产物 → 抽取 Release Notes → 创建 `v<版本号>` tag 与 GitHub Release；
 5. 发布失败时，修复后重新推送 `main` 即可重试（版本未发布过会再次进入发布流程）。
 
 > 各作业执行顺序、GitHub Release 资产、GreasyFork 渠道同步步骤与逐项检查清单，见 [release-process.md](./release-process.md)。

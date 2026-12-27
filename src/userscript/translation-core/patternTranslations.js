@@ -56,21 +56,6 @@ export function collectPatternTextNodes(element, maxNodes = DEFAULT_MAX_TEXT_NOD
 }
 
 /**
- * 元素内可参与模板匹配的整串文本（与 collectPatternTextNodes 同口径）
- * @param {HTMLElement} element - 目标元素
- * @param {number} [maxNodes] - 节点数上限
- * @returns {string} 拼接后的文本；无可用节点返回空串
- */
-export function patternTextOf(element, maxNodes = DEFAULT_MAX_TEXT_NODES) {
-  const nodes = collectPatternTextNodes(element, maxNodes);
-  if (!nodes) return '';
-  return nodes
-    .map((node) => node.nodeValue || '')
-    .join('')
-    .trim();
-}
-
-/**
  * 按规则表翻译动态文案
  * @param {string} text - 已 trim 的文本
  * @returns {string|null} 命中返回译文，未命中返回 null

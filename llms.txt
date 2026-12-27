@@ -41,4 +41,3 @@
 - 安全策略：<https://github.com/sutchan/GitHub_CN/blob/main/.github/SECURITY.md>
 - 架构说明：<https://github.com/sutchan/GitHub_CN/blob/main/docs/architecture.md>
 - 发版与分发流程：<https://github.com/sutchan/GitHub_CN/blob/main/docs/release-process.md>
-- 仓库页 SEO/GEO 方案：<https://github.com/sutchan/GitHub_CN/blob/main/docs/seo-geo.md>

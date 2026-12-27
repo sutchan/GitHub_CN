@@ -121,7 +121,7 @@
 
 - [ ] 版本号 7 槽位一致：`node scripts/check-version-consistency.cjs` 退出 0
 - [ ] `CHANGELOG.md` 已新增对应版本小节，Release Notes 可被 `extract-release-notes.cjs` 抽取
-- [ ] 本地门禁全绿：`npm run lint`、`npm run format:check`、`npm run lint:length`、`npm run typecheck`、`npm run validate`、`node scripts/check-handoff-state.cjs`、`npm run check:temps`、`node scripts/check-prompt-alignment.cjs`、`node scripts/check-repo-name.cjs`（`tests/` 已取消跟踪，测试门禁已移除）
+- [ ] 本地门禁全绿：`npm run lint`、`npm run format:check`、`npm run lint:length`、`npm run typecheck`、`npm run validate`、`node scripts/check-handoff-state.cjs`、`npm run check:temps`、`node scripts/check-prompt-alignment.cjs`、`node scripts/check-repo-name.cjs`
 - [ ] 词典校验通过：`npm run lint:dict`、`npm run lint:i18n`（唯一键数、翻译抽样与基线一致）
 - [ ] 用户脚本产物已重建：`npm run build:userscript`，`build/GitHub_zh-cn.user.js` 已纳入版本控制
 - [ ] 锁文件随依赖变更一并入库；未擅自把仓库改为公开
@@ -133,7 +133,7 @@
 - [ ] GitHub Release 已创建，tag 为 `v<版本号>`，正文与 `CHANGELOG.md` 对应段落一致
 - [ ] Release 资产包含用户脚本单文件与 `GitHub_zh-cn_v<版本号>.zip`
 - [ ] `deploy-pages` 作业成功（Pages 静态站点更新）
-- [ ] `notify` 作业汇总三个检查作业全部成功
+- [ ] `notify` 作业汇总 `build` / `security` 结果并全部成功
 
 ### 5.3 发布后（渠道与台账）
 
@@ -145,7 +145,7 @@
 
 ## 6. 故障处理与回滚
 
-- **CI 检查作业失败**：按 `lint` / `build` / `integration` / `security` 作业日志定位；修复后重推 `main`。版本未发布过时，`release` 会再次进入流程。
+- **CI 检查作业失败**：按 `lint` / `build` / `security` 作业日志定位；修复后重推 `main`。版本未发布过时，`release` 会再次进入流程。
 - **`release` 判定版本已发布而跳过**：说明 `v<版本号>` tag 已存在；若需重新发布，按 [development.md §8.1](./development.md) bump 版本号，不要复用旧 tag。
 - **Release Notes 抽取失败**：`CHANGELOG.md` 缺少对应 `## [x.y.z]` 段落或边界格式有误，补齐后重推。
 - **GreasyFork 版本落后**：按 §4.2 手动上传当前 Release 产物；若开了自动同步，检查上游 raw 链接可访问性与版本一致性。
@@ -155,5 +155,5 @@
 
 - [development.md §8](./development.md) — 版本语义、版本同步清单、CHANGELOG 格式（规范正文）
 - [deployment.md §8](./deployment.md) — 用户脚本分发渠道与产物校验
-- [releases/README.md](./releases/README.md) — GitHub Release 说明写作规范与执行稿
+- [CHANGELOG.md](../CHANGELOG.md) — 版本变更记录与 Release Notes 抽取源
 - [architecture.md](./architecture.md) — 两条交付链路（用户脚本 + 工作台）

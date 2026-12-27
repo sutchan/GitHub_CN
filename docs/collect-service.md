@@ -98,7 +98,7 @@ COLLECT_SERVICE_URL=https://your-collect-host:8787   # 非空即启用代理
 COLLECT_SERVICE_TOKEN=你的强令牌                       # 与服务端成对配置
 ```
 
-- `isCollectServiceEnabled()` 在 `COLLECT_SERVICE_URL` 非空时为真（`src/lib/collect/collect-service-client.js`）。
+- `COLLECT_SERVICE_URL` 非空即启用代理（`src/lib/collect/collect-service-client.js`）。
 - `proxyCollectRequest({ body, signal }, kind)` 将路由已读取的**原始 body 字符串** `POST` 到 `${COLLECT_SERVICE_URL}/api/${kind}`，并把上游 SSE 流原样透传回调用方。
 - 未配置 / 上游非 2xx / 无响应体 / 网络错误 / 401 / 客户端中断 → 返回 `null` → 路由回退本地采集。**回退时调用方仍持有原始请求体**（body 读取已收敛到路由层，避免二次消费流），默认行为完全不变。
 
@@ -134,8 +134,7 @@ curl https://your-collect-host:8787/health    # {"ok":true}
 
 1. 本地起服务：`COLLECT_SERVICE_PORT=8787 npm run collect-service`；
 2. Next 设 `COLLECT_SERVICE_URL=http://localhost:8787`（本机调试可不加令牌）；
-3. 通过工作台发起一次采集，观察 Next 日志；未配置服务时应见本地采集日志，配置后应见上游透传。
-4. 契约回归原由 `tests/collect-service-client.test.mjs`（未启用直返 / 透传 / 非 2xx 回退 / 无 body 回退 / 网络错误回退 / 中断静默 / 令牌成对 / 401 回退）与 `tests/collect-service-auth.test.mjs`（`extractBearer` / `isTokenValid` 恒定时间 / `createTokenAuth` 401 与放行）覆盖；`tests/` 已于 2026-12-25 取消跟踪（本地文件保留），回归命令 `npm test` 不再包含测试。
+3. 通过工作台发起一次采集，观察 Next 日志；未配置服务时应见本地采集日志，配置后应见上游透传；异常场景按 §5.3 排查。
 
 ### 5.3 常见故障
 
@@ -158,4 +157,4 @@ curl https://your-collect-host:8787/health    # {"ok":true}
 ---
 
 > 相关代码：`server/collect-service/{index,auth}.js`、`src/lib/collect/collect-service-client.js`、`src/app/api/{collect,batch-collect}/route.ts`、`src/lib/collect/{collector-core,browser-resolver,browser-pool}.js`。
-> W5 完整决策路径见 `docs/tasks.md`（已交付归档见 `docs/tasks-done.md`）。
+> W5 决策与交付记录见 `docs/tasks-done.md`。

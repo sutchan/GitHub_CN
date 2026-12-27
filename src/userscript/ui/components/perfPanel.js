@@ -165,7 +165,7 @@ export function updatePerformanceStats() {
  * 导出性能数据
  * @returns {Object} 性能数据对象
  */
-export function exportPerformanceStats() {
+function exportPerformanceStats() {
   if (performanceSource) {
     const stats = performanceSource.getPerformanceStats();
     const exportData = {

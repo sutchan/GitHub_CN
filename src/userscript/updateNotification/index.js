@@ -88,9 +88,4 @@ function clearNotificationDismissal() {
   return updateStore.clearNotificationDismissal();
 }
 
-export {
-  showUpdateNotification,
-  hideNotification,
-  recordVersionHistory,
-  clearNotificationDismissal,
-};
+export { showUpdateNotification, recordVersionHistory, clearNotificationDismissal };

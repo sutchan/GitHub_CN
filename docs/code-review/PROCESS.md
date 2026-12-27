@@ -1,8 +1,8 @@
 # 代码审查流程规范 (Code Review Process)
 
-> 版本：**v1.17.3** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**v2.6.0** ｜ 版本权威源：`src/userscript/version.js`
 
-本文是**审查角色、审查流程、响应 SLA 与流程健康度指标的唯一权威正文**。审查判定标准见 [STANDARDS.md](./STANDARDS.md)，可执行清单见 [CHECKLIST.md](./CHECKLIST.md)，本地与仓库配置操作见 [SETUP_GUIDE.md](./SETUP_GUIDE.md)；分支 / 提交 / CI 的流程规范以 [development.md](../development.md) 为准，本文不复制。
+本文是**审查角色、审查流程、响应 SLA 与流程健康度指标的唯一权威正文**。审查判定标准见 [STANDARDS.md](./STANDARDS.md)，可执行清单见 [CHECKLIST.md](./CHECKLIST.md)；分支 / 提交 / CI 的流程规范以 [development.md](../development.md) 为准，本文不复制。
 
 ## 目录
 
@@ -23,7 +23,7 @@
 ```
 开发者提交 PR
     ↓
-自动检查（CI：lint / build / integration / security，见 development.md §6）
+自动检查（CI：lint / build / security，见 development.md §6）
     ↓
 按 CODEOWNERS 分配审查者
     ↓
@@ -203,7 +203,7 @@ git checkout -b hotfix/fix-critical-issue
 
 ## 工具配置
 
-- **分支保护**：`main` 禁止直推，要求 PR + 至少 1 个 approval + CI 状态检查通过；推荐状态检查为 CI 的四个检查作业 `lint` / `build` / `integration` / `security`。操作步骤与截图级说明见 [SETUP_GUIDE.md](./SETUP_GUIDE.md)。
+- **分支保护**：`main` 禁止直推，要求 PR + 至少 1 个 approval + CI 状态检查通过；推荐状态检查为 CI 的检查作业 `lint` / `build` / `security`（配置见 `.github/workflows/ci-cd.yml` 与 `.github/CODEOWNERS`）。
 - **PR / Issue 模板**：`.github/pull_request_template.md` 与 `.github/ISSUE_TEMPLATE/`（唯一权威，本文只引用）。
 - **CI**：`.github/workflows/ci-cd.yml`（唯一权威，本文不复制 YAML）。
 - **lint-staged**：配置位于 `package.json` 的 `lint-staged` 字段，由 `.husky/pre-commit` 触发。

@@ -1,6 +1,6 @@
 # 代码风格规范
 
-> 版本：**v2.0.0** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**v2.6.0** ｜ 版本权威源：`src/userscript/version.js`
 
 本文是**编码风格、命名约定、目录组织、注释、错误处理、日志、React / TypeScript、API 路由、CSS、可访问性与安全红线的唯一权威正文**。数值型约束（行数、参数、复杂度）以 `eslint/rules/*.js` 与 `scripts/check-file-length.cjs` 的实际配置为准，本文如实转述；两者冲突时以配置文件为准并回改本文。流程类规范见 [development.md](./development.md)。
 
@@ -8,10 +8,10 @@
 
 | 章节 | 等级 | 适用范围 | 约束要点 / 例外 |
 |------|------|----------|-----------------|
-| §1 目录组织、§2 命名约定 | 推荐 | `src/`、`server/`、`scripts/`（`tests/` 已取消跟踪并忽略） | 历史路径保留；**新增**文件必须遵循 |
+| §1 目录组织、§2 命名约定 | 推荐 | `src/`、`server/`、`scripts/` | 历史路径保留；**新增**文件必须遵循 |
 | §3 格式化与 Lint、§13 行数与拆分 | 强制 | `.js/.cjs/.mjs/.ts/.tsx/.css` | CI 门禁阻断；`.md` 与原型 HTML 不适用行数门禁 |
 | §4 注释规范 | 推荐（文件头 `@version` 为强制） | 源代码文件 | 文件头版本号仅随实际改动更新 |
-| §5 import、§6 错误处理与日志、§7 异步、§8 TS/React、§9 API、§10 CSS、§11 a11y、§12 性能 | 推荐；其中 §6.2 日志脱敏、§9 鉴权/SSRF、§11 axe 断言为**强制** | 对应技术域 | 外部请求与用户可控输入无例外 |
+| §5 import、§6 错误处理与日志、§7 异步、§8 TS/React、§9 API、§10 CSS、§11 a11y、§12 性能 | 推荐；其中 §6.2 日志脱敏、§9 鉴权/SSRF 为**强制** | 对应技术域 | 外部请求与用户可控输入无例外 |
 | §14 语义化 id、§15 页脚版本信息 | 强制 | UI 组件与 `prototype/*.html` | id 一律 kebab-case；页脚格式恒定不可手写 |
 | §16 依赖引入 | 推荐 | `package.json` | 新增运行时依赖须在 PR 说明用途与体积 |
 | §17 安全红线 | 强制 | 全仓 | 违反阻断合并，无例外 |
@@ -106,7 +106,7 @@ userscript/
 | 双端通用纯函数 | `src/utils/`（超 200 行拆 `string/`、`tools/` 子目录） |
 | 用户脚本功能模块 | `src/userscript/<域>/`，并保证从 `main/index.js` **可达**（构建器按依赖图打包，未被入口引用的模块不会进入产物，如 `src/utils/logger.js`） |
 | 词典数据 | `src/dictionaries/` |
-| 测试 | `tests/`（2026-12-25 起取消跟踪并写入 `.gitignore`，本地保留；约定见 [development.md §7](./development.md)） |
+| 测试 | 不纳入版本库（`tests/` 已在 `.gitignore` 中忽略，见 [development.md §7](./development.md)） |
 | 一次性运维脚本 | `scripts/*.cjs`（CommonJS） |
 
 ---
@@ -173,7 +173,6 @@ userscript/
 | `no-eval` / `no-implied-eval` / `no-script-url` | error | 防代码注入 |
 | `no-unused-vars` | warn | `_` 前缀豁免 |
 | `.ts/.tsx` | — | `no-undef` / `no-unused-vars` 等交由 `tsc`（strict）处理 |
-| 测试文件 | — | `no-console`、`max-lines-per-function` 关闭 |
 
 > 行数门禁独立于 ESLint：`scripts/check-file-length.cjs`（见 §13）。
 
@@ -327,17 +326,17 @@ userscript/
 - 交互控件使用语义化标签（`button` / `nav` / `main` / `aside`），补齐 `aria-*` 与 `aria-labelledby/describedby` 关联；关联目标必须是**真实存在**的 id（见 §14）。
 - 键盘可操作：可点击元素可 Tab 聚焦、Enter / Space 触发；弹层提供 Esc 关闭与焦点管理。
 - 文本对比度满足 WCAG AA（≥ 4.5:1 正文）。
-- 原型与静态页面无障碍：**不得引入 serious / critical 违规**；`tests/` 已退出跟踪，可用本地保留的 `tests/a11y.test.mjs`（axe-core）执行 `node --test tests/a11y.test.mjs` 验证（非 CI 门禁）。
+- 原型与静态页面无障碍：**不得引入 serious / critical 违规**；如本地保留 axe 等检查脚本可自行执行校验（不纳入 CI 门禁）。
 
 ---
 
 ## 12. 性能预算
 
-以下为当前实测基线（以 v1.13.24 实测为准，`/overview` 页可查实时统计）：
+以下为当前预算基线（实时值以 `/overview` 页统计为准）：
 
 | 指标 | 预算 | 守护方式 |
 |------|------|----------|
-| 用户脚本产物体积 | 约 238 KB；冒烟下限 50 KB | `npm run build:userscript` 产物与 `/overview` 实时统计（原 `tests/smoke.test.mjs` 已随 `tests/` 退出跟踪） |
+| 用户脚本产物体积 | 构建输出为准（无硬阈值） | `npm run build:userscript` 产物与 `/overview` 实时统计 |
 | 批量采集 URL 数 | ≤ 20 / 批 | `MAX_COLLECT_URLS` 常量（`lib/http/request-body/index.js`） |
 | 无头浏览器并发 | 槽位 2（超出排队）；单批页并发 ≤ 3 | `collect/browser-semaphore.js` / `collect/batch-collector.js` |
 | 请求超时 | 词典建议 15s；采集页 30s | `AbortController` + `setTimeout` |
@@ -404,8 +403,7 @@ userscript/
 
 - 运行时依赖（`dependencies`）保持最小：当前仅 `@babel/core`、`chokidar`、`express`、`next`、`puppeteer-core`、`react`、`react-dom`、`recharts`、`ws`。新增运行时依赖须在 PR 说明用途、体积与替代方案，经审查同意。
 - `puppeteer-core` 为**可选运行时**：不随用户脚本打包，仅在采集工作台批量 URL 采集使用；相关导入须容错（浏览器缺失时返回明确提示，其余功能不受影响）。
-- 工具链一律用 Node 内置模块优先（`node:fs`、`node:path`、`node:test`、`node:vm`），避免为一次性脚本引入依赖。
-- 测试框架用 Node 内置 `node:test`，不引入 Jest / Vitest；a11y 断言用 `axe-core`（devDependency）。
+- 工具链一律用 Node 内置模块优先（`node:fs`、`node:path`、`node:vm`），避免为一次性脚本引入依赖；测试不纳入版本库与门禁。
 
 ---
 
@@ -433,7 +431,7 @@ npm run format:check    # Prettier 校验（CI 门禁）
 npm run lint:length     # 行数门禁（js/cjs/mjs/ts/tsx/css ≤ 200 行）
 npm run typecheck       # tsc --noEmit（strict）
 npm run validate        # 词典完整性 + 翻译抽样校验
-npm test                # 质量流水线：lint → lint:length → build
+npm test                # 质量流水线：lint → lint:length → lint:dict → lint:i18n → build
 ```
 
 ### Git 钩子
@@ -448,14 +446,14 @@ npm test                # 质量流水线：lint → lint:length → build
 **禁止在项目根目录或 `.tmp/` 之外创建任何临时文件**。目标是让临时文件的产生、存放与清理行为一致且可预期。
 
 - **路径来源唯一**：ESM 使用 `src/lib/temp-paths.js`，CommonJS 使用 `scripts/temp-paths.cjs`；
-  二者的 `TEMP_ROOT` 必须一致（由 `tests/temp-paths.test.mjs` 守住）。**不得**自行拼接
+  二者的 `TEMP_ROOT` 必须一致（修改时同步）。**不得**自行拼接
   `process.cwd()` / `__dirname` / `os.tmpdir()` 构造临时路径。
 - **自动创建**：落盘前调用 `ensureTempDir()`（幂等）；并发场景用 `makeTempPath(prefix, ext)` 取唯一路径，
   避免请求间互相覆盖；用 `tempPath(...segments)` 解析 `.tmp/` 内路径。
 - **易于清理**：`npm run clean:tmp` 清空 `.tmp/`；`npm run clean` 一并清理。CI 复用同一命令。
 - **被版本控制忽略**：`.gitignore` 已覆盖 `.tmp/`，临时文件一律不提交。
 - **持久产物例外**：`build/GitHub_zh-cn.user.js`（发布产物）、`data/collect-history.json`（采集历史数据）、
-  `docs/untranslated-terms.txt`、`docs/har-imported-terms.txt`（应用读取的生成数据）不是临时文件，
+  `docs/untranslated-terms.txt`（由采集工具生成，已忽略、不入库）不是临时文件，
   维持现有路径与版本控制策略，不迁入 `.tmp/`。
 
 | 错误做法 | 正确做法 |
@@ -474,7 +472,7 @@ CI 发布链路已按本规范对齐：`scripts/extract-release-notes.cjs` 写 `
 ## 20. 词典归属规则
 
 **单一清单**：分册只有 `src/dictionaries/registry.js` 一处登记。合并顺序、覆盖率看板统计、
-门禁校验都读这份清单；新增分册只改这一处 + 新建文件，不再改 `common.js` / `index.js` 的 import 列表。
+门禁校验都读这份清单；新增分册只改这一处 + 新建文件，不再改 `index.js` 的 import 列表。
 
 | 分册 | 收什么 | 不收什么 |
 |------|--------|----------|
@@ -513,7 +511,7 @@ CI 发布链路已按本规范对齐：`scripts/extract-release-notes.cjs` 写 `
    仅大小写不同的变体同样算重复，只保留语义所属分册的那一条。
 2. 键保持页面原文原样（大小写、空格、标点不改），值不得为空或纯空白。
 3. 分册文件 ≤ 200 行（§13）；超出按主题继续拆，拆分后必须在 `registry.js` 登记。
-4. 词条总数基线（`data/dictionary-baseline.json`，纳入版本控制；`tests/` 已于 2026-12-25 取消跟踪并删除本地副本）：只新增不减少；有意合并需
+4. 词条总数基线（`data/dictionary-baseline.json`，纳入版本控制）：只新增不减少；有意合并需
    `node scripts/check-dictionary.cjs --update` 并说明原因。
 5. `npm run lint:i18n` 用真实 `dictionaryManager` 跑 18 条抽样，锁住精确命中、大小写不敏感、
    未命中返回 `null`、长文本不做部分匹配四类行为。

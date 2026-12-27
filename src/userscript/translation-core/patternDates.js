@@ -41,7 +41,7 @@ export function monthNumber(name) {
 }
 
 /** 日期里常见的序数后缀去掉后只留数字 */
-export function dayNumber(raw) {
+function dayNumber(raw) {
   return String(raw).replace(/(st|nd|rd|th)$/i, '');
 }
 

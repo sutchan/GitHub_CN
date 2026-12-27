@@ -4,14 +4,14 @@
  * @version 1.13.28
  * @date 2026-11-06
  * @description 从 page-navigation.js 抽离的纯逻辑：指数退避 / 可重试判定 / RetryableError /
- *   延迟 / T18 新增的 applyCookies（登录态 cookie 注入）。供 page-navigation.js 复用并对外再导出。
+ *   延迟 / T18 新增的 applyCookies（登录态 cookie 注入）。供 page-navigation.js 复用。
  *   applyCookies 按域名边界匹配，防止把登录态发往 evilgithub.com 一类的同后缀伪造域名。
  */
 
 /** 单页最大重试次数（含首次） */
 export const RETRY_MAX = 3;
 /** 指数退避基数（毫秒） */
-export const BACKOFF_BASE_MS = 1_000;
+const BACKOFF_BASE_MS = 1_000;
 
 /** 可重试错误（携带 HTTP 状态码，用于 429 退避） */
 export class RetryableError extends Error {

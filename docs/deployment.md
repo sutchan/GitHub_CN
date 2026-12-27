@@ -62,7 +62,7 @@ npm run dev           # http://localhost:3000
 
 - 可选：启动独立采集服务联调（默认 :8787）：`npm run collect-service`，再设 `COLLECT_SERVICE_URL=http://localhost:8787`。
 - 环境变量写入本地 `.env.local`（**禁止提交**，含令牌与 cookie 等敏感凭据）；全表见 [development.md §1.1](./development.md)。
-- 验证：按 §9 清单执行；`npm run validate`（词典完整性 + 翻译抽样）。注：`tests/` 已于 2026-12-25 取消跟踪，`test:unit` / `test:integration` 门禁已移除。
+- 验证：按 §9 清单执行；`npm run validate`（词典完整性 + 翻译抽样）。
 
 ## 5. 生产自托管（Node 服务器）
 
@@ -92,7 +92,7 @@ npm run start         # 生产服务（默认 3000 端口，可用 PORT 覆盖�
 3. 在具备浏览器的主机上按 [collect-service.md §3](./collect-service.md) 启动采集服务；
 4. 验证：工作台发起一次批量采集，Next 日志应见上游透传；服务不可达时自动回退本地并输出「采集服务代理失败，回退本地采集」。
 
-> 限流为单实例内存固定窗口；serverless 多实例计数独立，建议在平台边缘层（WAF / Rate Limiting）叠加限流（见 [optimizations.md](./optimizations.md) O-2）。
+> 限流为单实例内存固定窗口；serverless 多实例计数独立，建议在平台边缘层（WAF / Rate Limiting）叠加限流。
 
 ## 7. GitHub Pages（静态资产站点）
 

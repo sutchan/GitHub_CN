@@ -3781,12 +3781,6 @@ const DICTIONARY_PARTS = [
   { group: 'page', name: 'repoSettingsPages', dict: repoSettingsPagesDictionary },
 ];
 
-/** 全站通用分册（跨页面复用，不含页面专有文案） */
-const COMMON_PARTS = DICTIONARY_PARTS.filter((part) => part.group === 'common');
-
-/** 页面专有分册 */
-const PAGE_PARTS = DICTIONARY_PARTS.filter((part) => part.group === 'page');
-
 /**
  * 按清单顺序合并若干分册
  * @param {DictionaryPart[]} parts - 分册清单
@@ -3797,31 +3791,10 @@ function mergeParts(parts) {
 }
 
 /**
- * 通用翻译词典（门面）
- * @file src/dictionaries/common.js
- * @description 通用分册由 registry.js 统一登记后在此合并，本文件不再维护 import 清单，
- *   新增通用分册只需在 registry.js 追加一行。
- */
-
-/**
- * 全站通用词典（导航 / 仓库 / PR / Issue / 杂项）
- */
-const commonDictionary = mergeParts(COMMON_PARTS);
-
-/**
  * 翻译词典合并模块
  * @file src/dictionaries/index.js
- * @description 对外暴露两套结构：`translationModule` 供按组取词（工作台按模块统计），
- *   `mergeAllDictionaries()` 供运行时构建扁平查询表。分册清单见 registry.js。
+ * @description 按 registry.js 的清单合并全部分册；扁平查询表供用户脚本与工作台共用。
  */
-
-/**
- * 翻译词典对象，按「通用 / 页面专有」分组暴露
- */
-const translationModule = {
-  common: commonDictionary,
-  ...Object.fromEntries(PAGE_PARTS.map((part) => [part.name, part.dict])),
-};
 
 /**
  * 合并所有词典为一个完整的词典对象（分册顺序取自 registry.js）
@@ -5081,21 +5054,6 @@ function collectPatternTextNodes(element, maxNodes = DEFAULT_MAX_TEXT_NODES) {
   }
 
   return nodes.length ? nodes : null;
-}
-
-/**
- * 元素内可参与模板匹配的整串文本（与 collectPatternTextNodes 同口径）
- * @param {HTMLElement} element - 目标元素
- * @param {number} [maxNodes] - 节点数上限
- * @returns {string} 拼接后的文本；无可用节点返回空串
- */
-function patternTextOf(element, maxNodes = DEFAULT_MAX_TEXT_NODES) {
-  const nodes = collectPatternTextNodes(element, maxNodes);
-  if (!nodes) return '';
-  return nodes
-    .map((node) => node.nodeValue || '')
-    .join('')
-    .trim();
 }
 
 /**

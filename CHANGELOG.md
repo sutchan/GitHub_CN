@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+### Docs（文档精简与失效引用清理）
+- **删除过时文档**：移除 `docs/refactor-plan.md`、`docs/seo-geo.md`、`docs/releases/`、`docs/wiki/`、`docs/code-review/SETUP_GUIDE.md` 与孤立截图，清理 `docs/README.md`、`docs/project.md`、`docs/architecture.md`、`docs/STATE.md`、`docs/coding-style.md`、`docs/development.md`、`docs/collect-service.md`、`docs/release-process.md`、`docs/deployment.md`、`docs/code-review/PROCESS.md`、`README.md`、`llms.txt`、`PROMPT.md` 与 `.github/pull_request_template.md` 中对上述文档、已删脚本与旧测试门禁的引用。
+- **文档结构精简**：`docs/README.md` 重排 SSOT / 文档地图 / 按任务找文档表；`docs/project.md` 删除旧版本迭代记录、路线图与重复的同步清单，仅保留项目概述、目录结构、核心模块、构建发布与量化指标；`docs/architecture.md` 压缩重复章节并修正模块描述；`docs/STATE.md` 仅保留最近状态与精简后的已知坑。
+- **任务归档**：`docs/tasks-done.md` 版本头同步为 v2.6.0 并修正失效链接；历史日志保持原貌。
+
+### Changed（冗余文件与死代码清理）
+- **删除冗余文件**：清除 `.tmp/`、`.next/` 与 sync-conflict 文件；移除未引用的 `scripts/review-store.cjs`、`merge-into-dictionary.cjs`、`io-dictionary.cjs`、`term-operations.cjs`、`comprehensive-suite.mjs`、`har-import.cjs`、`src/lib/collect/extract-html-text.js`、`extract-shared.js` 与 `src/dictionaries/common.js`；卸载无引用的 `jsdom`、`axe-core`。
+- **删除死代码**：移除未使用的 `isCollectServiceEnabled()`、`setLogLevel()`、`translationModule`、`COMMON_PARTS` / `PAGE_PARTS` 与 `patternTextOf()`；收敛仅文件内使用的导出（`isPendingItem`、`BACKOFF_BASE_MS`、`isCandidateElement`、`planTextValue` / `applyText`、`dayNumber`、`initialPerformanceData`、`hideNotification`、`exportPerformanceStats`、`isPlaceholder` / `normalizeEn`、`isTokenValid` / `extractBearer`）。
+- **门禁同步**：`scripts/check-dictionary.cjs` 非分册文件清单移除已删的 `common.js`；`scripts/check-repo-name.cjs` 白名单移除已删文档路径。
+- **产物**：重建 `build/GitHub_zh-cn.user.js`（110 模块 / 368.82 KB，`@version 2.6.0`）；版本保持 2.6.0 不变。
+
 ## [2.6.0] - 2026-12-27
 
 ### Changed（合并悬浮工具为单一胶囊）

@@ -1,5 +1,5 @@
 /**
- * 统一临时目录路径工具（ESM，供 src/ 与 tests/*.mjs 使用）
+ * 统一临时目录路径工具（ESM，供 src/ 侧代码使用）
  * @file src/lib/temp-paths.js
  * @version 1.13.33
  * @description 与 CommonJS 版本 scripts/temp-paths.cjs 共享同一约定：所有瞬时产物写入项目根 .tmp/，

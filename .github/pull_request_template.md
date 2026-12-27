@@ -60,14 +60,14 @@
 ### 功能与测试
 
 - [ ] 已实现 PR 描述中的全部改动，并处理边缘情况（null / undefined / 空数组 / 非法 JSON）
-- [ ] 不重新纳入被 `.gitignore` 忽略的 `tests/`、`*.test.*` 等文件（测试已于 2026-12-25 退出跟踪）
+- [ ] 不重新纳入被 `.gitignore` 忽略的 `tests/`、`*.test.*` 等文件（测试不纳入版本库）
 
 ### 文档与版本
 
-- [ ] 公开行为 / 命令 / 目录 / API / 环境变量的改动已同步对应 SSOT 文档（见 [docs/README.md](docs/README.md)）
-- [ ] 发版改动已按 [development.md §8](docs/development.md) 同步版本号与 CHANGELOG
+- [ ] 公开行为 / 命令 / 目录 / API / 环境变量的改动已同步对应 SSOT 文档（见 [docs/README.md](../docs/README.md)）
+- [ ] 发版改动已按 [development.md §8](../docs/development.md) 同步版本号与 CHANGELOG
 
-> 完整审查清单见 [docs/code-review/CHECKLIST.md](docs/code-review/CHECKLIST.md)；编码规范见 [docs/coding-style.md](docs/coding-style.md)。
+> 完整审查清单见 [docs/code-review/CHECKLIST.md](../docs/code-review/CHECKLIST.md)；编码规范见 [docs/coding-style.md](../docs/coding-style.md)。
 
 ---
 

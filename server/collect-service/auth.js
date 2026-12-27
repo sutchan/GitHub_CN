@@ -19,7 +19,7 @@ const HTTP_UNAUTHORIZED = 401;
  * @param {string} expected 服务端配置的期望令牌
  * @returns {boolean} 是否一致
  */
-export function isTokenValid(provided, expected) {
+function isTokenValid(provided, expected) {
   if (typeof provided !== 'string' || typeof expected !== 'string' || expected.length === 0) {
     return false;
   }
@@ -35,7 +35,7 @@ export function isTokenValid(provided, expected) {
  * @param {unknown} header 请求头原始值
  * @returns {string|null} 令牌；头缺失或格式不符时为 null
  */
-export function extractBearer(header) {
+function extractBearer(header) {
   if (typeof header !== 'string') return null;
   const match = /^Bearer\s+(.+)$/.exec(header.trim());
   return match ? match[1] : null;

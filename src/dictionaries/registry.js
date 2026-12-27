@@ -70,12 +70,6 @@ export const DICTIONARY_PARTS = [
   { group: 'page', name: 'repoSettingsPages', dict: repoSettingsPagesDictionary },
 ];
 
-/** 全站通用分册（跨页面复用，不含页面专有文案） */
-export const COMMON_PARTS = DICTIONARY_PARTS.filter((part) => part.group === 'common');
-
-/** 页面专有分册 */
-export const PAGE_PARTS = DICTIONARY_PARTS.filter((part) => part.group === 'page');
-
 /**
  * 按清单顺序合并若干分册
  * @param {DictionaryPart[]} parts - 分册清单

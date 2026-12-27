@@ -14,7 +14,7 @@ import type { PendingItem } from './types';
  * @param value 任意值
  * @returns 是否为含字符串 key/value/source 的对象
  */
-export function isPendingItem(value: unknown): value is PendingItem {
+function isPendingItem(value: unknown): value is PendingItem {
   if (typeof value !== 'object' || value === null) return false;
   const item = value as Record<string, unknown>;
   return (

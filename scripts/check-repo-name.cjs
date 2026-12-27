@@ -1,8 +1,8 @@
 /**
  * 旧仓库名残留扫描门禁
  * @file scripts/check-repo-name.cjs
- * @version 1.0.1
- * @date 2026-12-25
+ * @version 1.0.2
+ * @date 2026-12-27
  * @description 扫描已跟踪文件，禁止当前事实文档/代码/产物残留旧仓库名 GitHub_Chinese，
  *   历史归档按白名单豁免；@namespace 已更新为新仓库名，不再保留旧名豁免。
  *   exit 0 = 无违规残留；exit 1 = 发现残留并列出 文件:行号。
@@ -12,14 +12,10 @@ const { execFileSync } = require('child_process');
 
 const OLD_NAME = 'GitHub_Chinese';
 
-/** 历史归档/审计快照与说明性文档（按「历史不追溯篡改」豁免），以及本脚本自身 */
+/** 历史归档与说明性文档（按「历史不追溯篡改」豁免），以及本脚本自身 */
 const ALLOWLIST_FILES = new Set([
   'CHANGELOG.md',
   'docs/tasks-done.md',
-  'docs/releases/history.md',
-  'docs/releases/v1.13.35.md',
-  'docs/seo-geo.md',
-  'docs/refactor-plan.md',
   'docs/STATE.md',
   'scripts/check-repo-name.cjs',
 ]);

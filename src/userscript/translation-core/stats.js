@@ -5,7 +5,7 @@
  *   正文翻译、占位符翻译各自维护一份计数，面板永远只能看到其中一部分。
  */
 
-export const initialPerformanceData = {
+const initialPerformanceData = {
   translateStartTime: 0,
   translateEndTime: 0,
   elementsProcessed: 0,
