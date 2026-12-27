@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.6.0] - 2026-12-27
+
+### Changed（合并悬浮工具为单一胶囊）
+- **悬浮胶囊**：将右下角「悬浮入口球 + 语言切换胶囊」合并为一个可拖动的胶囊（`#github-i18n-floating-toolbar`，约 110×36）：左侧「中 / EN」分段一键切换语言（`#github-i18n-language-toggle`），中间分隔线，右侧齿轮图标按钮（`#github-i18n-floating-button`，内联 SVG）打开配置面板；整颗胶囊可拖动并记忆位置（`github-i18n-floating-button-position`）。
+- **拖动手势修正**：`dragController.js` 改在拖动期间监听 `window` 指针事件，避免 `setPointerCapture` 把 `pointerup` / `click` 重定向到容器导致内部按钮收不到点击；拖动结束后的合成 `click` 在容器捕获阶段吞掉，从语言区或齿轮起拖均不误触切换或打开面板。
+- **样式与模块**：`styles/configUI/floating.js` 重写为统一胶囊容器、语言分段、分隔线与设置按钮的 GitHub 深色样式、焦点环与拖拽光标；`bootstrap.js` 新增 `createGearIcon()` 生成内联 SVG 齿轮，移除旧入口球样式。
+- **验证**：`npm run lint` 0 error / 0 warning；`format:check`、`lint:length`、`typecheck`、`validate`、`check-version-consistency`、`check-handoff-state`、`check:temps`、`check-prompt-alignment`、`check-repo-name` 通过；无头 Chrome 合成页面复验胶囊尺寸 110×36、语言分段点击切换 `zh`↔`en`、齿轮打开配置面板、从语言区拖动整颗胶囊不误触且位置落盘、刷新后位置恢复；jsdom 交互断言通过。
+- **版本与文档**：7 个版本槽位升至 `2.6.0` 并重建 `build/GitHub_zh-cn.user.js`（370.23 KB，`@version 2.6.0`）；同步 `README.md`、`llms.txt`、`docs/README.md`、`docs/STATE.md`、`docs/tasks.md`（T74 目标升至 v2.6.0）、`PROMPT.md`、`docs/project.md`（源码 218 文件 / 17993 行、用户脚本 74 文件 / 6534 行、纳入模块 111）、`docs/architecture.md`、`docs/wiki/Home.md`、`docs/wiki/Installation.md`。
+
 ## [2.5.1] - 2026-12-26
 
 ### Changed（配置窗口布局优化）

@@ -8524,12 +8524,19 @@ function makeDraggable(element, handle = element) {
   let pressed = false;
   let dragging = false;
   let suppressClick = false;
+  let activePointerId = null;
   let startX = 0;
   let startY = 0;
   let offsetX = 0;
   let offsetY = 0;
 
-  const finishPress = () => {
+  function finishPress(event) {
+    if (event && activePointerId !== null && event.pointerId !== activePointerId) {
+      return;
+    }
+    window.removeEventListener('pointermove', handleMove);
+    window.removeEventListener('pointerup', finishPress);
+    window.removeEventListener('pointercancel', finishPress);
     if (dragging) {
       // 取写进样式的值而不是再量一次布局：拖动过程中样式已是最终位置，
       // 且 getBoundingClientRect 在无布局环境下（测试、隐藏页）会返回 0
@@ -8542,45 +8549,12 @@ function makeDraggable(element, handle = element) {
     }
     pressed = false;
     dragging = false;
+    activePointerId = null;
     element.classList.remove('github-i18n-dragging');
-  };
+  }
 
-  handle.addEventListener(
-    'click',
-    (event) => {
-      if (!suppressClick) {
-        return;
-      }
-      // 拖动结束后的合成 click 在捕获阶段吞掉，避免内部按钮（语言切换 / 设置入口）误触发
-      suppressClick = false;
-      event.preventDefault();
-      event.stopPropagation();
-    },
-    true,
-  );
-
-  handle.addEventListener('pointerdown', (event) => {
-    if (event.pointerType === 'mouse' && event.button !== 0) {
-      return;
-    }
-    const rect = element.getBoundingClientRect();
-    startX = event.clientX;
-    startY = event.clientY;
-    offsetX = event.clientX - rect.left;
-    offsetY = event.clientY - rect.top;
-    pressed = true;
-    dragging = false;
-    // 新手势按下即清掉上次残留的抑制标记，避免误吞后续正常点击
-    suppressClick = false;
-    try {
-      handle.setPointerCapture(event.pointerId);
-    } catch (_error) {
-      // 合成事件没有真实指针，捕获失败不影响拖动
-    }
-  });
-
-  handle.addEventListener('pointermove', (event) => {
-    if (!pressed) {
+  function handleMove(event) {
+    if (!pressed || (activePointerId !== null && event.pointerId !== activePointerId)) {
       return;
     }
     if (!dragging) {
@@ -8600,10 +8574,42 @@ function makeDraggable(element, handle = element) {
     // 触边后元素会落后于指针，重算抓取偏移，往回拖时才不会「黏住不动」
     offsetX = event.clientX - pos.left;
     offsetY = event.clientY - pos.top;
-  });
+  }
 
-  handle.addEventListener('pointerup', finishPress);
-  handle.addEventListener('pointercancel', finishPress);
+  handle.addEventListener(
+    'click',
+    (event) => {
+      if (!suppressClick) {
+        return;
+      }
+      // 拖动结束后的合成 click 在捕获阶段吞掉，避免内部按钮（语言切换 / 设置入口）误触发
+      suppressClick = false;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    true,
+  );
+
+  handle.addEventListener('pointerdown', (event) => {
+    if (pressed || (event.pointerType === 'mouse' && event.button !== 0)) {
+      return;
+    }
+    const rect = element.getBoundingClientRect();
+    startX = event.clientX;
+    startY = event.clientY;
+    offsetX = event.clientX - rect.left;
+    offsetY = event.clientY - rect.top;
+    activePointerId = event.pointerId ?? null;
+    pressed = true;
+    dragging = false;
+    // 新手势按下即清掉上次残留的抑制标记，避免误吞后续正常点击
+    suppressClick = false;
+    // 不调用 setPointerCapture：捕获会把 pointerup/click 重定向到容器，内部按钮收不到点击；
+    // 改为拖动期间在 window 上监听，按钮点击与拖动手柄共存
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', finishPress);
+    window.addEventListener('pointercancel', finishPress);
+  });
 
   // 视口变化后可能把工具条留在屏幕外，重新夹一次
   window.addEventListener('resize', () => {

@@ -137,8 +137,8 @@ GitHub Chinese 简体中文是一个浏览器用户脚本，旨在为 GitHub 提
 - 提供配置界面和用户交互功能
 
 #### 2.4.2 组件组成
-- **configUI/**：配置界面模块（`index.js` 主入口 + `store.js` 配置持久化 + `renderer.js` 面板渲染 + `bootstrap.js` 悬浮工具条与菜单命令 + `dragController.js` 悬浮工具条拖拽 + `languageSwitch.js` 中英文切换控制 + `settingsForm.js` 面板设置读写）；样式位于 `ui/styles/configUI/`（`base.js` 外壳 / `components.js` 内容项 / `metrics.js` 性能面板 / `buttons.js` 底部按钮 / `floating.js` 悬浮工具）
-  - 悬浮工具条（右下角，可自由拖动并记忆位置，见 `dragController.js`）：入口球 + 「中 / EN」语言切换胶囊
+- **configUI/**：配置界面模块（`index.js` 主入口 + `store.js` 配置持久化 + `renderer.js` 面板渲染 + `bootstrap.js` 悬浮胶囊与菜单命令 + `dragController.js` 悬浮胶囊拖拽 + `languageSwitch.js` 中英文切换控制 + `settingsForm.js` 面板设置读写）；样式位于 `ui/styles/configUI/`（`base.js` 外壳 / `components.js` 内容项 / `metrics.js` 性能面板 / `buttons.js` 底部按钮 / `floating.js` 悬浮胶囊）
+  - 合并悬浮胶囊（右下角，可自由拖动并记忆位置，见 `dragController.js`）：左侧「中 / EN」语言切换分段 + 右侧齿轮设置入口，整体拖动不误触内部按钮
   - 页面语言模式（`core/languageMode.js` + `translation-core/restoreOriginals.js` + `engine/relativeTime.js`）：默认中文译文，`localStorage` 键 `github-i18n-language-mode` 持久化；切英文还原已译文本/属性/`<relative-time lang>` 并暂停后续翻译，切回中文复用注册表重译
   - 配置面板 (响应式设计)
   - 性能监控面板
@@ -208,8 +208,8 @@ lifecycleManager.init()
   └─ configUI.init()
       ├─ mergeUserConfig()                     ← 合并 localStorage 中的用户配置
       ├─ configBootstrap.registerMenuCommands() ← 注册「打开配置面板 / 立即翻译页面 / 切换中文 / English」
-      ├─ configBootstrap.createFloatingTool()   ← 页面右下角悬浮工具条（语言切换胶囊 + 入口球）
-      └─ languageSwitch.attachToolbarToggle()   ← 绑定胶囊点击与模式显示
+      ├─ configBootstrap.createFloatingTool()   ← 页面右下角合并悬浮胶囊（语言切换 + 设置齿轮）
+      └─ languageSwitch.attachToolbarToggle()   ← 绑定语言分段点击与模式显示
 ```
 
 ---
@@ -237,7 +237,7 @@ lifecycleManager.init()
    └─ 初始化配置界面 (configUI.init())
       ├─ 合并用户配置
       ├─ 注册菜单命令
-      └─ 创建悬浮工具条（入口球 + 中英文切换胶囊）
+      └─ 创建合并悬浮胶囊（中 / EN 切换 + 设置齿轮）
    ↓
 4. 脚本运行中
 ```
