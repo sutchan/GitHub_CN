@@ -6,8 +6,7 @@
  *   T12 改进：作用域从整页 body 收窄为 GitHub SPA 根（#react-app / .application-main 回退 body），
  *   并跳过 markdown 正文 / 代码高亮 / 评论等「内容型容器」，进一步降噪、提升信噪比。
  *   T26 修复：SKIP_TAGS / resolveScopeRoot / isContentNoise 全部内联进 extractPageText，
- *   避免经 page.evaluate 序列化时丢失模块闭包（杜绝整批提取 0 文本回归）。
- *   注意：上述规则与 src/lib/collect/extract-shared.js 保持同步，但禁止改为 import——序列化约束优先于去重。
+ *   避免经 page.evaluate 序列化时丢失模块闭包（杜绝整批提取 0 文本回归），禁止改为外部 import。
  *   T18-c：扩展作用域根覆盖更多 UI 区域（header / .AppHeader），并导出 UI_REGION_SELECTORS
  *   声明覆盖的 GitHub UI 区域清单。
  */

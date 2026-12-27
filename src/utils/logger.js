@@ -16,17 +16,7 @@ function resolveLevel() {
   return LEVELS.info;
 }
 
-let currentLevel = resolveLevel();
-
-/**
- * 调整日志级别（debug / info / warn / error）
- * @param {string} level - 目标级别
- */
-export function setLogLevel(level) {
-  if (Object.prototype.hasOwnProperty.call(LEVELS, level)) {
-    currentLevel = LEVELS[level];
-  }
-}
+const currentLevel = resolveLevel();
 
 function emit(level, method, args) {
   if (currentLevel > LEVELS[level]) return;

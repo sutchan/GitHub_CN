@@ -1,19 +1,9 @@
 /**
  * 翻译词典合并模块
  * @file src/dictionaries/index.js
- * @description 对外暴露两套结构：`translationModule` 供按组取词（工作台按模块统计），
- *   `mergeAllDictionaries()` 供运行时构建扁平查询表。分册清单见 registry.js。
+ * @description 按 registry.js 的清单合并全部分册；扁平查询表供用户脚本与工作台共用。
  */
-import { DICTIONARY_PARTS, PAGE_PARTS, mergeParts } from './registry.js';
-import { commonDictionary } from './common.js';
-
-/**
- * 翻译词典对象，按「通用 / 页面专有」分组暴露
- */
-export const translationModule = {
-  common: commonDictionary,
-  ...Object.fromEntries(PAGE_PARTS.map((part) => [part.name, part.dict])),
-};
+import { DICTIONARY_PARTS, mergeParts } from './registry.js';
 
 /**
  * 合并所有词典为一个完整的词典对象（分册顺序取自 registry.js）

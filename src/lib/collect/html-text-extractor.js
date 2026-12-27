@@ -3,12 +3,12 @@
  * @file src/lib/collect/html-text-extractor.js
  * @version 1.18.0
  * @date 2026-12-24
- * @description 在不引入 jsdom / 浏览器的情况下从 HTML 提取可见 UI 文案：
+ * @description 在不引入浏览器的情况下从 HTML 提取可见 UI 文案：
  *   跳过 script/style 等非文本标签、内容噪声容器（markdown-body 等）、hidden / aria-hidden 子树，
- *   解码常见 HTML 实体。降噪口径与 extract-shared.js / extract-html-text.js 保持一致。
+ *   解码常见 HTML 实体，与浏览器端提取口径保持一致。
  */
 
-/** 跳过文本提取的标签（与 extract-shared.js 的 SKIP_TAGS 对齐） */
+/** 跳过文本提取的标签 */
 const SKIP_TAGS = new Set([
   'SCRIPT',
   'STYLE',
@@ -43,7 +43,7 @@ const VOID_TAGS = new Set([
   'WBR',
 ]);
 
-/** GitHub 内容型容器类名（噪声，与 extract-shared.js 一致） */
+/** GitHub 内容型容器类名（噪声） */
 const NOISE_CLASSES = new Set([
   'markdown-body',
   'highlight',

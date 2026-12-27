@@ -25,11 +25,6 @@ const HTTP_BAD_REQUEST = 400;
 const HTTP_SERVER_ERROR = 600;
 const HTTP_BAD_GATEWAY = 502;
 
-/** 是否启用了独立采集服务 */
-export function isCollectServiceEnabled() {
-  return Boolean(SERVICE_URL);
-}
-
 /**
  * 将采集请求代理到独立采集服务，并透传其 SSE 响应
  * @param {object} request - 代理请求参数
