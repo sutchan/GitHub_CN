@@ -2,7 +2,7 @@
 // @name         GitHub 汉化插件（离线词典·不动机翻）
 // @name:en      GitHub Chinese Localizer
 // @namespace    https://github.com/sutchan/GitHub_CN
-// @version      2.5.1
+// @version      2.6.0
 // @description  GitHub 界面汉化油猴脚本：内置离线本地词典，翻译过程零网络请求，只翻界面与 README 术语，代码块、仓库名、用户名、提交信息保持原文；跟随 SPA 路由与懒加载内容，带可拖动配置面板。
 // @description:en  Offline local dictionary that localizes the GitHub UI into Simplified Chinese; code blocks, repo names and commit messages stay original. Follows SPA navigation and lazy-loaded content; includes a draggable configuration panel.
 // @author       Sut
@@ -33,8 +33,8 @@
 /**
  * 版本信息模块
  * @file src\userscript\version.js
- * @version 2.5.1
- * @date 2026-12-26
+ * @version 2.6.0
+ * @date 2026-12-27
  * @author Sut
  * @description 统一管理 GitHub Chinese 简体中文的版本信息
  */
@@ -44,14 +44,14 @@
  * @type {string}
  * @description 这是项目的单一版本源，所有其他版本号引用都应从此处获取
  */
-const VERSION = '2.5.1';
+const VERSION = '2.6.0';
 
 /**
  * 当前发版日期（YYYY-MM-DD）
  * @type {string}
  * @description 用户脚本元数据与文档使用；工作台页脚改由构建流程注入 build 编号展示。
  */
-const BUILD_DATE = '2026-12-26';
+const BUILD_DATE = '2026-12-27';
 
 /**
  * 性能相关配置
@@ -8545,6 +8545,20 @@ function makeDraggable(element, handle = element) {
     element.classList.remove('github-i18n-dragging');
   };
 
+  handle.addEventListener(
+    'click',
+    (event) => {
+      if (!suppressClick) {
+        return;
+      }
+      // 拖动结束后的合成 click 在捕获阶段吞掉，避免内部按钮（语言切换 / 设置入口）误触发
+      suppressClick = false;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    true,
+  );
+
   handle.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) {
       return;
@@ -8556,6 +8570,8 @@ function makeDraggable(element, handle = element) {
     offsetY = event.clientY - rect.top;
     pressed = true;
     dragging = false;
+    // 新手势按下即清掉上次残留的抑制标记，避免误吞后续正常点击
+    suppressClick = false;
     try {
       handle.setPointerCapture(event.pointerId);
     } catch (_error) {
@@ -8607,42 +8623,54 @@ function makeDraggable(element, handle = element) {
 }
 
 /**
- * 悬浮工具（悬浮球 + 语言切换胶囊）样式
+ * 合并悬浮胶囊（语言切换 + 设置入口）样式
  * @file src/userscript/ui/styles/configUI/floating.js
  */
 
 /**
- * 获取悬浮工具样式
+ * 获取悬浮胶囊样式
  * @returns {string} CSS 文本
  */
 function getFloatingToolStyles() {
   return `
-    /* ========== 悬浮工具条 ========== */
+    /* ========== 悬浮胶囊容器 ========== */
     #github-i18n-floating-toolbar {
       position: fixed;
       right: 20px;
       bottom: 20px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      z-index: 2147483646;
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
-        "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif;
-    }
-
-    /* ========== 语言切换胶囊 ========== */
-    #github-i18n-language-toggle {
       display: inline-flex;
       align-items: center;
       gap: 2px;
       padding: 4px;
-      min-width: 64px;
-      height: 34px;
-      box-sizing: border-box;
       border-radius: 999px;
       border: 1px solid #30363d;
       background: #0d1117;
+      z-index: 2147483646;
+      cursor: grab;
+      touch-action: none;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+        "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    #github-i18n-floating-toolbar:hover {
+      border-color: #484f58;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+    }
+    #github-i18n-floating-toolbar.github-i18n-dragging {
+      cursor: grabbing;
+    }
+
+    /* ========== 语言切换分段 ========== */
+    #github-i18n-language-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
       color: #8b949e;
       font-size: 12px;
       font-weight: 600;
@@ -8650,13 +8678,6 @@ function getFloatingToolStyles() {
       font-family: inherit;
       cursor: pointer;
       touch-action: manipulation;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-      transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
-    }
-    #github-i18n-language-toggle:hover {
-      border-color: #484f58;
-      transform: translateY(-1px);
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
     }
     #github-i18n-language-toggle:focus-visible {
       outline: 2px solid #3fb950;
@@ -8666,9 +8687,9 @@ function getFloatingToolStyles() {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: 26px;
-      height: 24px;
-      padding: 0 6px;
+      min-width: 28px;
+      height: 26px;
+      padding: 0 7px;
       border-radius: 999px;
       box-sizing: border-box;
       transition: background-color 0.15s ease, color 0.15s ease;
@@ -8679,39 +8700,49 @@ function getFloatingToolStyles() {
       color: #ffffff;
     }
 
-    /* ========== 悬浮入口按钮 ========== */
+    /* ========== 分组分隔线 ========== */
+    .github-i18n-floating-divider {
+      width: 1px;
+      height: 16px;
+      margin: 0 4px;
+      background: #30363d;
+      pointer-events: none;
+    }
+
+    /* ========== 设置入口按钮 ========== */
     #github-i18n-floating-button {
-      width: 52px;
-      height: 52px;
-      display: flex;
+      width: 26px;
+      height: 26px;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
+      margin: 0;
+      padding: 0;
+      border: 0;
       border-radius: 50%;
-      border: 2px solid #2ea44f;
-      background: #0d1117;
-      color: #2ea44f;
-      font-size: 20px;
-      font-weight: 600;
-      line-height: 1;
-      font-family: inherit;
-      cursor: grab;
-      touch-action: none;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
-      transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+      background: transparent;
+      color: #8b949e;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    #github-i18n-floating-button svg {
+      width: 15px;
+      height: 15px;
+      display: block;
+      pointer-events: none;
     }
     #github-i18n-floating-button:hover {
-      transform: scale(1.08);
-      background: #2ea44f;
+      background: #238636;
       color: #ffffff;
     }
     #github-i18n-floating-button:focus-visible {
       outline: 2px solid #3fb950;
       outline-offset: 2px;
     }
-    #github-i18n-floating-toolbar.github-i18n-dragging #github-i18n-floating-button {
-      cursor: grabbing;
-      transform: none;
-      transition: none;
+    #github-i18n-floating-toolbar.github-i18n-dragging #github-i18n-floating-button:hover {
+      background: transparent;
+      color: #8b949e;
     }
   `;
 }
@@ -8719,14 +8750,14 @@ function getFloatingToolStyles() {
 /**
  * 配置界面启动引导模块
  * @file src/userscript/ui/configUI/bootstrap.js
- * @description 负责悬浮工具（入口球 + 中英文切换胶囊）注入、用户脚本菜单注册与清理
+ * @description 负责合并悬浮胶囊（中英文切换 + 设置入口）注入、用户脚本菜单注册与清理
  */
 
 /** 悬浮工具条容器 ID（语义化，便于脚本选取与测试定位） */
 const FLOATING_TOOLBAR_ID = 'github-i18n-floating-toolbar';
-/** 悬浮入口球元素 ID */
+/** 悬浮胶囊内设置入口按钮 ID */
 const FLOATING_BUTTON_ID = 'github-i18n-floating-button';
-/** 中英文切换胶囊元素 ID */
+/** 中英文切换分段按钮 ID */
 const LANGUAGE_TOGGLE_ID = 'github-i18n-language-toggle';
 
 const FLOATING_TOOL_STYLE_ID = 'github-i18n-floating-tool-style';
@@ -8752,8 +8783,8 @@ const configBootstrap = {
   },
 
   /**
-   * 创建页面右下角悬浮工具条（上方语言切换胶囊 + 下方入口球）
-   * @param {Function} onOpenPanel - 点击入口球回调
+   * 创建页面右下角合并悬浮胶囊（左侧语言切换 + 右侧设置入口）
+   * @param {Function} onOpenPanel - 点击设置入口回调
    * @returns {{toolbar: HTMLElement, button: HTMLButtonElement, languageToggle: HTMLButtonElement}} 元素集合
    */
   createFloatingTool(onOpenPanel) {
@@ -8764,10 +8795,10 @@ const configBootstrap = {
       toolbar = this.buildFloatingTool();
       document.body.appendChild(toolbar);
 
-      // 先恢复上次拖动后的位置，再绑定拖动；点击回调要能区分「拖动结束」与「真点击」
+      // 先恢复上次拖动后的位置，再绑定拖动；整颗胶囊为拖动柄，点击回调区分「拖动结束」与「真点击」
       restoreDragPosition(toolbar);
       const button = toolbar.querySelector(`#${FLOATING_BUTTON_ID}`);
-      const isDragClick = makeDraggable(toolbar, button);
+      const isDragClick = makeDraggable(toolbar, toolbar);
       button.addEventListener('click', (event) => {
         if (isDragClick()) {
           event.preventDefault();
@@ -8786,8 +8817,8 @@ const configBootstrap = {
   },
 
   /**
-   * 构建悬浮工具条 DOM（未挂载）
-   * @returns {HTMLElement} 工具条元素
+   * 构建合并悬浮胶囊 DOM（未挂载）
+   * @returns {HTMLElement} 胶囊元素
    */
   buildFloatingTool() {
     const toolbar = document.createElement('div');
@@ -8810,22 +8841,59 @@ const configBootstrap = {
     });
     this.updateLanguageToggle(languageToggle, 'zh');
 
+    // 细分隔线：区分「切换语言」与「打开设置」两组操作
+    const divider = document.createElement('span');
+    divider.className = 'github-i18n-floating-divider';
+    divider.setAttribute('aria-hidden', 'true');
+
     const button = document.createElement('button');
     button.id = FLOATING_BUTTON_ID;
     button.type = 'button';
     button.title = '打开 GitHub 中文翻译设置';
     button.setAttribute('aria-label', '打开 GitHub 中文翻译设置');
-    button.textContent = '中';
+    button.appendChild(this.createGearIcon());
 
     toolbar.appendChild(languageToggle);
+    toolbar.appendChild(divider);
     toolbar.appendChild(button);
 
     return toolbar;
   },
 
   /**
-   * 更新语言切换胶囊的当前模式显示与无障碍文案
-   * @param {HTMLButtonElement|null} toggle - 胶囊按钮
+   * 创建设置入口的齿轮图标（内联 SVG，避免依赖字体）
+   * @returns {SVGElement} 图标元素
+   */
+  createGearIcon() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+
+    const circle = document.createElementNS(ns, 'circle');
+    circle.setAttribute('cx', '12');
+    circle.setAttribute('cy', '12');
+    circle.setAttribute('r', '3');
+    svg.appendChild(circle);
+
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute(
+      'd',
+      'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z',
+    );
+    svg.appendChild(path);
+
+    return svg;
+  },
+
+  /**
+   * 更新语言切换分段的当前模式显示与无障碍文案
+   * @param {HTMLButtonElement|null} toggle - 分段按钮
    * @param {'zh'|'en'} mode - 当前语言模式
    */
   updateLanguageToggle(toggle, mode) {
