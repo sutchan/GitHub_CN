@@ -89,7 +89,7 @@ node server/collect-service/index.js
 | `COLLECT_SERVICE_HOST` | 否 | 监听地址，默认 `127.0.0.1`；非回环地址必须配 `COLLECT_SERVICE_TOKEN` |
 | `COLLECT_SERVICE_PORT` | 否 | 监听端口，默认 `8787` |
 | `COLLECT_SERVICE_TOKEN` | **非回环必填** | 配置后 `/api/*` 要求 `Authorization: Bearer <token>`；`/health` 始终免鉴权；恒定时间比对 |
-| `COLLECT_SERVICE_ALLOW_IPS` | 否 | 逗号分隔来源 IP 白名单，支持**精确 IP 与 IPv4 CIDR**（如 `127.0.0.1,10.0.0.0/8`）；IPv6 CIDR **当前会被静默忽略**，见 §6.2 |
+| `COLLECT_SERVICE_ALLOW_IPS` | 否 | 逗号分隔来源 IP 白名单，支持**精确 IP、IPv4 CIDR 与 IPv6 CIDR**（如 `127.0.0.1,10.0.0.0/8,2001:db8::/32`）；IPv4 与 IPv4-mapped IPv6（`::ffff:0:0/96`）归一化匹配；非法条目导致启动失败（fail-closed） |
 | `COLLECT_SERVICE_RATE_LIMIT` | 否 | 每 IP 每窗口请求数，默认 `30`；非法值回退默认 |
 | `COLLECT_SERVICE_RATE_WINDOW_MS` | 否 | 限流窗口毫秒数，默认 `60000`；非法值回退默认 |
 | `COLLECT_PINNED_HOSTS` | 否 | 逗号分隔的额外预钉扎主机名，供 `browser-pool.js` 在启动期解析并登记 `--host-resolver-rules`；常用 GitHub 主机已内置 |
@@ -103,7 +103,7 @@ node server/collect-service/index.js
   - `/api/collect`：`data` 必须是非空字符串且 ≤ 1 MiB；否则返回 SSE `error` 事件（码 `INPUT_INVALID`）。
   - `/api/batch-collect`：`cookies` 可选，须为数组且 ≤ 50 条；单条 `name` 非空且 ≤ 200、`value` ≤ 4096、`domain` ≤ 253、`path` ≤ 1024；`urls` 复用 `extractUrls` 归一化与上限（≤ 20 条）。非法项不启动浏览器，返回 SSE `error` 事件。
 - **中间件顺序**：`/api` 先过 `createServiceGuard()`（来源白名单 + 每 IP 限流），再过 `createTokenAuth()`（Bearer 令牌）；限流先于鉴权，失败令牌同样计入配额。
-- **来源白名单**：仅当配置了 `COLLECT_SERVICE_ALLOW_IPS` 时启用；匹配 `req.ip`（精确 IP 或 IPv4 CIDR），不匹配返回 `403` + `{"error":"来源 IP 未在白名单内"}`。Express 未启用 `trust proxy`，`req.ip` 取自 socket 远端地址，客户端无法伪造；反向代理后需把代理 IP 纳入白名单。
+- **来源白名单**：仅当配置了 `COLLECT_SERVICE_ALLOW_IPS` 时启用；匹配 `req.ip`（精确 IP、IPv4 CIDR 或 IPv6 CIDR，按 BigInt 128 位比较），不匹配返回 `403` + `{"error":"来源 IP 未在白名单内"}`。IPv4-mapped IPv6 地址归一化为对应 IPv4 语义（如 `::ffff:10.1.2.3` 命中 `10.0.0.0/8`）。无法解析的条目（如非法前缀 `2001:db8::/999`）在启动时直接报错退出，绝不静默忽略。Express 未启用 `trust proxy`，`req.ip` 取自 socket 远端地址，客户端无法伪造；反向代理后需把代理 IP 纳入白名单。
 - **限流**：进程内 Map 固定窗口（默认 60s 30 次 / IP），桶数上限 5000，超限**拒绝新桶而非淘汰活动桶**（防桶重置绕过）；命中返回 `429` + `Retry-After` + `{"error":"请求过于频繁，请稍后再试"}`。
 - **鉴权**：令牌经恒定时间比对（`server/collect-service/auth.js`）；缺失或错误返回 `401` + `{"error":"未授权..."}`；`/health` 始终放行。
 
@@ -219,9 +219,11 @@ curl http://127.0.0.1:8787/health    # {"ok":true}
 - **凭据管理**：令牌与 `GITHUB_ZH_COOKIES` 属**敏感凭据**，勿提交进仓库；经环境变量 / 密钥管理（Vercel / EdgeOne Secrets、systemd EnvironmentFile、Docker secrets）注入，日志脱敏（见 [coding-style.md §6.2](./coding-style.md#62-日志)）。
 - **反代要求**：开启 **HTTPS**，仅暴露 `/api` 与 `/health`，按来源 IP 限制；不要将 `/health` 之外的路径暴露到公网。
 
-### 6.2 已知待修问题
+### 6.2 白名单配置校验与运维注意
 
-- **IPv6 CIDR 白名单静默忽略**：`server/collect-service/guard.js` 的 `parseAllowIps` 当前仅解析精确 IP（含 IPv6）与 **IPv4 CIDR**。若 `COLLECT_SERVICE_ALLOW_IPS` 仅配置 IPv6 CIDR（如 `2001:db8::/32`），该条目会被静默丢弃，白名单因此未启用，任意来源可进入 `/api`（仍受 Bearer 令牌保护）。**当前不支持 IPv6 CIDR 白名单，请勿依赖它作为访问边界**；后续需补齐 IPv6 CIDR 解析或改为配置失败即拒绝启动。
+- `server/collect-service/ip-allow.js` 负责精确 IP、IPv4 / IPv6 CIDR 的 BigInt 解析与匹配；`server/collect-service/guard.js` 对无法解析的白名单条目在启动时直接拒绝启动（fail-closed），不再静默忽略。
+- IPv6 CIDR 示例：`COLLECT_SERVICE_ALLOW_IPS='10.0.0.0/8,192.0.2.10,2001:db8::/32'`；同时可通过 `::ffff:0:0/96` 或 `::ffff:10.0.0.0/104` 匹配 IPv4-mapped IPv6 来源。
+- SSE 异常统一经 `src/lib/collect/collect-errors.js` 的 `safeCollectorError` 脱敏（`server/collect-service/sse.js`），原始异常仅写服务端日志，不进入 `data:` 帧。
 
 ---
 

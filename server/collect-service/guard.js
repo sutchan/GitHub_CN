@@ -2,12 +2,12 @@
  * 独立采集服务访问控制与请求体校验
  * @file server/collect-service/guard.js
  * @version 2.6.0
- * @description 为自托管采集服务提供基础网络层防护：来源 IP 白名单（可选）、
- *   每 IP 固定窗口限流（桶满拒绝新桶，不淘汰活动桶）与 cookies / data 字段校验。
+ * @description 为自托管采集服务提供基础网络层防护：来源 IP 白名单（精确 IP / IPv4 / IPv6 CIDR，
+ *   非法配置拒绝启动）、每 IP 固定窗口限流（桶满拒绝新桶，不淘汰活动桶）与 cookies / data 字段校验。
  *   Express 默认不启用 trust proxy，req.ip 取自 socket 远端地址，客户端无法伪造。
  */
-/* eslint-disable no-bitwise, no-magic-numbers -- IPv4 CIDR 位运算与协议常量 */
-import { isIP } from 'node:net';
+/* eslint-disable no-magic-numbers -- 协议与字段长度常量 */
+import { isIpAllowed, parseAllowIps } from './ip-allow.js';
 
 /** 默认每窗口请求数 / 窗口长度 */
 const DEFAULT_RATE_LIMIT = 30;
@@ -34,40 +34,6 @@ function positiveInt(raw, fallback) {
   return Number.isSafeInteger(value) && value > 0 ? value : fallback;
 }
 
-/** 把 IPv4 CIDR 转换为 [32 位网络号, 掩码] */
-function parseIpv4Cidr(entry) {
-  const [ip, prefixRaw] = entry.split('/');
-  if (isIP(ip) !== 4) return null;
-  const prefix = Number(prefixRaw);
-  if (!Number.isInteger(prefix) || prefix < 0 || prefix > 32) return null;
-  const octets = ip.split('.').map(Number);
-  const value =
-    (((octets[0] << 24) | (octets[1] << 16) | (octets[2] << 8) | octets[3]) >>> 0) &
-    ((0xffffffff << (32 - prefix)) >>> 0);
-  return [value >>> 0, prefix];
-}
-
-/**
- * 解析来源 IP 白名单（支持精确 IP 与 IPv4 CIDR）
- * @param {string|undefined} raw - 逗号分隔的白名单
- * @returns {{ exact: Set<string>, cidrs: Array<[number, number]> }}
- */
-function parseAllowIps(raw) {
-  const exact = new Set();
-  const cidrs = [];
-  for (const item of (raw ?? '').split(',')) {
-    const entry = item.trim().toLowerCase();
-    if (!entry) continue;
-    if (entry.includes('/')) {
-      const cidr = parseIpv4Cidr(entry);
-      if (cidr) cidrs.push(cidr);
-    } else if (isIP(entry) !== 0) {
-      exact.add(entry);
-    }
-  }
-  return { exact, cidrs };
-}
-
 /**
  * 创建来源白名单 + 每 IP 限流中间件
  * @param {{ allowIps?: string, rateLimit?: number, rateWindowMs?: number }} [options]
@@ -75,6 +41,12 @@ function parseAllowIps(raw) {
  */
 export function createServiceGuard(options = {}) {
   const allow = parseAllowIps(options.allowIps ?? process.env.COLLECT_SERVICE_ALLOW_IPS);
+  // 无法解析的白名单条目必须 fail-closed，禁止静默丢弃导致白名单失效
+  if (allow.invalid.length > 0) {
+    throw new Error(
+      `COLLECT_SERVICE_ALLOW_IPS 含非法条目，已拒绝启动: ${allow.invalid.join(', ')}`,
+    );
+  }
   const limit = positiveInt(
     options.rateLimit ?? process.env.COLLECT_SERVICE_RATE_LIMIT,
     DEFAULT_RATE_LIMIT,
@@ -88,16 +60,7 @@ export function createServiceGuard(options = {}) {
   return (req, res, next) => {
     const ip = String(req.ip ?? '').toLowerCase();
     if (allow.exact.size > 0 || allow.cidrs.length > 0) {
-      let allowed = allow.exact.has(ip);
-      if (!allowed && isIP(ip) === 4) {
-        const octets = ip.split('.').map(Number);
-        const value = ((octets[0] << 24) | (octets[1] << 16) | (octets[2] << 8) | octets[3]) >>> 0;
-        allowed = allow.cidrs.some(([net, prefix]) => {
-          const shift = 32 - prefix;
-          return value >>> shift === net >>> shift;
-        });
-      }
-      if (!allowed) {
+      if (!isIpAllowed(ip, allow)) {
         res.status(403).json({ error: '来源 IP 未在白名单内' });
         return;
       }

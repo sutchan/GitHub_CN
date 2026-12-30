@@ -257,7 +257,7 @@ userscript/
 - 工作台侧捕获 `unknown` 后用 `describeError(error): string` 归一化为消息（见 §8）。
 - 错误码集中定义并冻结：`src/lib/collect/collect-codes.js` 的 `CollectErrorCode`（覆盖超时、SSRF、浏览器不可用等关键场景，取值唯一）。
 - SSE 链路错误以 `{type:'error', ...}` 事件下发，不中断流；单页失败记错误事件后续跑，不中断整批。
-- **错误可见性**：对外错误文案优先复用 `src/lib/collect/collect-errors.js` 的 `safeCollectorError`（隐藏内部异常详情）；禁止把令牌、Cookie、Authorization 头与带凭据 URL 写入响应或日志（见 §6.2）。已知待统一路径：`server/collect-service/index.js` 与 `src/lib/collect/fetch-collector.js` 当前仍直出 `error.message`，新增代码不得沿用该写法，后续应收敛至脱敏文案。
+- **错误可见性**：SSE / API 对外错误统一复用 `src/lib/collect/collect-errors.js` 的 `safeCollectorError`（隐藏内部异常详情，保留 `CollectErrorCode`），原始异常只写服务端脱敏日志；`server/collect-service/sse.js` 与 `src/lib/collect/fetch-collector.js` 已按此契约收敛。禁止把令牌、Cookie、Authorization 头与带凭据 URL 写入响应或日志（见 §6.2）。
 - API 层错误响应返回明确状态码与 JSON 错误体（见 §9）。
 
 ### 6.2 日志
@@ -307,7 +307,7 @@ userscript/
 - 声明 `export const runtime = 'nodejs'`（依赖 Node API 与可选 puppeteer-core）。
 - **请求体先校验后使用**：复用 `src/lib/http/request-body/`；请求体上限 1 MiB。用户可控 URL 必须经 `src/lib/collect/url-guard.js` 的字面量校验（`guardUrl`）与 `src/lib/collect/url-guard-resolve.js` 的出网前解析校验（`resolveAndGuardUrl`，拒绝解析到内网 / 回环 / 链路本地 / 元数据 / 保留地址与非 http(s) 协议）；畸形输入返回 `400` + 明确错误体，服务端逻辑不做二次假设。
 - 鉴权与限流统一走 `src/lib/http/api-guard.ts`：默认按客户端 IP 限流（60s 30 次，`COLLECT_RATE_LIMIT` / `COLLECT_RATE_WINDOW_MS` 可调），默认**不信任任何代理头**，仅在可信边缘后显式配置 `COLLECT_TRUSTED_IP_HEADER`（仅接受单值合法 IP，拒绝逗号分隔 XFF 首段伪造）；桶数量上限 5000，**超限拒绝新桶而非淘汰活动桶**（防限流重置绕过）。限流命中返回 `429` + `Retry-After`；限流先于鉴权，失败令牌同样计入配额。当前为进程内内存计数，多实例部署须换用分布式计数。
-- 独立采集服务鉴权与访问控制见 [collect-service.md](./collect-service.md)：`COLLECT_SERVICE_TOKEN` 恒定时间比对 `Authorization: Bearer`，`/health` 探活始终放行；默认仅监听 `127.0.0.1`，绑定非回环地址必须配置令牌，否则拒绝启动；`/api` 另经 `server/collect-service/guard.js` 的来源白名单、每 IP 限流与 `cookies` / `data` 字段校验。
+- 独立采集服务鉴权与访问控制见 [collect-service.md](./collect-service.md)：`COLLECT_SERVICE_TOKEN` 恒定时间比对 `Authorization: Bearer`，`/health` 探活始终放行；默认仅监听 `127.0.0.1`，绑定非回环地址必须配置令牌，否则拒绝启动；`/api` 另经 `server/collect-service/guard.js` 的来源白名单（精确 IP / IPv4 / IPv6 CIDR，非法条目 fail-closed）、每 IP 限流与 `cookies` / `data` 字段校验。
 - SSE 响应：事件统一 `{type:'log'|'error'|'progress'|'done'|'term'}`；写入前检查客户端是否已断开，`controller.enqueue` 需自包 try/catch。
 - 错误响应：`{error: string, code?: CollectErrorCode}`；上游失败 `502`，参数非法 `400`，未授权 `401`，限流 `429`。
 
@@ -419,7 +419,7 @@ userscript/
 4. **重定向 Cookie 边界**：`src/lib/collect/fetch-transport.js` 每跳按当前 URL 重算 `buildCookieHeader(target, cookies, originHost)`；无 domain 的 host-only cookie 仅绑定初始主机，域限定 cookie 必须落在点边界，跨域跳转主动清空 Cookie。
 5. 请求体必须校验后使用（含 1 MiB 上限、`cookies` / `data` 字段校验）；SSE / API 输出前转义与脱敏，原型内插值使用 `esc()` 助手防 XSS（见 §6.1）。
 6. 禁止提交任何密钥、令牌、Cookie、内网地址；鉴权令牌只经环境变量注入，日志脱敏（见 §6.2）。
-7. **鉴权、限流与来源控制**：公网部署必须配置 `COLLECT_SERVICE_TOKEN`（两端同值）；`server/collect-service/index.js` 默认仅监听 `127.0.0.1`，绑定非回环地址无令牌即拒绝启动；`server/collect-service/guard.js` 提供来源 IP / IPv4 CIDR 白名单、每 IP 限流（桶满拒绝新桶）、cookies / data 校验，Express 未启用 `trust proxy`（来源 IP 不可伪造）；`src/lib/http/api-guard.ts` 拒绝逗号分隔 XFF 与非合法 IP，限流不得信任未配置的代理头（见 §9 与 [collect-service.md](./collect-service.md)）。
+7. **鉴权、限流与来源控制**：公网部署必须配置 `COLLECT_SERVICE_TOKEN`（两端同值）；`server/collect-service/index.js` 默认仅监听 `127.0.0.1`，绑定非回环地址无令牌即拒绝启动；`server/collect-service/guard.js` 提供来源 IP / IPv4 / IPv6 CIDR 白名单（非法条目 fail-closed）、每 IP 限流（桶满拒绝新桶）、cookies / data 校验，Express 未启用 `trust proxy`（来源 IP 不可伪造）；`src/lib/http/api-guard.ts` 拒绝逗号分隔 XFF 与非合法 IP，限流不得信任未配置的代理头（见 §9 与 [collect-service.md](./collect-service.md)）。
 8. **响应头与 CSP**：`src/proxy.ts` 对 matcher 覆盖的响应下发基于 128-bit 随机 nonce 的 Content-Security-Policy（`script-src 'self' 'nonce-${nonce}'`、`frame-ancestors` 预览容器白名单等），不得移除 `upgrade-insecure-requests` 或放宽 `object-src 'none'` / `base-uri 'self'` / `form-action 'self'`。
 9. 校验门禁（`npm run validate`）必须在发布前通过：词典完整性、翻译抽样、`npm run test:unit`（`scripts/collect-tests/` 的 27 个 `node:test` 用例）与 `npm run check:artifact`（用户脚本产物完整性、语法与版本一致性，见 §18）。
 

@@ -14,6 +14,17 @@ import { translate, translateCriticalElementsOnly } from './translator.js';
 import { restoreOriginals } from './restoreOriginals.js';
 import { setupPageUnloadHandler, startCacheCleanupTimer } from './lifecycle.js';
 import { reconcileChanged } from './engine/index.js';
+import { isSkippedElement } from './engine/policy.js';
+
+/** 节点自身或祖先是否处于跳过范围（含动态 data-no-translate / translate=no / 技术标记） */
+function isInSkippedScope(node) {
+  let current = node?.nodeType === 3 ? node.parentElement : node;
+  while (current && current.nodeType === 1) {
+    if (isSkippedElement(current)) return true;
+    current = current.parentElement;
+  }
+  return false;
+}
 
 export const translationCore = {
   /** 页面是否正在卸载（只读，单一来源为 core/pageLifecycle） */
@@ -60,9 +71,7 @@ export const translationCore = {
         console.log('[GitHub 中文翻译] 翻译核心资源清理完成');
       }
     } catch (error) {
-      if (CONFIG.debugMode) {
-        console.error('[GitHub 中文翻译] 翻译核心资源清理失败:', error);
-      }
+      ErrorHandler.handleError('翻译核心资源清理', error, ErrorHandler.ERROR_TYPES.OTHER);
     }
   },
 
@@ -100,11 +109,26 @@ export const translationCore = {
 
   /**
    * 对页面监控送来的 DOM 变更批次做幂等对账
-   * @param {{texts?: Iterable<Text>, elements?: Iterable<Element>, subtrees?: Iterable<Element>}} batch - 变更集
+   * @param {{texts?: Iterable<Text>, elements?: Iterable<Element>, subtrees?: Iterable<Element>, restore?: Iterable<Element>}} batch - 变更集
    * @returns {number} 改写次数
    */
   reconcileBatch(batch) {
-    return reconcileChanged(batch);
+    if (!batch) return 0;
+    let changed = 0;
+    // 动态跳过标记出现时，先按注册表还原该子树已写入的译文
+    for (const root of batch.restore || []) {
+      if (isSkippedElement(root)) changed += restoreOriginals(root);
+    }
+    // 跳过范围内的节点不得进入对账：否则「当前值 === source 复用旧译文」会立刻把还原结果翻回去
+    const filterNodes = (nodes) =>
+      Array.from(nodes || []).filter((node) => !isInSkippedScope(node));
+    return (
+      reconcileChanged({
+        elements: filterNodes(batch.elements),
+        subtrees: filterNodes(batch.subtrees),
+        texts: filterNodes(batch.texts),
+      }) + changed
+    );
   },
 
   cleanCache() {

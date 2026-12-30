@@ -5,7 +5,7 @@
  *   队列化后按时间片对账。旧版只在 main 与少数关键区域内观察，并把低权重变更丢掉，
  *   React 回写正文、导航或弹层时没有任何后续补翻机会。
  */
-import { CONFIG } from '../config/index.js';
+import { ErrorHandler } from '../core/errorHandler/index.js';
 import { enqueueMutations, takeMutations, pendingCount, clearQueue } from './mutationQueue.js';
 
 /** 观察配置：整棵文档、文本内容与可翻译属性 */
@@ -18,6 +18,7 @@ const OBSERVER_OPTIONS = {
   // open / hidden：details 弹层展开或 hidden="until-found" 容器显露时触发子树补翻
   // lang：相对时间组件被回写后恢复中文 locale；data-content：导航占位宽度属性回写后补翻
   // data-overflowing：ActionBar 过滤按钮溢出/展开切换（CSS 控制的可见性翻转，无子节点变更）
+  // data-no-translate / translate / itemprop / class / id：动态跳过信号，变化时还原或补翻子树
   attributeFilter: [
     'placeholder',
     'title',
@@ -27,6 +28,11 @@ const OBSERVER_OPTIONS = {
     'lang',
     'data-content',
     'data-overflowing',
+    'data-no-translate',
+    'translate',
+    'itemprop',
+    'class',
+    'id',
   ],
 };
 
@@ -80,7 +86,11 @@ export const domObserver = {
   /** 取一批变更交给引擎；剩余节点继续下一片 */
   drain() {
     this.scheduled = false;
-    if (!this.actions?.reconcileBatch) return;
+    if (!this.actions?.reconcileBatch) {
+      // 动作未注入时没有消费者，清空队列避免无界堆积
+      clearQueue();
+      return;
+    }
 
     const batch = takeMutations(BATCH_LIMIT);
     const pageRoots = batch.subtrees.filter((node) => {
@@ -100,9 +110,7 @@ export const domObserver = {
     try {
       this.actions.reconcileBatch(batch);
     } catch (error) {
-      if (CONFIG.debugMode) {
-        console.error('[GitHub 中文翻译] 变更对账失败:', error);
-      }
+      ErrorHandler.handleError('DOM 变更对账', error, ErrorHandler.ERROR_TYPES.DOM_OPERATION);
     }
 
     if (pendingCount() > 0) this.schedule();

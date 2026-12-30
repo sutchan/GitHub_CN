@@ -2,7 +2,7 @@
  * 浮动入口按钮拖动模块
  * @file src/userscript/ui/configUI/dragController.js
  * @description 让右下角入口按钮可自由拖动：指针事件拖拽、视口边界约束、
- *   位置写入 localStorage 并在刷新后恢复；拖动结束时在短窗口内抑制一次合成 click。
+ *   位置写入 localStorage 并在刷新后恢复；拖动结束时在 pointerup 后短窗口内抑制一次指针合成 click。
  */
 
 /** 位置持久化键（左/上相对视口的像素坐标） */
@@ -17,8 +17,8 @@ const VIEWPORT_MARGIN_PX = 8;
 /** 尺寸测量失败时的兜底值 */
 const DEFAULT_BUTTON_SIZE_PX = 52;
 
-/** 拖动释放后抑制合成 click 的短窗口（毫秒），到期自动复位，避免残留吞掉后续点击 */
-const SUPPRESS_CLICK_WINDOW_MS = 50;
+/** 拖动释放后抑制合成 click 的时间窗口（毫秒），以 pointerup 时间戳为基准 */
+const SUPPRESS_CLICK_WINDOW_MS = 250;
 
 /** 读取已保存的位置，非法数据一律丢弃 */
 function readStoredPosition() {
@@ -26,9 +26,7 @@ function readStoredPosition() {
     const raw = localStorage.getItem(POSITION_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (typeof parsed?.left !== 'number' || typeof parsed?.top !== 'number') {
-      return null;
-    }
+    if (typeof parsed?.left !== 'number' || typeof parsed?.top !== 'number') return null;
     return parsed;
   } catch (_error) {
     return null;
@@ -74,9 +72,7 @@ function placeButton(button, left, top) {
 /** 拖动结束后恢复上一次保存的位置（无记录或记录已越界时回落到默认右下角） */
 export function restoreDragPosition(element) {
   const saved = readStoredPosition();
-  if (!saved) {
-    return;
-  }
+  if (!saved) return;
   const rect = element.getBoundingClientRect();
   const pos = clampToViewport(saved.left, saved.top, {
     width: rect.width || DEFAULT_BUTTON_SIZE_PX,
@@ -93,7 +89,10 @@ export function restoreDragPosition(element) {
 export function makeDraggable(element, handle = element) {
   let pressed = false;
   let dragging = false;
-  let suppressClickTimer = null;
+  /** 抑制合成 click 的截止时间戳（0 表示不抑制） */
+  let suppressClickUntil = 0;
+  /** 最近一次 pointerdown 的时间戳，用于区分键盘激活与指针合成 click */
+  let lastPointerDownAt = 0;
   let activePointerId = null;
   let startX = 0;
   let startY = 0;
@@ -101,16 +100,11 @@ export function makeDraggable(element, handle = element) {
   let offsetY = 0;
 
   function clearSuppressClick() {
-    if (suppressClickTimer !== null) {
-      clearTimeout(suppressClickTimer);
-      suppressClickTimer = null;
-    }
+    suppressClickUntil = 0;
   }
 
   function finishPress(event) {
-    if (event && activePointerId !== null && event.pointerId !== activePointerId) {
-      return;
-    }
+    if (event && activePointerId !== null && event.pointerId !== activePointerId) return;
     window.removeEventListener('pointermove', handleMove);
     window.removeEventListener('pointerup', finishPress);
     window.removeEventListener('pointercancel', finishPress);
@@ -121,8 +115,8 @@ export function makeDraggable(element, handle = element) {
       if (Number.isFinite(left) && Number.isFinite(top)) {
         storePosition(left, top);
       }
-      clearSuppressClick();
-      suppressClickTimer = setTimeout(clearSuppressClick, SUPPRESS_CLICK_WINDOW_MS);
+      // 以 pointerup 时刻开启抑制窗口，覆盖延迟到达的合成 click（触屏/辅助技术可达 80ms+）
+      suppressClickUntil = Date.now() + SUPPRESS_CLICK_WINDOW_MS;
     }
     pressed = false;
     dragging = false;
@@ -131,14 +125,10 @@ export function makeDraggable(element, handle = element) {
   }
 
   function handleMove(event) {
-    if (!pressed || (activePointerId !== null && event.pointerId !== activePointerId)) {
-      return;
-    }
+    if (!pressed || (activePointerId !== null && event.pointerId !== activePointerId)) return;
     if (!dragging) {
       const moved = Math.abs(event.clientX - startX) + Math.abs(event.clientY - startY);
-      if (moved < DRAG_THRESHOLD_PX) {
-        return;
-      }
+      if (moved < DRAG_THRESHOLD_PX) return;
       dragging = true;
       element.classList.add('github-i18n-dragging');
     }
@@ -156,8 +146,20 @@ export function makeDraggable(element, handle = element) {
   handle.addEventListener(
     'click',
     (event) => {
-      // 仅吞掉拖动释放后的指针合成 click（detail > 0）；键盘 Enter/Space（detail === 0）不吞
-      if (suppressClickTimer === null || event.detail === 0) return;
+      if (suppressClickUntil === 0) return;
+      // 窗口过期即放行，避免残留吞掉后续真实点击
+      if (Date.now() > suppressClickUntil) {
+        clearSuppressClick();
+        return;
+      }
+      // 键盘 Enter/Space：detail=0 且屏幕坐标为 (0,0)，且本次激活前无最近 pointerdown
+      const isKeyboardActivation =
+        event.detail === 0 &&
+        event.screenX === 0 &&
+        event.screenY === 0 &&
+        (lastPointerDownAt === 0 || Date.now() - lastPointerDownAt > SUPPRESS_CLICK_WINDOW_MS);
+      if (isKeyboardActivation) return;
+      // 首次指针 click 消费抑制即止，后续点击不再被吞
       clearSuppressClick();
       event.preventDefault();
       event.stopPropagation();
@@ -166,15 +168,14 @@ export function makeDraggable(element, handle = element) {
   );
 
   handle.addEventListener('pointerdown', (event) => {
-    if (pressed || (event.pointerType === 'mouse' && event.button !== 0)) {
-      return;
-    }
+    if (pressed || (event.pointerType === 'mouse' && event.button !== 0)) return;
     const rect = element.getBoundingClientRect();
     startX = event.clientX;
     startY = event.clientY;
     offsetX = event.clientX - rect.left;
     offsetY = event.clientY - rect.top;
     activePointerId = event.pointerId ?? null;
+    lastPointerDownAt = Date.now();
     pressed = true;
     dragging = false;
     clearSuppressClick();
@@ -188,9 +189,7 @@ export function makeDraggable(element, handle = element) {
   // 视口变化后可能把工具条留在屏幕外，重新夹一次
   window.addEventListener('resize', () => {
     const rect = element.getBoundingClientRect();
-    if (!element.style.left) {
-      return;
-    }
+    if (!element.style.left) return;
     const pos = clampToViewport(rect.left, rect.top, { width: rect.width, height: rect.height });
     placeButton(element, pos.left, pos.top);
   });

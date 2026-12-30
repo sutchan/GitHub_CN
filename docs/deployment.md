@@ -100,7 +100,7 @@ npm run start         # 生产服务（默认 3000 端口，可用 PORT 覆盖�
 COLLECT_SERVICE_HOST=0.0.0.0 \
 COLLECT_SERVICE_PORT=8787 \
 COLLECT_SERVICE_TOKEN='你的强令牌' \
-COLLECT_SERVICE_ALLOW_IPS='10.0.0.0/8,192.0.2.10' \
+COLLECT_SERVICE_ALLOW_IPS='10.0.0.0/8,192.0.2.10,2001:db8::/32' \
 npm run collect-service
 ```
 
@@ -109,7 +109,7 @@ npm run collect-service
 | `COLLECT_SERVICE_HOST` | `127.0.0.1` | **默认仅绑定回环**；绑定非回环地址（含 `0.0.0.0`、局域网 / 公网 IP）必须配 `COLLECT_SERVICE_TOKEN`，否则启动即报错并以退出码 `1` 拒绝启动 |
 | `COLLECT_SERVICE_PORT` | `8787` | 监听端口 |
 | `COLLECT_SERVICE_TOKEN` | 未配置 | `/api/*` 要求 `Authorization: Bearer <token>`（恒定时间比对）；`/health` 始终免鉴权；与 Next 侧**成对配置同一值** |
-| `COLLECT_SERVICE_ALLOW_IPS` | 未配置 | 逗号分隔来源白名单，支持精确 IP 与 **IPv4 CIDR**；不匹配返回 `403`。**不支持 IPv6 CIDR**（会被静默忽略），Express 未启用 `trust proxy` |
+| `COLLECT_SERVICE_ALLOW_IPS` | 未配置 | 逗号分隔来源白名单，支持精确 IP、**IPv4 CIDR 与 IPv6 CIDR**（如 `10.0.0.0/8,2001:db8::/32`），IPv4-mapped IPv6 归一化匹配；不匹配返回 `403`，非法条目启动即拒绝（fail-closed）；Express 未启用 `trust proxy` |
 | `COLLECT_SERVICE_RATE_LIMIT` / `COLLECT_SERVICE_RATE_WINDOW_MS` | `30` 次 / `60000` ms | 每 IP 固定窗口限流，超限 `429` + `Retry-After`；桶数上限 5000，桶满拒绝新桶（不淘汰活动桶） |
 | 请求体上限 | `1mb` | `express.json({ limit: '1mb' })` 与 Next 侧 1 MiB 对齐，超限 `413`；`data` ≤ 1 MiB、`cookies` ≤ 50 条并做字段校验 |
 | `COLLECT_PINNED_HOSTS` | 常用 GitHub 主机已内置 | 逗号分隔额外预钉扎主机名，供 `browser-pool.js` 启动期登记 `--host-resolver-rules`（fail-closed，防 DNS rebinding） |

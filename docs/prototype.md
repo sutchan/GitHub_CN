@@ -201,7 +201,7 @@ CollectErrorCode = {
 
 - 导出（`src/components/data-center/download-terms.ts` 的 `downloadTermsAsJson`）：
   `{ exportedAt: string, total: number, terms: TermEntry[] }`，其中 `TermEntry = { text: string, status: 'untranslated' | 'translated' }`，`total = terms.length`。`terms` **不是** `string[]`。
-- 导入（`src/lib/dictionary/dictionary-io.js` 的 `parseImportedDictionary`）：支持扁平对象 `{ en: zh }`、条目数组 `[{ key, value }]` 以及上述采集导出包装格式 `{ exportedAt, total, terms: [{ text, status }] }`。包装格式只消费 `terms`，忽略 `exportedAt` / `total` 等元数据；`acceptTermEntries` 在条目缺 `value` 时以 `key`（原文）作占位译文，且 `isTranslatableEntry` 仅排除空键与「待翻译: 」占位值，因此**恒等译文（原文覆盖原文）会入库并覆盖既有词条**，属于已知待修问题，不能视为「可直接入库且安全覆盖」，导入采集导出结果前应人工补译。
+- 导入（`src/lib/dictionary/dictionary-io.js` 的 `parseImportedDictionary`）：支持扁平对象 `{ en: zh }`、条目数组 `[{ key, value }]` 以及上述采集导出包装格式 `{ exportedAt, total, terms: [{ text, status }] }`。包装格式定位为「待补译清单」而非可入库词典：只消费 `terms`，显式忽略 `exportedAt` / `total` 等元数据；条目缺 `value` 时写入「待翻译: <text>」占位并被 `isTranslatableEntry` 拒绝计入 `skipped`，若全为未补译条目则返回提示先补译文。空键、空值、「待翻译: 」占位值与 `key === value` 恒等译文一律不入库；`buildDictionaryPatch` / `applyPatch` 同样拒绝用恒等译文或占位值覆盖既有键，`scripts/check-dictionary.cjs` 对全部 28 分册执行同样的硬失败校验。
 
 ## 9. 错误处理
 

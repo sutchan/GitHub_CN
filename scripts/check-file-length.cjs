@@ -19,8 +19,20 @@ const ROOTS = ['src', 'scripts', 'server'];
 const ROOT_FILES = [];
 /** 计入行数的代码扩展名（含样式文件，避免 CSS 超限漏检） */
 const EXTENSIONS = new Set(['.js', '.cjs', '.mjs', '.ts', '.tsx', '.css']);
-/** 跳过的目录 */
-const IGNORED_DIRS = new Set(['node_modules', '.next', 'build', 'dist', 'coverage']);
+/** 跳过的目录名（不包含 build：仓库根 build/ 由绝对路径单独判定，避免漏扫 scripts/build/） */
+const IGNORED_DIRS = new Set(['node_modules', '.next', 'dist', 'coverage']);
+/** 仓库根的用户脚本产物目录（唯一允许忽略的 build/） */
+const ROOT_BUILD_DIR = path.resolve(__dirname, '..', 'build');
+
+/**
+ * 按文本内容计算实际行数：无末尾换行时最后一行同样计入
+ * @param {string} content - 文件文本
+ * @returns {number} 行数
+ */
+function countLines(content) {
+  if (content === '') return 0;
+  return content.split('\n').length - (content.endsWith('\n') ? 1 : 0);
+}
 
 /**
  * 递归收集代码文件及其行数
@@ -32,11 +44,15 @@ function walk(dir, acc = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (IGNORED_DIRS.has(entry.name)) continue;
     const full = path.join(dir, entry.name);
+    // 仅忽略仓库根 build/，不按目录名误跳 scripts/build/
+    if (path.resolve(full) === ROOT_BUILD_DIR) continue;
     if (entry.isDirectory()) {
       walk(full, acc);
     } else if (EXTENSIONS.has(path.extname(entry.name))) {
-      const content = fs.readFileSync(full, 'utf-8');
-      acc.push({ file: full.split(path.sep).join('/'), lines: content.split('\n').length - 1 });
+      acc.push({
+        file: full.split(path.sep).join('/'),
+        lines: countLines(fs.readFileSync(full, 'utf-8')),
+      });
     }
   }
   return acc;
@@ -46,7 +62,7 @@ const all = [
   ...ROOTS.filter((root) => fs.existsSync(root)).flatMap((root) => walk(root)),
   ...ROOT_FILES.filter((file) => fs.existsSync(file)).map((file) => ({
     file,
-    lines: fs.readFileSync(file, 'utf-8').split('\n').length - 1,
+    lines: countLines(fs.readFileSync(file, 'utf-8')),
   })),
 ];
 all.sort((a, b) => b.lines - a.lines);

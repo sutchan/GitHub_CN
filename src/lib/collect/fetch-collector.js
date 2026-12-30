@@ -10,6 +10,7 @@
 import { fetchPageHtml } from './fetch-transport.js';
 import { extractTextFromHtml } from './html-text-extractor.js';
 import { CollectErrorCode } from './collect-codes.js';
+import { safeCollectorError } from './collect-errors.js';
 
 /** 同时抓取的 URL 上限（与浏览器路径的页面并发一致） */
 const MAX_CONCURRENT_FETCHES = 3;
@@ -52,12 +53,7 @@ export async function* collectFetchBatch(targets, total, options = {}) {
         } catch (error) {
           // 客户端取消导致的失败不算抓取错误
           if (signal?.aborted) return { i, target, texts: [], error: null };
-          return {
-            i,
-            target,
-            texts: [],
-            error: error instanceof Error ? error.message : String(error),
-          };
+          return { i, target, texts: [], error };
         }
       }),
     );
@@ -69,11 +65,7 @@ export async function* collectFetchBatch(targets, total, options = {}) {
         data: { type: 'fetch', current: result.i + 1, total, url: result.target },
       };
       if (result.error) {
-        yield {
-          type: 'error',
-          message: `处理 ${result.target} 时失败: ${result.error}`,
-          code: CollectErrorCode.FETCH_FAILED,
-        };
+        yield safeCollectorError('页面抓取失败', result.error, CollectErrorCode.FETCH_FAILED);
       } else {
         result.texts.forEach((text) => allTexts.add(text));
         yield {

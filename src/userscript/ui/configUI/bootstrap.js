@@ -49,7 +49,8 @@ export const configBootstrap = {
       toolbar = this.buildFloatingTool();
       document.body.appendChild(toolbar);
 
-      // 先恢复上次拖动后的位置，再绑定拖动；拖动后的合成 click 由 dragController 在捕获阶段统一抑制
+      // 先恢复上次拖动后的位置，再绑定拖动；拖动后的指针合成 click 由 dragController
+      // 在捕获阶段按 pointerup 时间窗统一抑制，键盘激活照常放行
       restoreDragPosition(toolbar);
       makeDraggable(toolbar, toolbar);
       const button = toolbar.querySelector(`#${FLOATING_BUTTON_ID}`);

@@ -4,8 +4,8 @@
  * @description 串联悬浮工具胶囊与配置面板「页面语言」分段按钮的显示与点击：
  *   读取持久化模式、刷新按钮状态，并把切换请求交给装配根注入的动作（不直连翻译核心）。
  */
+import { ErrorHandler } from '../../core/errorHandler/index.js';
 import { getLanguageMode, normalizeLanguageMode } from '../../core/languageMode.js';
-import { CONFIG } from '../../config/index.js';
 import { configBootstrap } from './bootstrap.js';
 
 export const languageSwitch = {
@@ -60,7 +60,7 @@ export const languageSwitch = {
   /** 胶囊点击：在中文译文与英文原文间切换 */
   handleToggleClick() {
     const next = languageSwitch.mode === 'en' ? 'zh' : 'en';
-    languageSwitch.switchTo(next).catch(() => {});
+    languageSwitch.switchTo(next);
   },
 
   /**
@@ -73,27 +73,29 @@ export const languageSwitch = {
     const option = target.closest('.github-i18n-language-option-btn');
     const lang = option?.dataset?.lang;
     if (!lang) return;
-    languageSwitch.switchTo(lang).catch(() => {});
+    languageSwitch.switchTo(lang);
   },
 
   /**
-   * 切换并应用语言模式
+   * 切换并应用语言模式：先等核心动作成功再提交 UI 状态，失败回滚并可见记录
    * @param {'zh'|'en'} mode - 目标模式
-   * @returns {Promise<'zh'|'en'>} 应用后的模式
+   * @returns {Promise<'zh'|'en'>} 应用后的模式（失败时返回回滚后的原模式）
    */
   async switchTo(mode) {
     const next = normalizeLanguageMode(mode);
-    this.mode = next;
-    this.refresh();
+    const previous = this.mode;
     if (this.action) {
       try {
         await this.action(next);
       } catch (error) {
-        if (CONFIG.debugMode) {
-          console.error('[GitHub 中文翻译] 切换页面语言失败:', error);
-        }
+        this.mode = previous;
+        this.refresh();
+        ErrorHandler.handleError('切换页面语言', error, ErrorHandler.ERROR_TYPES.OTHER);
+        return previous;
       }
     }
+    this.mode = next;
+    this.refresh();
     return next;
   },
 

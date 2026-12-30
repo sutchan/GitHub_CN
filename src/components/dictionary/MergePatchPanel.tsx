@@ -94,8 +94,8 @@ export default function MergePatchPanel({ dictionary }: MergePatchPanelProps) {
       </div>
       <p className='card-desc'>
         粘贴或上传词典 JSON（扁平对象、[{'(key, value)'}] 或采集导出的{' '}
-        {'{exportedAt, total, terms:[{text, status}]}'}）：仅 terms 会被解析为待补译词条，
-        不写服务器词典文件。
+        {'{exportedAt, total, terms:[{text, status}]}'} 待补译清单）：缺译文的 terms 会被跳过，
+        恒等译文与「待翻译: 」占位值不会入库或覆盖既有词条；不写服务器词典文件。
       </p>
       <div className='field-stack'>
         <label htmlFor='dict-import-text' className='sr-only'>
@@ -107,7 +107,7 @@ export default function MergePatchPanel({ dictionary }: MergePatchPanelProps) {
           rows={4}
           value={importText}
           onChange={(e) => updateImportText(e.target.value)}
-          placeholder='{"Settings":"设置"}、[{"key":"Settings","value":"设置"}] 或采集导出 JSON'
+          placeholder='{"Settings":"设置"}、[{"key":"Settings","value":"设置"}]；采集导出需先补译文'
         />
         <div className='btn-row'>
           <button id='dict-import-btn' type='button' className='btn' onClick={handleImport}>
@@ -153,7 +153,7 @@ export default function MergePatchPanel({ dictionary }: MergePatchPanelProps) {
         (importResult.ok ? (
           <p className='dict-import-ok'>
             已解析 {importResult.count} 条
-            {importResult.skipped ? `（已跳过 ${importResult.skipped} 条空值/占位值）` : ''}
+            {importResult.skipped ? `（已跳过 ${importResult.skipped} 条空值/占位/恒等译文）` : ''}
             ，可下载合并结果或生成入库补丁。
           </p>
         ) : (

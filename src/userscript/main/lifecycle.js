@@ -7,6 +7,7 @@
  * @description 管理 init / start / cleanup 生命周期编排：翻译核心、页面监控与 UI 的启停
  */
 import { CONFIG } from '../config/index.js';
+import { ErrorHandler } from '../core/errorHandler/index.js';
 import { versionChecker } from '../versionChecker/index.js';
 import { translationCore } from '../translation-core/index.js';
 import { pageMonitor } from '../page-monitor/index.js';
@@ -47,16 +48,16 @@ export const lifecycleManager = {
         console.log('[GitHub 中文翻译] 资源清理完成');
       }
     } catch (error) {
-      if (CONFIG.debugMode) {
-        console.error('[GitHub 中文翻译] 资源清理失败:', error);
-      }
+      ErrorHandler.handleError('资源清理', error, ErrorHandler.ERROR_TYPES.OTHER);
     }
   },
 
   init() {
     try {
       if (CONFIG.updateCheck.enabled) {
-        versionChecker.checkForUpdates().catch(() => {});
+        versionChecker.checkForUpdates().catch((error) => {
+          ErrorHandler.handleError('版本更新检查', error, ErrorHandler.ERROR_TYPES.NETWORK);
+        });
       }
 
       if (typeof translationCore !== 'undefined' && typeof translationCore.init === 'function') {

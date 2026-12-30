@@ -144,7 +144,7 @@ export async function* runTextAnalysis(texts, options = {}) {
   if (unique.length > 0) {
     yield {
       type: 'log',
-      message: '💡 将上述词条按 \'"词条": "待翻译: 词条"\' 形式加入词典文件即可生效',
+      message: '💡 请为上述词条补全简体中文译文后加入词典分册（占位值与恒等译文不会入库）',
     };
   }
   if (coverage.topUnmatched.length > 0) {

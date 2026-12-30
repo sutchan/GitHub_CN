@@ -5,7 +5,17 @@
  * @description 供「词库管理台」使用的无副作用工具：扁平对象 ↔ 条目数组转换、
  *   关键字筛选、排序、浅合并与容错解析。下载（依赖 DOM）由调用方负责。
  */
-import { isTranslatableEntry } from '../../utils/entryRules.js';
+import { isTranslatableEntry, UNTRANSLATED_PREFIX } from '../../utils/entryRules.js';
+
+/**
+ * 是否为可入库词条：非空键、非空非占位译文，且不是 key === value 的恒等译文
+ * @param {unknown} key
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+function isValidDictionaryEntry(key, value) {
+  return isTranslatableEntry(key, value) && key.trim() !== value.trim();
+}
 
 /**
  * 将词典对象转为有序条目数组
@@ -56,8 +66,8 @@ export function mergeDictionaries(base, incoming) {
 
 /**
  * 解析采集导出的 terms 数组（{ exportedAt, total, terms: [{ text, status }] }）。
- *   仅消费 terms：有 value 时按原值校验，缺 value 时以原文作占位译文供人工补译；
- *   不合法的 text / 占位值计入 skipped。
+ *   该格式是「待补译清单」而非可入库词典：缺 value 时写入「待翻译: <text>」占位，
+ *   由统一口径拒绝并计入 skipped，绝不生成 key === value 的恒等伪译文。
  * @param {unknown[]} items - terms 数组
  * @param {(key: unknown, value: unknown) => void} accept - 词条接收器
  */
@@ -68,7 +78,8 @@ function acceptTermEntries(items, accept) {
       continue;
     }
     const key = 'key' in item ? item.key : item.text;
-    const value = 'value' in item ? item.value : key;
+    // 缺译文的采集条目填「待翻译: 」占位，使其被 isTranslatableEntry 统一拒绝
+    const value = 'value' in item ? item.value : `${UNTRANSLATED_PREFIX}${String(key)}`;
     accept(key, value);
   }
 }
@@ -77,7 +88,7 @@ function acceptTermEntries(items, accept) {
  * 容错解析导入文本，支持：扁平对象 { en: zh } / 条目数组 [{ key, value }] /
  *   采集结果包装格式 { exportedAt, total, terms: [{ text, status }] }。
  *   包装格式只消费 terms，显式忽略 exportedAt / total 等元数据，避免生成伪词条；
- *   只有键非空、值为非空字符串且不是「待翻译: 」占位才会入库；对象值不再被
+ *   只有键非空、值为有效译文且非恒等/占位才会入库；对象值不再被
  *   String() 强转成 "[object Object]"，跳过条数通过 skipped 返回给界面提示。
  * @param {string} text
  * @returns {{ ok: true, data: Record<string, string>, count: number, skipped: number }
@@ -96,8 +107,9 @@ export function parseImportedDictionary(text) {
   // 吞掉，词条静默丢失。用无原型对象承载，返回时展开为普通对象以保持对外行为不变。
   const safe = Object.create(null);
   let skipped = 0;
+  let wrapped = false;
   const accept = (key, value) => {
-    if (isTranslatableEntry(key, value)) safe[String(key)] = String(value);
+    if (isValidDictionaryEntry(key, value)) safe[key] = value;
     else skipped += 1;
   };
 
@@ -110,7 +122,8 @@ export function parseImportedDictionary(text) {
       }
     }
   } else if (parsed && typeof parsed === 'object' && Array.isArray(parsed.terms)) {
-    // 采集导出包装格式：只解析 terms，元数据不作为词条入库
+    // 采集导出包装格式：待补译清单，只解析 terms，元数据不作为词条入库
+    wrapped = true;
     acceptTermEntries(parsed.terms, accept);
   } else if (parsed && typeof parsed === 'object') {
     for (const k of Object.keys(parsed)) accept(k, parsed[k]);
@@ -118,7 +131,12 @@ export function parseImportedDictionary(text) {
     return { ok: false, error: '不支持的词典格式' };
   }
   const count = Object.keys(safe).length;
-  if (count === 0) return { ok: false, error: '未解析到有效词条' };
+  if (count === 0) {
+    return {
+      ok: false,
+      error: wrapped ? '采集导出为待补译清单，请先为 terms 补充译文再导入' : '未解析到有效词条',
+    };
+  }
   return { ok: true, data: { ...safe }, count, skipped };
 }
 
@@ -136,6 +154,8 @@ export function buildDictionaryPatch(base, incoming) {
   const b = base || {};
   const i = incoming || {};
   for (const [k, v] of Object.entries(i)) {
+    // 恒等译文与「待翻译: 」占位不得新增，更不得覆盖既有中文
+    if (!isValidDictionaryEntry(k, v)) continue;
     if (Object.prototype.hasOwnProperty.call(b, k)) {
       if (b[k] !== v) updated[k] = v;
     } else {
@@ -155,8 +175,12 @@ export function applyPatch(base, patch) {
   // 防御原型键：以无原型对象作为合并目标，避免补丁里的 '__proto__' 词条被 setter 吞掉；
   // 返回时展开为普通对象，保持对外返回值原型与不可变性不变。
   const next = Object.assign(Object.create(null), base || {});
-  for (const [k, v] of Object.entries(patch.added || {})) next[k] = v;
-  for (const [k, v] of Object.entries(patch.updated || {})) next[k] = v;
+  for (const [k, v] of Object.entries(patch.added || {})) {
+    if (isValidDictionaryEntry(k, v)) next[k] = v;
+  }
+  for (const [k, v] of Object.entries(patch.updated || {})) {
+    if (isValidDictionaryEntry(k, v)) next[k] = v;
+  }
   return { ...next };
 }
 

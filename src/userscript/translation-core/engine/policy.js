@@ -123,15 +123,23 @@ export function canTranslateUiText(node) {
   return true;
 }
 
-/**
- * 文本节点是否可做正文词条翻译
- * @param {Text} node - 文本节点
- * @returns {boolean} 是否翻译
- */
+/** 祖先链是否存在显式跳过标记（含正文容器自身的 data-no-translate 等） */
+function hasSkippedAncestor(element) {
+  let current = element.parentElement;
+  while (current && current.nodeType === 1) {
+    if (isSkippedElement(current)) return true;
+    current = current.parentElement;
+  }
+  return false;
+}
+
+/** 文本节点是否可做正文词条翻译 */
 export function canTranslateContentText(node) {
   const parent = node?.parentElement;
   if (!parent || !isInsideContent(parent)) return false;
   if (!CONFIG.performance?.enableContentTranslation) return false;
+  // 正文通道同样受元素自身与祖先的跳过标记约束，避免 data-no-translate / 技术 id 漏网
+  if (isSkippedElement(parent) || hasSkippedAncestor(parent)) return false;
   if (parent.closest('pre, code, script, style, textarea, svg')) return false;
   const className = typeof parent.className === 'string' ? parent.className : '';
   if (CONTENT_SKIP_CLASS.test(className)) return false;

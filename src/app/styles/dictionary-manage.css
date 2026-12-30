@@ -181,8 +181,8 @@
   color: var(--danger);
 }
 
-.hist-chg {
-  color: var(--warn, #b8914c);
+.hist-chg { /* 深琥珀色：白底 5.93:1、--canvas 5.57:1，达 WCAG AA 4.5:1（原 --warn 仅 2.92:1） */
+  color: #8a5a00;
 }
 
 @media (max-width: 640px) {

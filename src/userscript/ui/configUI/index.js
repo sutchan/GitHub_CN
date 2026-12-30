@@ -110,8 +110,13 @@ class ConfigUI {
 
     document.body.appendChild(this.container);
     languageSwitch.attachPanel(this.container);
+    // 共享激活令牌拒绝时撤销挂载，避免无焦点管理的 aria-modal 面板出现
+    if (!this.panelFocus.activate()) {
+      this.container.parentNode?.removeChild(this.container);
+      languageSwitch.detachPanel();
+      return;
+    }
     this.isOpen = true;
-    this.panelFocus.activate();
     setTimeout(updatePerformanceStats, 100);
   }
 

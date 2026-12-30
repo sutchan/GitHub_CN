@@ -12,6 +12,22 @@ const elements = new Set();
 const texts = new Set();
 /** 待展开对账的新增子树根 */
 const subtrees = new Set();
+/** 动态跳过/可见性信号触发的目标子树根（限流，避免 class/id 高频变更噪声） */
+const skipSubtrees = new Set();
+
+/** 触发目标子树限流入队的属性 */
+const SKIP_SIGNAL_ATTRIBUTES = new Set([
+  'data-no-translate',
+  'translate',
+  'itemprop',
+  'class',
+  'id',
+  'hidden',
+  'open',
+  'data-overflowing',
+]);
+/** 单批跳过信号子树上限 */
+const MAX_SKIP_SUBTREES = 30;
 
 /** 判断节点是否仍挂在文档上 */
 function connected(node) {
@@ -44,14 +60,10 @@ export function enqueueMutations(records) {
     }
 
     if (record.type === 'attributes' && target.nodeType === 1) {
-      // details[open] 展开、hidden="until-found" 显露或 ActionBar 溢出状态切换时没有子节点变更，
-      // 可见性由 CSS 翻转，必须按子树重新对账
-      if (
-        record.attributeName === 'open' ||
-        record.attributeName === 'hidden' ||
-        record.attributeName === 'data-overflowing'
-      ) {
-        subtrees.add(target);
+      // 跳过标记、可见性与溢出状态变化时没有子节点变更，按目标子树限流入队：
+      // 由 translation-core 先还原已译文，再按当前 DOM 判定跳过或补翻
+      if (SKIP_SIGNAL_ATTRIBUTES.has(record.attributeName)) {
+        if (skipSubtrees.size < MAX_SKIP_SUBTREES) skipSubtrees.add(target);
       } else elements.add(target);
     }
   }
@@ -60,7 +72,7 @@ export function enqueueMutations(records) {
 /**
  * 取出一批待处理节点
  * @param {number} [limit=150] - 每类节点单批上限
- * @returns {{elements: Element[], texts: Text[], subtrees: Element[]}} 变更集
+ * @returns {{elements: Element[], texts: Text[], subtrees: Element[], restore: Element[]}} 变更集
  */
 export function takeMutations(limit = 150) {
   const take = (set) => {
@@ -68,12 +80,18 @@ export function takeMutations(limit = 150) {
     out.forEach((node) => set.delete(node));
     return out;
   };
-  return { elements: take(elements), texts: take(texts), subtrees: take(subtrees) };
+  const regularSubtrees = take(subtrees);
+  const restore = take(skipSubtrees);
+  const mergedSubtrees = [
+    ...regularSubtrees,
+    ...restore.filter((node) => !regularSubtrees.includes(node)),
+  ];
+  return { elements: take(elements), texts: take(texts), subtrees: mergedSubtrees, restore };
 }
 
 /** 队列中待处理节点总数 */
 export function pendingCount() {
-  return elements.size + texts.size + subtrees.size;
+  return elements.size + texts.size + subtrees.size + skipSubtrees.size;
 }
 
 /** 清空队列（停止监控时调用） */
@@ -81,4 +99,5 @@ export function clearQueue() {
   elements.clear();
   texts.clear();
   subtrees.clear();
+  skipSubtrees.clear();
 }

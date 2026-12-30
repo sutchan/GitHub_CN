@@ -13,7 +13,7 @@
  *   COLLECT_SERVICE_HOST   监听地址，默认 127.0.0.1（仅显式指定非回环地址才对外监听）
  *   COLLECT_SERVICE_PORT   监听端口（默认 8787）
  *   COLLECT_SERVICE_TOKEN  绑定非回环地址时必填；配置后 /api/* 要求 Bearer 令牌（/health 始终放行）
- *   COLLECT_SERVICE_ALLOW_IPS  可选，来源 IP / IPv4 CIDR 白名单（逗号分隔）
+ *   COLLECT_SERVICE_ALLOW_IPS  可选，来源 IP / IPv4 / IPv6 CIDR 白名单（逗号分隔，非法条目拒绝启动）
  *   COLLECT_SERVICE_RATE_LIMIT / COLLECT_SERVICE_RATE_WINDOW_MS  可选，每 IP 限流参数
  *   GITHUB_ZH_COOKIES      可选，登录态 cookie 的 JSON 数组（T18），用于抓取需鉴权的私有页，
  *                          例：[{"name":"user_session","value":"xxx","domain":".github.com"}]
@@ -24,9 +24,11 @@ import { collectFromUrls, processRawData } from '../../src/lib/collect/collector
 import { closeBrowserPool } from '../../src/lib/collect/browser-pool.js';
 import { extractUrls } from '../../src/lib/http/request-body/index.js';
 import { CollectErrorCode } from '../../src/lib/collect/collect-codes.js';
+import { describeError } from '../../src/lib/collect/collect-errors.js';
 import { logger } from '../../src/utils/logger.js';
 import { createTokenAuth, isLoopbackHost } from './auth.js';
 import { createServiceGuard, validateCookies, validateRawData } from './guard.js';
+import { createSseHandler } from './sse.js';
 
 /** 默认只监听本机回环，防止未配置令牌时意外暴露到公网或局域网 */
 const DEFAULT_HOST = '127.0.0.1';
@@ -45,10 +47,18 @@ if (!isLoopbackHost(HOST) && !tokenAuth) {
   process.exit(1);
 }
 
+let serviceGuard;
+try {
+  serviceGuard = createServiceGuard();
+} catch (error) {
+  logger.error(`采集服务来源白名单配置非法，已拒绝启动: ${describeError(error)}`);
+  process.exit(1);
+}
+
 const app = express();
 app.use(express.json({ limit: BODY_LIMIT }));
 // 限流先于令牌校验：失败令牌同样计入配额；Express 默认不信任代理头
-app.use('/api', createServiceGuard());
+app.use('/api', serviceGuard);
 if (tokenAuth) app.use('/api', tokenAuth);
 
 /** 统一构造入参非法的 SSE 错误事件 */
@@ -75,47 +85,9 @@ function cookiesFromEnv() {
   }
 }
 
-/**
- * 将采集异步生成器包装为 SSE 响应
- * @param {(req: import('express').Request, signal: AbortSignal) => AsyncGenerator<object>} handler
- * @returns {import('express').RequestHandler}
- */
-function sse(handler) {
-  return async (req, res) => {
-    res.writeHead(200, {
-      'Content-Type': 'text/event-stream',
-      'Cache-Control': 'no-cache',
-      Connection: 'keep-alive',
-    });
-
-    const ac = new AbortController();
-    // 监听响应对象的 close：IncomingMessage 的 close 只表示请求体读完，不是连接断开。
-    // 正常写完响应时 writableEnded 已置位，不应误触发取消。
-    res.on('close', () => {
-      if (!res.writableEnded) ac.abort();
-    });
-
-    try {
-      const generator = handler(req, ac.signal);
-      for await (const event of generator) {
-        res.write(`data: ${JSON.stringify(event)}\n\n`);
-      }
-    } catch (error) {
-      res.write(
-        `data: ${JSON.stringify({
-          type: 'error',
-          message: error instanceof Error ? error.message : String(error),
-        })}\n\n`,
-      );
-    } finally {
-      res.end();
-    }
-  };
-}
-
 app.post(
   '/api/collect',
-  sse((req, signal) => {
+  createSseHandler((req, signal) => {
     const data = validateRawData(req.body?.data);
     if (!data.ok) return inputError(data.error);
     return processRawData(req.body.data, { signal });
@@ -124,7 +96,7 @@ app.post(
 
 app.post(
   '/api/batch-collect',
-  sse((req, signal) => {
+  createSseHandler((req, signal) => {
     const cookieCheck = validateCookies(req.body?.cookies);
     if (!cookieCheck.ok) return inputError(cookieCheck.error);
     const envCookies = cookiesFromEnv();

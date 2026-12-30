@@ -7,6 +7,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { CollectErrorCode } from '@/lib/collect/collect-codes';
 import { describeError } from '@/lib/collect/collect-errors';
 import { IDLE_PROGRESS, PERCENT_MAX } from './collector-constants';
 import { readSseStream } from './collector-sse';
@@ -29,6 +30,12 @@ export type {
   StreamEvent,
 } from './collector-types';
 
+/** 单条跳过 / 单页抓取失败属非致命 warning，不影响 done.code===0 的完整词条合并 */
+const NON_FATAL_ERROR_CODES = new Set<number>([
+  CollectErrorCode.FETCH_FAILED,
+  CollectErrorCode.INVALID_URL,
+]);
+
 /** 将 done 事件的完整词条列表按 text 去重补齐到已累积的逐条 term 列表末尾 */
 function mergeDoneTerms(prev: TermEntry[], terms: unknown): TermEntry[] {
   if (!Array.isArray(terms)) return prev;
@@ -48,7 +55,7 @@ export function useCollector() {
   const [terms, setTerms] = useState<TermEntry[]>([]);
   const [progress, setProgress] = useState<ProgressState>(IDLE_PROGRESS);
   const [isProcessing, setIsProcessing] = useState(false);
-  /** 本次请求是否收到过 error 事件（用于判断 done 是否为失败收尾） */
+  /** 本次请求是否收到过致命 error 事件（用于判断 done 是否为失败收尾） */
   const hasErrorRef = useRef(false);
 
   const addLog = useCallback((type: LogType, message: string, code?: number) => {
@@ -77,22 +84,27 @@ export function useCollector() {
         return;
       }
       if (event.type === 'error' && event.message) {
-        hasErrorRef.current = true;
+        // INVALID_URL / FETCH_FAILED 为非致命 warning，不将整批 done 判为失败
+        if (event.code === undefined || !NON_FATAL_ERROR_CODES.has(event.code)) {
+          hasErrorRef.current = true;
+        }
         // 错误时立即复位进度：超时候不再下发 done，progress 会永久停留在 fetch/analyze
         setProgress(IDLE_PROGRESS);
         addLog('error', event.message, event.code);
         return;
       }
       if (event.type === 'done') {
-        // 子进程异常退出（code !== 0）或此前已下发过 error 时，不得渲染为 100% 成功
+        // 致命错误（code !== 0 或此前已下发过 fatal error）时不得渲染为 100% 成功
         const failed = hasErrorRef.current || (typeof event.code === 'number' && event.code !== 0);
+        // 只要 done.code === 0，无论中间是否跳过非法 URL / 单页失败，都合并完整词条列表
+        if (event.code === 0) {
+          const doneTerms = (event.data as { terms?: unknown } | undefined)?.terms;
+          if (doneTerms !== undefined) setTerms((prev) => mergeDoneTerms(prev, doneTerms));
+        }
         if (failed) {
           addLog('error', `任务异常结束${event.code ? `（退出码 ${event.code}）` : ''}`);
         } else {
           addLog('log', '任务完成');
-          // 逐条 term 事件受上限保护，done.data.terms 携带完整列表，按 text 去重补齐
-          const doneTerms = (event.data as { terms?: unknown } | undefined)?.terms;
-          if (doneTerms !== undefined) setTerms((prev) => mergeDoneTerms(prev, doneTerms));
           setProgress((prev) => ({ ...prev, type: 'analyze', percent: PERCENT_MAX }));
         }
         setIsProcessing(false);

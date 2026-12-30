@@ -1,11 +1,12 @@
 /**
  * 词典完整性校验（脚本侧门禁，参照 Vercel-cn 的 check.mjs）
  * @file scripts/check-dictionary.cjs
- * @description 校验四类问题，任一命中即 fail：
+ * @description 校验五类问题，任一命中即 fail：
  *   1. 未登记分册：磁盘上存在但 registry.js 未登记的词典文件（新增分册忘了接线的静默漏统计）
  *   2. 跨分册重复键：同一键（大小写不敏感）出现在多个分册，合并时后者静默覆盖
  *   3. 非法词条：值非字符串 / 空白 / 空
- *   4. 词条减少：合并键数低于 data/dictionary-baseline.json 记录的基线
+ *   4. 恒等或占位词条：新增 key === value 伪译文（既有 33 个专名白名单除外）或「待翻译: 」占位值入库
+ *   5. 词条减少：合并键数低于 data/dictionary-baseline.json 记录的基线
  *   用法：node scripts/check-dictionary.cjs [--update]
  */
 const fs = require('fs');
@@ -16,6 +17,45 @@ const DICT_DIR = path.join(ROOT, 'src', 'dictionaries');
 const BASELINE_FILE = path.join(ROOT, 'data', 'dictionary-baseline.json');
 /** 非分册文件：对外入口 / 分册清单 */
 const NON_PART_FILES = ['index.js', 'registry.js'];
+/**
+ * 既有恒等词条白名单：语言名 / 品牌 / 技术专名原样保留，避免被短词条拆字误翻
+ * （见 src/dictionaries/common/nav.js 语言名注释）。仅豁免这 33 个既有键，新增恒等词条一律硬失败。
+ */
+const IDENTITY_ALLOWLIST = new Set([
+  'TypeScript',
+  'JavaScript',
+  'PHP',
+  'HTML',
+  'CSS',
+  'SCSS',
+  'Go',
+  'Dart',
+  'C++',
+  'Java',
+  'Kotlin',
+  'Swift',
+  'Ruby',
+  'Python',
+  'Shell',
+  'Lua',
+  'API',
+  'Copilot',
+  'The Download',
+  'juspay          /\n          hyperswitch',
+  'juspay',
+  '35.6k',
+  'rust',
+  'redis',
+  'GitHub Copilot CLI',
+  'GitHub Mobile',
+  'GitHub CLI',
+  'GitHub Desktop',
+  'GitHub Copilot',
+  'Copilot CLI',
+  'Copilot Free',
+  'Webhook URL',
+  'Webhook',
+]);
 
 /** 由 registry 的 name 推导分册文件路径，与磁盘实际文件双向比对 */
 function fileOf(part) {
@@ -41,6 +81,7 @@ function listDiskParts() {
 
 async function main() {
   const { DICTIONARY_PARTS } = await import('../src/dictionaries/registry.js');
+  const { UNTRANSLATED_PREFIX } = await import('../src/utils/entryRules.js');
   const update = process.argv.includes('--update');
   let errors = 0;
 
@@ -62,7 +103,7 @@ async function main() {
     }
   }
 
-  // 2) 跨分册重复键（大小写不敏感）+ 3) 非法词条
+  // 2) 跨分册重复键（大小写不敏感）+ 3) 非法词条 + 4) 恒等/占位词条
   const owners = new Map();
   const seenKeys = new Set();
   let total = 0;
@@ -75,6 +116,16 @@ async function main() {
       if (typeof value !== 'string' || !value.trim()) {
         console.error(
           `✗ 非法词条：${part.name} / ${JSON.stringify(key)} → ${JSON.stringify(value)}`,
+        );
+        errors++;
+      } else if (value.trim() === key.trim() && !IDENTITY_ALLOWLIST.has(key)) {
+        console.error(
+          `✗ 新增恒等词条：${part.name} / ${JSON.stringify(key)} → 译文与原文相同（伪译文，禁止入库）`,
+        );
+        errors++;
+      } else if (value.startsWith(UNTRANSLATED_PREFIX)) {
+        console.error(
+          `✗ 占位词条：${part.name} / ${JSON.stringify(key)} → ${JSON.stringify(value)}`,
         );
         errors++;
       }
@@ -90,7 +141,7 @@ async function main() {
     byPart[part.name] = count;
   }
 
-  // 4) 词条基线：只拦「减少」，新增词条不阻断
+  // 5) 词条基线：只拦「减少」，新增词条不阻断
   const baseline = fs.existsSync(BASELINE_FILE)
     ? JSON.parse(fs.readFileSync(BASELINE_FILE, 'utf8'))
     : null;
