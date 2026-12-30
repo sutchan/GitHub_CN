@@ -5927,15 +5927,23 @@ function canTranslateUiText(node) {
   return true;
 }
 
-/**
- * 文本节点是否可做正文词条翻译
- * @param {Text} node - 文本节点
- * @returns {boolean} 是否翻译
- */
+/** 祖先链是否存在显式跳过标记（含正文容器自身的 data-no-translate 等） */
+function hasSkippedAncestor(element) {
+  let current = element.parentElement;
+  while (current && current.nodeType === 1) {
+    if (isSkippedElement(current)) return true;
+    current = current.parentElement;
+  }
+  return false;
+}
+
+/** 文本节点是否可做正文词条翻译 */
 function canTranslateContentText(node) {
   const parent = node?.parentElement;
   if (!parent || !isInsideContent(parent)) return false;
   if (!CONFIG.performance?.enableContentTranslation) return false;
+  // 正文通道同样受元素自身与祖先的跳过标记约束，避免 data-no-translate / 技术 id 漏网
+  if (isSkippedElement(parent) || hasSkippedAncestor(parent)) return false;
   if (parent.closest('pre, code, script, style, textarea, svg')) return false;
   const className = typeof parent.className === 'string' ? parent.className : '';
   if (CONTENT_SKIP_CLASS.test(className)) return false;
@@ -6916,6 +6924,16 @@ function startCacheCleanupTimer(translationCore) {
  * @file src\userscript\translation-core\index.js
  */
 
+/** 节点自身或祖先是否处于跳过范围（含动态 data-no-translate / translate=no / 技术标记） */
+function isInSkippedScope(node) {
+  let current = node?.nodeType === 3 ? node.parentElement : node;
+  while (current && current.nodeType === 1) {
+    if (isSkippedElement(current)) return true;
+    current = current.parentElement;
+  }
+  return false;
+}
+
 const translationCore = {
   /** 页面是否正在卸载（只读，单一来源为 core/pageLifecycle） */
   get isPageUnloading() {
@@ -6961,9 +6979,7 @@ const translationCore = {
         console.log('[GitHub 中文翻译] 翻译核心资源清理完成');
       }
     } catch (error) {
-      if (CONFIG.debugMode) {
-        console.error('[GitHub 中文翻译] 翻译核心资源清理失败:', error);
-      }
+      ErrorHandler.handleError('翻译核心资源清理', error, ErrorHandler.ERROR_TYPES.OTHER);
     }
   },
 
@@ -7001,11 +7017,26 @@ const translationCore = {
 
   /**
    * 对页面监控送来的 DOM 变更批次做幂等对账
-   * @param {{texts?: Iterable<Text>, elements?: Iterable<Element>, subtrees?: Iterable<Element>}} batch - 变更集
+   * @param {{texts?: Iterable<Text>, elements?: Iterable<Element>, subtrees?: Iterable<Element>, restore?: Iterable<Element>}} batch - 变更集
    * @returns {number} 改写次数
    */
   reconcileBatch(batch) {
-    return reconcileChanged(batch);
+    if (!batch) return 0;
+    let changed = 0;
+    // 动态跳过标记出现时，先按注册表还原该子树已写入的译文
+    for (const root of batch.restore || []) {
+      if (isSkippedElement(root)) changed += restoreOriginals(root);
+    }
+    // 跳过范围内的节点不得进入对账：否则「当前值 === source 复用旧译文」会立刻把还原结果翻回去
+    const filterNodes = (nodes) =>
+      Array.from(nodes || []).filter((node) => !isInSkippedScope(node));
+    return (
+      reconcileChanged({
+        elements: filterNodes(batch.elements),
+        subtrees: filterNodes(batch.subtrees),
+        texts: filterNodes(batch.texts),
+      }) + changed
+    );
   },
 
   cleanCache() {
@@ -8256,7 +8287,7 @@ const configRenderer = {
  * 浮动入口按钮拖动模块
  * @file src/userscript/ui/configUI/dragController.js
  * @description 让右下角入口按钮可自由拖动：指针事件拖拽、视口边界约束、
- *   位置写入 localStorage 并在刷新后恢复；拖动结束时在短窗口内抑制一次合成 click。
+ *   位置写入 localStorage 并在刷新后恢复；拖动结束时在 pointerup 后短窗口内抑制一次指针合成 click。
  */
 
 /** 位置持久化键（左/上相对视口的像素坐标） */
@@ -8271,8 +8302,8 @@ const VIEWPORT_MARGIN_PX = 8;
 /** 尺寸测量失败时的兜底值 */
 const DEFAULT_BUTTON_SIZE_PX = 52;
 
-/** 拖动释放后抑制合成 click 的短窗口（毫秒），到期自动复位，避免残留吞掉后续点击 */
-const SUPPRESS_CLICK_WINDOW_MS = 50;
+/** 拖动释放后抑制合成 click 的时间窗口（毫秒），以 pointerup 时间戳为基准 */
+const SUPPRESS_CLICK_WINDOW_MS = 250;
 
 /** 读取已保存的位置，非法数据一律丢弃 */
 function readStoredPosition() {
@@ -8280,9 +8311,7 @@ function readStoredPosition() {
     const raw = localStorage.getItem(POSITION_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (typeof parsed?.left !== 'number' || typeof parsed?.top !== 'number') {
-      return null;
-    }
+    if (typeof parsed?.left !== 'number' || typeof parsed?.top !== 'number') return null;
     return parsed;
   } catch (_error) {
     return null;
@@ -8328,9 +8357,7 @@ function placeButton(button, left, top) {
 /** 拖动结束后恢复上一次保存的位置（无记录或记录已越界时回落到默认右下角） */
 function restoreDragPosition(element) {
   const saved = readStoredPosition();
-  if (!saved) {
-    return;
-  }
+  if (!saved) return;
   const rect = element.getBoundingClientRect();
   const pos = clampToViewport(saved.left, saved.top, {
     width: rect.width || DEFAULT_BUTTON_SIZE_PX,
@@ -8347,7 +8374,10 @@ function restoreDragPosition(element) {
 function makeDraggable(element, handle = element) {
   let pressed = false;
   let dragging = false;
-  let suppressClickTimer = null;
+  /** 抑制合成 click 的截止时间戳（0 表示不抑制） */
+  let suppressClickUntil = 0;
+  /** 最近一次 pointerdown 的时间戳，用于区分键盘激活与指针合成 click */
+  let lastPointerDownAt = 0;
   let activePointerId = null;
   let startX = 0;
   let startY = 0;
@@ -8355,16 +8385,11 @@ function makeDraggable(element, handle = element) {
   let offsetY = 0;
 
   function clearSuppressClick() {
-    if (suppressClickTimer !== null) {
-      clearTimeout(suppressClickTimer);
-      suppressClickTimer = null;
-    }
+    suppressClickUntil = 0;
   }
 
   function finishPress(event) {
-    if (event && activePointerId !== null && event.pointerId !== activePointerId) {
-      return;
-    }
+    if (event && activePointerId !== null && event.pointerId !== activePointerId) return;
     window.removeEventListener('pointermove', handleMove);
     window.removeEventListener('pointerup', finishPress);
     window.removeEventListener('pointercancel', finishPress);
@@ -8375,8 +8400,8 @@ function makeDraggable(element, handle = element) {
       if (Number.isFinite(left) && Number.isFinite(top)) {
         storePosition(left, top);
       }
-      clearSuppressClick();
-      suppressClickTimer = setTimeout(clearSuppressClick, SUPPRESS_CLICK_WINDOW_MS);
+      // 以 pointerup 时刻开启抑制窗口，覆盖延迟到达的合成 click（触屏/辅助技术可达 80ms+）
+      suppressClickUntil = Date.now() + SUPPRESS_CLICK_WINDOW_MS;
     }
     pressed = false;
     dragging = false;
@@ -8385,14 +8410,10 @@ function makeDraggable(element, handle = element) {
   }
 
   function handleMove(event) {
-    if (!pressed || (activePointerId !== null && event.pointerId !== activePointerId)) {
-      return;
-    }
+    if (!pressed || (activePointerId !== null && event.pointerId !== activePointerId)) return;
     if (!dragging) {
       const moved = Math.abs(event.clientX - startX) + Math.abs(event.clientY - startY);
-      if (moved < DRAG_THRESHOLD_PX) {
-        return;
-      }
+      if (moved < DRAG_THRESHOLD_PX) return;
       dragging = true;
       element.classList.add('github-i18n-dragging');
     }
@@ -8410,8 +8431,20 @@ function makeDraggable(element, handle = element) {
   handle.addEventListener(
     'click',
     (event) => {
-      // 仅吞掉拖动释放后的指针合成 click（detail > 0）；键盘 Enter/Space（detail === 0）不吞
-      if (suppressClickTimer === null || event.detail === 0) return;
+      if (suppressClickUntil === 0) return;
+      // 窗口过期即放行，避免残留吞掉后续真实点击
+      if (Date.now() > suppressClickUntil) {
+        clearSuppressClick();
+        return;
+      }
+      // 键盘 Enter/Space：detail=0 且屏幕坐标为 (0,0)，且本次激活前无最近 pointerdown
+      const isKeyboardActivation =
+        event.detail === 0 &&
+        event.screenX === 0 &&
+        event.screenY === 0 &&
+        (lastPointerDownAt === 0 || Date.now() - lastPointerDownAt > SUPPRESS_CLICK_WINDOW_MS);
+      if (isKeyboardActivation) return;
+      // 首次指针 click 消费抑制即止，后续点击不再被吞
       clearSuppressClick();
       event.preventDefault();
       event.stopPropagation();
@@ -8420,15 +8453,14 @@ function makeDraggable(element, handle = element) {
   );
 
   handle.addEventListener('pointerdown', (event) => {
-    if (pressed || (event.pointerType === 'mouse' && event.button !== 0)) {
-      return;
-    }
+    if (pressed || (event.pointerType === 'mouse' && event.button !== 0)) return;
     const rect = element.getBoundingClientRect();
     startX = event.clientX;
     startY = event.clientY;
     offsetX = event.clientX - rect.left;
     offsetY = event.clientY - rect.top;
     activePointerId = event.pointerId ?? null;
+    lastPointerDownAt = Date.now();
     pressed = true;
     dragging = false;
     clearSuppressClick();
@@ -8442,9 +8474,7 @@ function makeDraggable(element, handle = element) {
   // 视口变化后可能把工具条留在屏幕外，重新夹一次
   window.addEventListener('resize', () => {
     const rect = element.getBoundingClientRect();
-    if (!element.style.left) {
-      return;
-    }
+    if (!element.style.left) return;
     const pos = clampToViewport(rect.left, rect.top, { width: rect.width, height: rect.height });
     placeButton(element, pos.left, pos.top);
   });
@@ -8623,7 +8653,8 @@ const configBootstrap = {
       toolbar = this.buildFloatingTool();
       document.body.appendChild(toolbar);
 
-      // 先恢复上次拖动后的位置，再绑定拖动；拖动后的合成 click 由 dragController 在捕获阶段统一抑制
+      // 先恢复上次拖动后的位置，再绑定拖动；拖动后的指针合成 click 由 dragController
+      // 在捕获阶段按 pointerup 时间窗统一抑制，键盘激活照常放行
       restoreDragPosition(toolbar);
       makeDraggable(toolbar, toolbar);
       const button = toolbar.querySelector(`#${FLOATING_BUTTON_ID}`);
@@ -8814,7 +8845,7 @@ const languageSwitch = {
   /** 胶囊点击：在中文译文与英文原文间切换 */
   handleToggleClick() {
     const next = languageSwitch.mode === 'en' ? 'zh' : 'en';
-    languageSwitch.switchTo(next).catch(() => {});
+    languageSwitch.switchTo(next);
   },
 
   /**
@@ -8827,27 +8858,29 @@ const languageSwitch = {
     const option = target.closest('.github-i18n-language-option-btn');
     const lang = option?.dataset?.lang;
     if (!lang) return;
-    languageSwitch.switchTo(lang).catch(() => {});
+    languageSwitch.switchTo(lang);
   },
 
   /**
-   * 切换并应用语言模式
+   * 切换并应用语言模式：先等核心动作成功再提交 UI 状态，失败回滚并可见记录
    * @param {'zh'|'en'} mode - 目标模式
-   * @returns {Promise<'zh'|'en'>} 应用后的模式
+   * @returns {Promise<'zh'|'en'>} 应用后的模式（失败时返回回滚后的原模式）
    */
   async switchTo(mode) {
     const next = normalizeLanguageMode(mode);
-    this.mode = next;
-    this.refresh();
+    const previous = this.mode;
     if (this.action) {
       try {
         await this.action(next);
       } catch (error) {
-        if (CONFIG.debugMode) {
-          console.error('[GitHub 中文翻译] 切换页面语言失败:', error);
-        }
+        this.mode = previous;
+        this.refresh();
+        ErrorHandler.handleError('切换页面语言', error, ErrorHandler.ERROR_TYPES.OTHER);
+        return previous;
       }
     }
+    this.mode = next;
+    this.refresh();
     return next;
   },
 
@@ -8866,6 +8899,7 @@ const languageSwitch = {
  * @file src/userscript/ui/configUI/panelFocus.js
  * @description 为 aria-modal 弹层提供键盘无障碍：激活时记录并转移焦点，
  *   在 document 上拦截 Esc 与 Tab；停用时解绑监听并把焦点还给触发元素。
+ *   模块级共享激活令牌保证同一时刻只有一个管理器绑定 document 级监听。
  */
 
 const FOCUSABLE_SELECTOR = [
@@ -8877,30 +8911,52 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
+/** 模块级共享激活令牌：{ token, panel, deactivate } */
+let activeActivation = null;
+
+/**
+ * 判断控件是否可见且可交互
+ * @param {HTMLElement} el - 候选元素
+ * @returns {boolean} 是否应纳入 Tab 循环
+ */
+function isVisibleAndEnabled(el) {
+  if (el.hasAttribute('hidden') || el.getAttribute('aria-hidden') === 'true') return false;
+  if (el.getAttribute('aria-disabled') === 'true') return false;
+  if (typeof el.closest === 'function' && el.closest('fieldset[disabled]')) return false;
+  if (typeof getComputedStyle !== 'function') return true;
+  const style = getComputedStyle(el);
+  return (
+    style.display !== 'none' && style.visibility !== 'hidden' && style.visibility !== 'collapse'
+  );
+}
+
 /**
  * 获取弹层内可聚焦控件（按 DOM 顺序）
  * @param {HTMLElement} panel - 面板根节点
  * @returns {HTMLElement[]} 可聚焦元素列表
  */
 function getFocusable(panel) {
-  return Array.from(panel.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
-    (el) => !el.hasAttribute('hidden') && el.getAttribute('aria-hidden') !== 'true',
-  );
+  return Array.from(panel.querySelectorAll(FOCUSABLE_SELECTOR)).filter(isVisibleAndEnabled);
 }
 
 /**
  * 创建焦点管理器
  * @param {() => HTMLElement|null} getPanel - 获取面板根节点
  * @param {() => void} onEscape - Esc 关闭回调
- * @returns {{activate: () => void, deactivate: () => void}} 焦点管理接口
+ * @returns {{activate: () => boolean, deactivate: () => void}} 焦点管理接口
  */
 function createPanelFocusManager(getPanel, onEscape) {
+  const token = Symbol('panelFocus');
   let previousFocus = null;
   let active = false;
 
   function handleKeyDown(event) {
+    if (event.defaultPrevented) return;
     const panel = getPanel();
     if (!panel) return;
+    const current = document.activeElement;
+    // 仅当焦点位于本面板内时接管键盘事件，避免抢占背景弹层或外部控件
+    if (!panel.contains(current)) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       onEscape();
@@ -8915,38 +8971,48 @@ function createPanelFocusManager(getPanel, onEscape) {
     }
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
-    const current = document.activeElement;
-    // Tab 在首尾控件间循环；焦点意外落到面板外时拉回第一个控件
-    if (event.shiftKey && (current === first || !panel.contains(current))) {
+    // Tab 在首尾控件间循环
+    if (event.shiftKey && current === first) {
       event.preventDefault();
       last.focus();
-    } else if (!event.shiftKey && (current === last || !panel.contains(current))) {
+    } else if (!event.shiftKey && current === last) {
       event.preventDefault();
       first.focus();
+    }
+  }
+
+  function deactivate() {
+    if (!active) return;
+    active = false;
+    if (activeActivation?.token === token) activeActivation = null;
+    document.removeEventListener('keydown', handleKeyDown);
+    const target = previousFocus;
+    previousFocus = null;
+    if (target && typeof target.focus === 'function' && document.contains(target)) {
+      target.focus();
     }
   }
 
   return {
     activate() {
       const panel = getPanel();
-      if (!panel || active) return;
+      if (!panel || active) return active;
+      // 共享激活令牌：已有其他面板激活且仍挂载时不抢占焦点；已脱离文档则回收
+      if (activeActivation && activeActivation.token !== token) {
+        if (activeActivation.panel?.isConnected !== false) return false;
+        activeActivation.deactivate();
+      }
       active = true;
+      activeActivation = { token, panel, deactivate };
       previousFocus = document.activeElement;
       document.addEventListener('keydown', handleKeyDown);
-      // 优先聚焦关闭按钮，保证键盘用户有明确起点
-      const closeBtn = panel.querySelector('.github-i18n-config-close');
-      (closeBtn || getFocusable(panel)[0] || panel).focus();
+      // 优先聚焦可见的关闭按钮，保证键盘用户有明确起点
+      const focusable = getFocusable(panel);
+      const closeBtn = focusable.find((el) => el.classList?.contains('github-i18n-config-close'));
+      (closeBtn || focusable[0] || panel).focus();
+      return true;
     },
-    deactivate() {
-      if (!active) return;
-      active = false;
-      document.removeEventListener('keydown', handleKeyDown);
-      const target = previousFocus;
-      previousFocus = null;
-      if (target && typeof target.focus === 'function' && document.contains(target)) {
-        target.focus();
-      }
-    },
+    deactivate,
   };
 }
 
@@ -9115,8 +9181,13 @@ class ConfigUI {
 
     document.body.appendChild(this.container);
     languageSwitch.attachPanel(this.container);
+    // 共享激活令牌拒绝时撤销挂载，避免无焦点管理的 aria-modal 面板出现
+    if (!this.panelFocus.activate()) {
+      this.container.parentNode?.removeChild(this.container);
+      languageSwitch.detachPanel();
+      return;
+    }
     this.isOpen = true;
-    this.panelFocus.activate();
     setTimeout(updatePerformanceStats, 100);
   }
 
@@ -9987,6 +10058,22 @@ const elements = new Set();
 const texts = new Set();
 /** 待展开对账的新增子树根 */
 const subtrees = new Set();
+/** 动态跳过/可见性信号触发的目标子树根（限流，避免 class/id 高频变更噪声） */
+const skipSubtrees = new Set();
+
+/** 触发目标子树限流入队的属性 */
+const SKIP_SIGNAL_ATTRIBUTES = new Set([
+  'data-no-translate',
+  'translate',
+  'itemprop',
+  'class',
+  'id',
+  'hidden',
+  'open',
+  'data-overflowing',
+]);
+/** 单批跳过信号子树上限 */
+const MAX_SKIP_SUBTREES = 30;
 
 /** 判断节点是否仍挂在文档上 */
 function connected(node) {
@@ -10019,14 +10106,10 @@ function enqueueMutations(records) {
     }
 
     if (record.type === 'attributes' && target.nodeType === 1) {
-      // details[open] 展开、hidden="until-found" 显露或 ActionBar 溢出状态切换时没有子节点变更，
-      // 可见性由 CSS 翻转，必须按子树重新对账
-      if (
-        record.attributeName === 'open' ||
-        record.attributeName === 'hidden' ||
-        record.attributeName === 'data-overflowing'
-      ) {
-        subtrees.add(target);
+      // 跳过标记、可见性与溢出状态变化时没有子节点变更，按目标子树限流入队：
+      // 由 translation-core 先还原已译文，再按当前 DOM 判定跳过或补翻
+      if (SKIP_SIGNAL_ATTRIBUTES.has(record.attributeName)) {
+        if (skipSubtrees.size < MAX_SKIP_SUBTREES) skipSubtrees.add(target);
       } else elements.add(target);
     }
   }
@@ -10035,7 +10118,7 @@ function enqueueMutations(records) {
 /**
  * 取出一批待处理节点
  * @param {number} [limit=150] - 每类节点单批上限
- * @returns {{elements: Element[], texts: Text[], subtrees: Element[]}} 变更集
+ * @returns {{elements: Element[], texts: Text[], subtrees: Element[], restore: Element[]}} 变更集
  */
 function takeMutations(limit = 150) {
   const take = (set) => {
@@ -10043,12 +10126,18 @@ function takeMutations(limit = 150) {
     out.forEach((node) => set.delete(node));
     return out;
   };
-  return { elements: take(elements), texts: take(texts), subtrees: take(subtrees) };
+  const regularSubtrees = take(subtrees);
+  const restore = take(skipSubtrees);
+  const mergedSubtrees = [
+    ...regularSubtrees,
+    ...restore.filter((node) => !regularSubtrees.includes(node)),
+  ];
+  return { elements: take(elements), texts: take(texts), subtrees: mergedSubtrees, restore };
 }
 
 /** 队列中待处理节点总数 */
 function pendingCount() {
-  return elements.size + texts.size + subtrees.size;
+  return elements.size + texts.size + subtrees.size + skipSubtrees.size;
 }
 
 /** 清空队列（停止监控时调用） */
@@ -10056,6 +10145,7 @@ function clearQueue() {
   elements.clear();
   texts.clear();
   subtrees.clear();
+  skipSubtrees.clear();
 }
 
 /**
@@ -10076,6 +10166,7 @@ const OBSERVER_OPTIONS = {
   // open / hidden：details 弹层展开或 hidden="until-found" 容器显露时触发子树补翻
   // lang：相对时间组件被回写后恢复中文 locale；data-content：导航占位宽度属性回写后补翻
   // data-overflowing：ActionBar 过滤按钮溢出/展开切换（CSS 控制的可见性翻转，无子节点变更）
+  // data-no-translate / translate / itemprop / class / id：动态跳过信号，变化时还原或补翻子树
   attributeFilter: [
     'placeholder',
     'title',
@@ -10085,6 +10176,11 @@ const OBSERVER_OPTIONS = {
     'lang',
     'data-content',
     'data-overflowing',
+    'data-no-translate',
+    'translate',
+    'itemprop',
+    'class',
+    'id',
   ],
 };
 
@@ -10138,7 +10234,11 @@ const domObserver = {
   /** 取一批变更交给引擎；剩余节点继续下一片 */
   drain() {
     this.scheduled = false;
-    if (!this.actions?.reconcileBatch) return;
+    if (!this.actions?.reconcileBatch) {
+      // 动作未注入时没有消费者，清空队列避免无界堆积
+      clearQueue();
+      return;
+    }
 
     const batch = takeMutations(BATCH_LIMIT);
     const pageRoots = batch.subtrees.filter((node) => {
@@ -10158,9 +10258,7 @@ const domObserver = {
     try {
       this.actions.reconcileBatch(batch);
     } catch (error) {
-      if (CONFIG.debugMode) {
-        console.error('[GitHub 中文翻译] 变更对账失败:', error);
-      }
+      ErrorHandler.handleError('DOM 变更对账', error, ErrorHandler.ERROR_TYPES.DOM_OPERATION);
     }
 
     if (pendingCount() > 0) this.schedule();
@@ -10183,8 +10281,14 @@ const domObserver = {
  *   翻什么、翻没翻由翻译引擎的注册表决定。
  */
 
+/** restart() 延迟初始化窗口（毫秒） */
+const RESTART_DELAY_MS = 100;
+
 const pageMonitor = {
   actions: {},
+  /** 生命周期代次号：stop/cleanup 递增，作废旧 restart 定时器 */
+  generation: 0,
+  restartTimer: null,
 
   init() {
     try {
@@ -10200,7 +10304,7 @@ const pageMonitor = {
         console.log('[GitHub 中文翻译] 页面监控初始化完成（全量观察）');
       }
     } catch (error) {
-      console.error('[GitHub 中文翻译] 页面监控初始化失败:', error);
+      ErrorHandler.handleError('页面监控初始化', error, ErrorHandler.ERROR_TYPES.OTHER);
     }
   },
 
@@ -10237,7 +10341,17 @@ const pageMonitor = {
     if (domObserver.observer) domObserver.actions = this.buildObserverActions();
   },
 
+  /** 取消尚未执行的 restart 延迟初始化，并使旧代次失效 */
+  cancelPendingRestart() {
+    this.generation++;
+    if (this.restartTimer !== null) {
+      clearTimeout(this.restartTimer);
+      this.restartTimer = null;
+    }
+  },
+
   stop() {
+    this.cancelPendingRestart();
     try {
       domObserver.stop();
       pathListener.stop();
@@ -10247,26 +10361,29 @@ const pageMonitor = {
         console.log('[GitHub 中文翻译] 页面监控已停止');
       }
     } catch (error) {
-      if (CONFIG.debugMode) {
-        console.error('[GitHub 中文翻译] 停止监控失败:', error);
-      }
+      ErrorHandler.handleError('停止页面监控', error, ErrorHandler.ERROR_TYPES.OTHER);
     }
   },
 
   cleanup() {
+    this.cancelPendingRestart();
     try {
       this.stop();
       pageMonitorState.cleanupEventListeners();
     } catch (error) {
-      if (CONFIG.debugMode) {
-        console.error('[GitHub 中文翻译] 清理页面监控资源失败:', error);
-      }
+      ErrorHandler.handleError('清理页面监控资源', error, ErrorHandler.ERROR_TYPES.OTHER);
     }
   },
 
   restart() {
     this.stop();
-    setTimeout(() => this.init(), 100);
+    const generation = this.generation;
+    this.restartTimer = setTimeout(() => {
+      this.restartTimer = null;
+      // 清理发生在延迟窗口内时放弃初始化，避免监听与观察器复活
+      if (generation !== this.generation) return;
+      this.init();
+    }, RESTART_DELAY_MS);
   },
 };
 
@@ -10313,16 +10430,16 @@ const lifecycleManager = {
         console.log('[GitHub 中文翻译] 资源清理完成');
       }
     } catch (error) {
-      if (CONFIG.debugMode) {
-        console.error('[GitHub 中文翻译] 资源清理失败:', error);
-      }
+      ErrorHandler.handleError('资源清理', error, ErrorHandler.ERROR_TYPES.OTHER);
     }
   },
 
   init() {
     try {
       if (CONFIG.updateCheck.enabled) {
-        versionChecker.checkForUpdates().catch(() => {});
+        versionChecker.checkForUpdates().catch((error) => {
+          ErrorHandler.handleError('版本更新检查', error, ErrorHandler.ERROR_TYPES.NETWORK);
+        });
       }
 
       if (typeof translationCore !== 'undefined' && typeof translationCore.init === 'function') {
