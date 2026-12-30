@@ -4,10 +4,11 @@
  * @version 1.18.0
  * @date 2026-12-24
  * @description 无浏览器环境抓取页面的底层 HTTP 逻辑：不交给 fetch 自动跟随重定向，
- *   手动逐跳跟随并对每跳 URL 调用 guardUrl 校验（SSRF 防护）；限制单请求超时、
- *   重定向次数与响应体大小，按域名边界匹配注入 cookie。
+ *   手动逐跳跟随并对每跳 URL 执行「DNS 解析校验 + 公网 IP 钉扎」（SSRF 防护）；
+ *   限制单请求超时、重定向次数与响应体大小，跨域跳转剥离 cookie。
  */
-import { guardUrl } from './url-guard.js';
+import { guardUrl, resolveAndGuardUrl } from './url-guard.js';
+import { pinnedFetch } from './fetch-pinned.js';
 
 /** 单个 URL 抓取超时（毫秒） */
 export const FETCH_TIMEOUT_MS = 15_000;
@@ -28,9 +29,10 @@ const DEFAULT_HEADERS = {
  * 按目标主机筛选并拼接 Cookie 请求头（域名边界匹配，防止登录态外泄到伪造后缀域名）
  * @param {string} target - 目标 URL
  * @param {Array<{ name: string, value: string, domain?: string }>} [cookies] - cookie 列表
+ * @param {string} [originHost] - 初始主机名：无 domain 的 cookie 仅绑定该主机
  * @returns {string} Cookie 头值（无匹配时为空串）
  */
-export function buildCookieHeader(target, cookies) {
+export function buildCookieHeader(target, cookies, originHost) {
   if (!Array.isArray(cookies) || cookies.length === 0) return '';
   let host = '';
   try {
@@ -38,6 +40,7 @@ export function buildCookieHeader(target, cookies) {
   } catch {
     return '';
   }
+  const boundHost = originHost || host;
   const parts = [];
   for (const cookie of cookies) {
     if (!cookie || typeof cookie !== 'object') continue;
@@ -47,7 +50,13 @@ export function buildCookieHeader(target, cookies) {
     const domain = String(cookie.domain || '')
       .replace(/^\./, '')
       .toLowerCase();
-    if (domain && host && host !== domain && !host.endsWith(`.${domain}`)) continue;
+    if (domain) {
+      // 域限定 cookie 只允许发往自身或其子域（必须落在点边界上）
+      if (host !== domain && !host.endsWith(`.${domain}`)) continue;
+    } else if (host !== boundHost) {
+      // 无 domain 的 host-only cookie 绝不发送到其他主机
+      continue;
+    }
     parts.push(`${name}=${value}`);
   }
   return parts.join('; ');
@@ -67,24 +76,19 @@ function createTimeoutSignal(parentSignal, timeoutMs) {
     controller.abort();
   }, timeoutMs);
   const onAbort = () => controller.abort();
-  if (parentSignal) {
-    if (parentSignal.aborted) controller.abort();
-    else parentSignal.addEventListener('abort', onAbort, { once: true });
-  }
+  if (parentSignal?.aborted) controller.abort();
+  else parentSignal?.addEventListener('abort', onAbort, { once: true });
   return {
     signal: controller.signal,
     timedOut: () => timedOut,
     cleanup() {
       clearTimeout(timer);
-      if (parentSignal) parentSignal.removeEventListener('abort', onAbort);
+      parentSignal?.removeEventListener('abort', onAbort);
     },
   };
 }
 
-/**
- * 丢弃响应体（取消读取，释放连接）
- * @param {Response} res - fetch 响应
- */
+/** 丢弃响应体（取消读取，释放连接） */
 async function discardBody(res) {
   if (!res.body) return;
   try {
@@ -94,12 +98,8 @@ async function discardBody(res) {
   }
 }
 
-/**
- * 流式读取响应文本并限制最大字节数
- * @param {Response} res - fetch 响应
- * @param {number} maxBytes - 最大读取字节数
- * @returns {Promise<string>} 页面文本
- */
+/** 流式读取响应文本并限制最大字节数 */
+
 async function readTextLimited(res, maxBytes) {
   if (!res.body) return '';
   const reader = res.body.getReader();
@@ -110,8 +110,7 @@ async function readTextLimited(res, maxBytes) {
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
-      if (!value) continue;
-      bytes += value.byteLength;
+      bytes += value?.byteLength ?? 0;
       out += decoder.decode(value, { stream: true });
       if (bytes >= maxBytes) {
         await reader.cancel().catch(() => {});
@@ -142,19 +141,29 @@ function describeFetchError(error) {
  * @param {{ cookies?: Array<{ name: string, value: string, domain?: string }>, signal?: AbortSignal, fetchImpl?: typeof fetch }} [options]
  * @returns {Promise<string>} 页面 HTML
  */
-export async function fetchPageHtml(target, { cookies, signal, fetchImpl = fetch } = {}) {
-  const headers = { ...DEFAULT_HEADERS };
-  const cookieHeader = buildCookieHeader(target, cookies);
-  if (cookieHeader) headers.cookie = cookieHeader;
+export async function fetchPageHtml(target, { cookies, signal, fetchImpl } = {}) {
+  // 默认启用 IP 钉扎；仅当调用方显式注入非全局 fetch 的实现时保留其自定义能力
+  const requestFetch = fetchImpl && fetchImpl !== fetch ? fetchImpl : pinnedFetch;
+  const initialHost = new URL(target).hostname.toLowerCase();
+  let activeCookies = cookies;
 
   let current = target;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     const timeout = createTimeoutSignal(signal, FETCH_TIMEOUT_MS);
     try {
-      const res = await fetchImpl(current, {
+      // 每跳（含重定向）先解析校验 A/AAAA 并钉扎公网 IP，杜绝 DNS rebinding
+      const guarded = await resolveAndGuardUrl(current);
+      if (!guarded.ok) throw new Error(`目标地址被安全策略拒绝（${guarded.reason}）`);
+      // 每跳按当前 URL 重算 Cookie 头，禁止沿用上一跳的凭据
+      const headers = { ...DEFAULT_HEADERS };
+      const cookieHeader = buildCookieHeader(current, activeCookies, initialHost);
+      if (cookieHeader) headers.cookie = cookieHeader;
+
+      const res = await requestFetch(current, {
         redirect: 'manual',
         headers,
         signal: timeout.signal,
+        pinnedAddress: guarded.addresses[0],
       });
       const location = res.headers.get('location');
       if (REDIRECT_STATUSES.has(res.status) && location) {
@@ -167,6 +176,8 @@ export async function fetchPageHtml(target, { cookies, signal, fetchImpl = fetch
         }
         const guard = guardUrl(next);
         if (!guard.ok) throw new Error(`重定向被安全策略拒绝（${guard.reason}）`);
+        // 跨域跳转主动剥离全部 Cookie，后续跳也不再注入
+        if (new URL(guard.url).origin !== new URL(current).origin) activeCookies = [];
         current = guard.url;
         continue;
       }

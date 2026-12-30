@@ -10,7 +10,13 @@ import { configStore } from './store.js';
 import { configRenderer } from './renderer.js';
 import { configBootstrap } from './bootstrap.js';
 import { languageSwitch } from './languageSwitch.js';
-import { readSettingsFromPanel, applySettingsToConfig } from './settingsForm.js';
+import { createPanelFocusManager } from './panelFocus.js';
+import {
+  DEFAULT_SETTINGS,
+  readSettingsFromPanel,
+  writeSettingsToPanel,
+  applySettingsToConfig,
+} from './settingsForm.js';
 
 class ConfigUI {
   constructor() {
@@ -24,28 +30,24 @@ class ConfigUI {
     this.eventListeners = [];
     /** @type {null | (() => Promise<void>)} 翻译动作，由装配根注入，避免 UI 直连核心门面 */
     this.translateAction = null;
+    this.panelFocus = createPanelFocusManager(
+      () => this.container?.querySelector('#github-i18n-config-panel'),
+      () => this.hide(),
+    );
   }
 
-  /**
-   * 注入翻译动作（由 main/lifecycle 装配时调用）
-   * @param {() => Promise<void>} fn - 执行一次全页翻译
-   */
+  /** 注入翻译动作（由 main/lifecycle 装配时调用） */
   setTranslateAction(fn) {
     this.translateAction = typeof fn === 'function' ? fn : null;
   }
 
-  /**
-   * 注入语言切换动作（由 main/lifecycle 装配时调用）
-   * @param {(mode: 'zh'|'en') => Promise<string>} fn - 应用页面语言模式
-   */
+  /** 注入语言切换动作（由 main/lifecycle 装配时调用） */
   setLanguageAction(fn) {
     this.languageAction = typeof fn === 'function' ? fn : null;
     languageSwitch.setAction(this.languageAction);
   }
 
-  /**
-   * 初始化配置界面：合并用户配置、注册脚本菜单、创建悬浮工具条
-   */
+  /** 初始化配置界面：合并用户配置、注册脚本菜单、创建悬浮工具条 */
   init() {
     this.mergeUserConfig();
 
@@ -85,17 +87,14 @@ class ConfigUI {
     const configPanel = document.createElement('div');
     configPanel.id = 'github-i18n-config-panel';
     configPanel.className = 'github-i18n-config-panel';
+    configPanel.tabIndex = -1;
     configPanel.setAttribute('role', 'dialog');
     configPanel.setAttribute('aria-modal', 'true');
     configPanel.setAttribute('aria-labelledby', 'github-i18n-config-title');
 
-    const header = configRenderer.createHeader();
-    const content = configRenderer.createContent(this.config);
-    const footer = configRenderer.createFooter();
-
-    configPanel.appendChild(header);
-    configPanel.appendChild(content);
-    configPanel.appendChild(footer);
+    configPanel.appendChild(configRenderer.createHeader());
+    configPanel.appendChild(configRenderer.createContent(this.config));
+    configPanel.appendChild(configRenderer.createFooter());
 
     this.container.appendChild(configPanel);
 
@@ -104,6 +103,7 @@ class ConfigUI {
   }
 
   show() {
+    if (this.isOpen) return;
     if (!this.container) {
       this.createUI();
     }
@@ -111,16 +111,14 @@ class ConfigUI {
     document.body.appendChild(this.container);
     languageSwitch.attachPanel(this.container);
     this.isOpen = true;
-
-    setTimeout(() => {
-      updatePerformanceStats();
-    }, 100);
+    this.panelFocus.activate();
+    setTimeout(updatePerformanceStats, 100);
   }
 
   hide() {
-    if (this.container && this.container.parentNode) {
-      this.container.parentNode.removeChild(this.container);
-    }
+    if (!this.isOpen) return;
+    this.panelFocus.deactivate();
+    this.container?.parentNode?.removeChild(this.container);
     languageSwitch.detachPanel();
     this.isOpen = false;
   }
@@ -136,33 +134,27 @@ class ConfigUI {
   addEventListeners() {
     if (!this.container) return;
 
-    const closeBtn = this.container.querySelector('.github-i18n-config-close');
-    const saveBtn = this.container.querySelector('.github-i18n-config-save');
-    const resetBtn = this.container.querySelector('.github-i18n-config-reset');
-    const cancelBtn = this.container.querySelector('.github-i18n-config-cancel');
+    const actions = [
+      ['.github-i18n-config-close', () => this.hide()],
+      ['.github-i18n-config-save', () => this.handleSave()],
+      ['.github-i18n-config-reset', () => this.handleReset()],
+      ['.github-i18n-config-cancel', () => this.hide()],
+    ];
+    for (const [selector, handler] of actions) {
+      const element = this.container.querySelector(selector);
+      element?.addEventListener('click', handler);
+      this.eventListeners.push({ element, event: 'click', handler });
+    }
 
-    const handleClose = () => this.hide();
-    const handleSave = () => this.handleSave();
-    const handleReset = () => this.handleReset();
     const handleContainerClick = (e) => {
-      if (e.target === this.container) {
-        this.hide();
-      }
+      if (e.target === this.container) this.hide();
     };
-
-    closeBtn?.addEventListener('click', handleClose);
-    saveBtn?.addEventListener('click', handleSave);
-    resetBtn?.addEventListener('click', handleReset);
-    cancelBtn?.addEventListener('click', handleClose);
-    this.container?.addEventListener('click', handleContainerClick);
-
-    this.eventListeners.push(
-      { element: closeBtn, event: 'click', handler: handleClose },
-      { element: saveBtn, event: 'click', handler: handleSave },
-      { element: resetBtn, event: 'click', handler: handleReset },
-      { element: cancelBtn, event: 'click', handler: handleClose },
-      { element: this.container, event: 'click', handler: handleContainerClick },
-    );
+    this.container.addEventListener('click', handleContainerClick);
+    this.eventListeners.push({
+      element: this.container,
+      event: 'click',
+      handler: handleContainerClick,
+    });
   }
 
   cleanupEventListeners() {
@@ -182,9 +174,13 @@ class ConfigUI {
   }
 
   handleReset() {
+    // 语义：设置与语言模式复位默认并触发重译；胶囊位置属界面布局偏好，保留不动
     configStore.resetUserSettings();
     this.userConfig = {};
     this.settings = {};
+    applySettingsToConfig(DEFAULT_SETTINGS);
+    writeSettingsToPanel(DEFAULT_SETTINGS);
+    languageSwitch.switchTo('zh').catch(() => {});
     this.hide();
   }
 }

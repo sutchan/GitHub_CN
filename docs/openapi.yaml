@@ -218,7 +218,10 @@ components:
           type: [string, 'null']
         data:
           type: object
-          description: 附加数据；progress 时为 {type:fetch,current,total,url} 或 {type:analyze} 或含 percent
+          description: >-
+            附加数据；progress 时为 {type:fetch,current,total,url} 或 {type:analyze} 或含 percent；
+            term 时为 {text}（仅前 MAX_STREAM_TERMS=50 条）；
+            done 成功时为 {terms: string[]}（完整去重排序后的待翻译词条列表）
           additionalProperties: true
         code:
           type: [integer, 'null']

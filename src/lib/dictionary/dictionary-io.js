@@ -55,7 +55,28 @@ export function mergeDictionaries(base, incoming) {
 }
 
 /**
- * 容错解析导入文本，支持：扁平对象 { en: zh } / 条目数组 [{ key, value }]。
+ * 解析采集导出的 terms 数组（{ exportedAt, total, terms: [{ text, status }] }）。
+ *   仅消费 terms：有 value 时按原值校验，缺 value 时以原文作占位译文供人工补译；
+ *   不合法的 text / 占位值计入 skipped。
+ * @param {unknown[]} items - terms 数组
+ * @param {(key: unknown, value: unknown) => void} accept - 词条接收器
+ */
+function acceptTermEntries(items, accept) {
+  for (const item of items) {
+    if (!item || typeof item !== 'object') {
+      accept(null, null);
+      continue;
+    }
+    const key = 'key' in item ? item.key : item.text;
+    const value = 'value' in item ? item.value : key;
+    accept(key, value);
+  }
+}
+
+/**
+ * 容错解析导入文本，支持：扁平对象 { en: zh } / 条目数组 [{ key, value }] /
+ *   采集结果包装格式 { exportedAt, total, terms: [{ text, status }] }。
+ *   包装格式只消费 terms，显式忽略 exportedAt / total 等元数据，避免生成伪词条；
  *   只有键非空、值为非空字符串且不是「待翻译: 」占位才会入库；对象值不再被
  *   String() 强转成 "[object Object]"，跳过条数通过 skipped 返回给界面提示。
  * @param {string} text
@@ -88,6 +109,9 @@ export function parseImportedDictionary(text) {
         skipped += 1;
       }
     }
+  } else if (parsed && typeof parsed === 'object' && Array.isArray(parsed.terms)) {
+    // 采集导出包装格式：只解析 terms，元数据不作为词条入库
+    acceptTermEntries(parsed.terms, accept);
   } else if (parsed && typeof parsed === 'object') {
     for (const k of Object.keys(parsed)) accept(k, parsed[k]);
   } else {

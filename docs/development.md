@@ -196,9 +196,9 @@ Version: v1.13.22
 
 ### 6.1 本地质量流水线
 
-`npm test` = `npm run lint` → `npm run lint:length` → `npm run lint:dict` → `npm run lint:i18n` → `npm run build`。全部通过方可提交 PR。
+`npm test` = `npm run lint` → `npm run lint:length` → `npm run lint:dict` → `npm run lint:i18n` → `npm run test:unit` → `npm run build`。全部通过方可提交 PR。
 
-> `tests/` 不纳入版本库（`.gitignore` 已忽略），CI 不含测试作业；词典与翻译校验由 `lint:dict` / `lint:i18n` 承担。
+> 采集核心单测纳入版本库（`scripts/collect-tests/*.test.cjs`，Node 内置 `node:test`），经 `npm run test:unit` 与 `npm run validate` 在 CI 中执行；词典与翻译校验由 `lint:dict` / `lint:i18n` 承担。
 
 ### 6.2 CI 流水线（`.github/workflows/ci-cd.yml`）
 
@@ -206,8 +206,8 @@ Version: v1.13.22
 
 | 作业 | 依赖 | 内容 |
 |------|------|------|
-| `lint` | — | `lint`、`format:check`、`lint:length`、`typecheck`、`check-handoff-state`、`check-tracked-temps`、`check-prompt-alignment`、`check-repo-name` |
-| `build` | `lint` | `next build` → `build:userscript` → `validate` → 上传用户脚本产物 |
+| `lint` | — | `lint`、`format:check`、`lint:length`、`typecheck`、`check-version-consistency`、`check-handoff-state`、`check-tracked-temps`、`check-prompt-alignment`、`check-repo-name` |
+| `build` | `lint` | `next build` → `build:userscript` → `validate`（词典 + 翻译抽样 + `test:unit` + 产物重建一致性与 `node --check`）→ 上传用户脚本产物 |
 | `security` | `lint` | `npm audit --audit-level=high` |
 | `release` | `build`+`security` | **自动发布**：`push main` 且两个检查作业全绿后自动创建 GitHub Release；`push v*` tag 亦可触发（版本须与单一版本源一致） |
 | `deploy-pages` | 同上 | 仅 `push main`：部署仓库内容到 GitHub Pages |
@@ -220,15 +220,15 @@ Version: v1.13.22
 - **幂等护栏**：`release` 作业以「`v<版本号>` tag 是否已存在」判断该版本是否已发布——已存在则整体跳过。因此**重新触发不会重复发布**；要发布新内容必须按 §8 升级版本号。tag push 时若与 `package.json` 版本不一致直接失败。
 - **发布并发安全**：`release` 作业使用独立并发组（`release-<ref>`，不取消在途作业、排队执行），连续推送 `main` 时不会因取消而丢失发布。
 - 手工在 GitHub 上创建 Release 不会触发本工作流，也不受其管理，禁止手工创建。
-- 产物校验由 `npm run validate` 执行（词典完整性 + 翻译抽样，`scripts/check-dictionary.cjs` / `scripts/check-translation.cjs`）；`build` 作业先构建用户脚本再校验、上传，不依赖仓库里已提交的产物。
+- 产物校验由 `npm run validate` 执行（`scripts/check-dictionary.cjs`、`scripts/check-translation.cjs`、`npm run test:unit`、`scripts/check-artifact-integrity.cjs`）；`build` 作业先构建用户脚本，再按源码内存重建结果与仓库已提交产物逐字节比对并做 `node --check` 语法校验，确保提交产物与源码一致。
 
 ---
 
 ## 7. 测试规范
 
-> **现状**：`tests/` 不纳入版本库（`.gitignore` 已忽略），`package.json` 与 CI 均不再包含测试命令或作业；以下仅作约定，不构成合并门禁。
+> **现状**：采集核心单测纳入版本库，统一放 `scripts/collect-tests/`，命名 `<模块名>.test.cjs`，由 `npm run test:unit` 执行并经 `npm run validate` 纳入 CI 门禁。
 
-- 框架：Node 内置 `node:test` + `node:assert/strict`，不引入 Jest / Vitest；如需本地保留测试，统一放 `tests/`，命名 `<模块名>.test.mjs`。
+- 框架：Node 内置 `node:test` + `node:assert/strict`，不引入 Jest / Vitest；纯函数与外部依赖 mock 优先，禁止真实网络与真实浏览器进入单测。
 - 编写要求：用例独立、Mock 外部依赖，禁止真实网络与真实浏览器进入单测；断言边界输入（`null` / `undefined` / 空数组 / 非法 JSON）。
 - 当前**未设置覆盖率门禁**；不得在文档中声称「发布前覆盖率达标」。
 - 合并前门禁为 `npm test` + `npm run typecheck` + `npm run format:check`，CI 全绿方可合并。

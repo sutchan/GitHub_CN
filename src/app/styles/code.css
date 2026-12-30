@@ -64,7 +64,7 @@
 
 .tab.active {
   background: #fff;
-  color: var(--brand-strong);
+  color: var(--brand-ink);
   box-shadow: var(--shadow);
 }
 

@@ -2,7 +2,7 @@
  * 浮动入口按钮拖动模块
  * @file src/userscript/ui/configUI/dragController.js
  * @description 让右下角入口按钮可自由拖动：指针事件拖拽、视口边界约束、
- *   位置写入 localStorage 并在刷新后恢复；拖动结束时抑制一次 click，避免误开面板。
+ *   位置写入 localStorage 并在刷新后恢复；拖动结束时在短窗口内抑制一次合成 click。
  */
 
 /** 位置持久化键（左/上相对视口的像素坐标） */
@@ -14,16 +14,17 @@ const DRAG_THRESHOLD_PX = 4;
 /** 按钮与视口边缘的最小间距 */
 const VIEWPORT_MARGIN_PX = 8;
 
-/** 出厂尺寸兜底：按钮样式固定 52×52，测量失败时按此值夹取 */
+/** 尺寸测量失败时的兜底值 */
 const DEFAULT_BUTTON_SIZE_PX = 52;
+
+/** 拖动释放后抑制合成 click 的短窗口（毫秒），到期自动复位，避免残留吞掉后续点击 */
+const SUPPRESS_CLICK_WINDOW_MS = 50;
 
 /** 读取已保存的位置，非法数据一律丢弃 */
 function readStoredPosition() {
   try {
     const raw = localStorage.getItem(POSITION_STORAGE_KEY);
-    if (!raw) {
-      return null;
-    }
+    if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (typeof parsed?.left !== 'number' || typeof parsed?.top !== 'number') {
       return null;
@@ -88,17 +89,23 @@ export function restoreDragPosition(element) {
  * 绑定拖动行为
  * @param {HTMLElement} element - 被移动并记录位置的元素
  * @param {HTMLElement} [handle=element] - 接收指针事件的拖动手柄（默认同 element）
- * @returns {() => boolean} 读取并复位「本次 click 是否由拖动产生」
  */
 export function makeDraggable(element, handle = element) {
   let pressed = false;
   let dragging = false;
-  let suppressClick = false;
+  let suppressClickTimer = null;
   let activePointerId = null;
   let startX = 0;
   let startY = 0;
   let offsetX = 0;
   let offsetY = 0;
+
+  function clearSuppressClick() {
+    if (suppressClickTimer !== null) {
+      clearTimeout(suppressClickTimer);
+      suppressClickTimer = null;
+    }
+  }
 
   function finishPress(event) {
     if (event && activePointerId !== null && event.pointerId !== activePointerId) {
@@ -108,14 +115,14 @@ export function makeDraggable(element, handle = element) {
     window.removeEventListener('pointerup', finishPress);
     window.removeEventListener('pointercancel', finishPress);
     if (dragging) {
-      // 取写进样式的值而不是再量一次布局：拖动过程中样式已是最终位置，
-      // 且 getBoundingClientRect 在无布局环境下（测试、隐藏页）会返回 0
+      // 取样式值而非再量布局：拖动中样式已是最终位置，且无布局环境 rect 会返回 0
       const left = parseFloat(element.style.left);
       const top = parseFloat(element.style.top);
       if (Number.isFinite(left) && Number.isFinite(top)) {
         storePosition(left, top);
       }
-      suppressClick = true;
+      clearSuppressClick();
+      suppressClickTimer = setTimeout(clearSuppressClick, SUPPRESS_CLICK_WINDOW_MS);
     }
     pressed = false;
     dragging = false;
@@ -149,11 +156,9 @@ export function makeDraggable(element, handle = element) {
   handle.addEventListener(
     'click',
     (event) => {
-      if (!suppressClick) {
-        return;
-      }
-      // 拖动结束后的合成 click 在捕获阶段吞掉，避免内部按钮（语言切换 / 设置入口）误触发
-      suppressClick = false;
+      // 仅吞掉拖动释放后的指针合成 click（detail > 0）；键盘 Enter/Space（detail === 0）不吞
+      if (suppressClickTimer === null || event.detail === 0) return;
+      clearSuppressClick();
       event.preventDefault();
       event.stopPropagation();
     },
@@ -172,8 +177,7 @@ export function makeDraggable(element, handle = element) {
     activePointerId = event.pointerId ?? null;
     pressed = true;
     dragging = false;
-    // 新手势按下即清掉上次残留的抑制标记，避免误吞后续正常点击
-    suppressClick = false;
+    clearSuppressClick();
     // 不调用 setPointerCapture：捕获会把 pointerup/click 重定向到容器，内部按钮收不到点击；
     // 改为拖动期间在 window 上监听，按钮点击与拖动手柄共存
     window.addEventListener('pointermove', handleMove);
@@ -190,10 +194,4 @@ export function makeDraggable(element, handle = element) {
     const pos = clampToViewport(rect.left, rect.top, { width: rect.width, height: rect.height });
     placeButton(element, pos.left, pos.top);
   });
-
-  return () => {
-    const suppressed = suppressClick;
-    suppressClick = false;
-    return suppressed;
-  };
 }

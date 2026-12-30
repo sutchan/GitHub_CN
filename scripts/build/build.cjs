@@ -12,49 +12,13 @@ const path = require('path');
 
 const { buildModuleOrder, listAllSources, findUnknownRootSegments } = require('./module-graph.cjs');
 const { assembleBundle, findConflicts, readModules } = require('./transform.cjs');
+const { USER_SCRIPT_HEADER, USER_SCRIPT_FOOTER, ALLOWED_ORPHANS } = require('./userscript-header.cjs');
 
 const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
 const SRC_DIR = path.join(PROJECT_ROOT, 'src');
 const BUILD_DIR = path.join(PROJECT_ROOT, 'build');
 const OUTPUT_FILE = path.join(BUILD_DIR, 'GitHub_zh-cn.user.js');
 const ENTRY_FILE = path.join(SRC_DIR, 'userscript', 'main', 'index.js');
-
-const USER_SCRIPT_HEADER = `// ==UserScript==
-// @name         GitHub 汉化插件（离线词典·不动机翻）
-// @name:en      GitHub Chinese Localizer
-// @namespace    https://github.com/sutchan/GitHub_CN
-// @version      {VERSION}
-// @description  GitHub 界面汉化油猴脚本：内置离线本地词典，翻译过程零网络请求，只翻界面与 README 术语，代码块、仓库名、用户名、提交信息保持原文；跟随 SPA 路由与懒加载内容，带可拖动配置面板。
-// @description:en  Offline local dictionary that localizes the GitHub UI into Simplified Chinese; code blocks, repo names and commit messages stay original. Follows SPA navigation and lazy-loaded content; includes a draggable configuration panel.
-// @author       Sut
-// @compatible   chrome
-// @compatible   edge
-// @compatible   firefox
-// @compatible   safari
-// @match        https://github.com/*
-// @match        https://docs.github.com/*
-// @grant        unsafeWindow
-// @grant        GM_xmlhttpRequest
-// @grant        GM_setValue
-// @grant        GM_getValue
-// @grant        GM_addStyle
-// @grant        GM_registerMenuCommand
-// @connect      raw.githubusercontent.com
-// @connect      github.com
-// @run-at       document-idle
-// @noframes
-// @updateURL    https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js
-// @downloadURL  https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js
-// @license      GPL-2.0
-// @homepage     https://github.com/sutchan/GitHub_CN
-// ==/UserScript==
-
-(function() {
-'use strict';
-`;
-
-const USER_SCRIPT_FOOTER = `})();
-`;
 
 /**
  * 读取 src/userscript/version.js 中的版本号（项目单一版本源）
@@ -90,6 +54,23 @@ function resolveModules() {
   const cycles = graph.cycles;
 
   const orphans = listAllSources(SRC_DIR, SRC_DIR).filter((file) => !graph.order.includes(file));
+  if (cycles.length > 0) {
+    const detail = cycles
+      .map((chain) => `  - ${chain.map((f) => path.relative(SRC_DIR, f)).join(' → ')}`)
+      .join('\n');
+    throw new Error(`检测到循环引用，无法安全拼接用户脚本：\n${detail}`);
+  }
+  const unexpected = orphans
+    .map((file) => path.relative(SRC_DIR, file).split(path.sep).join('/'))
+    .filter((rel) => !ALLOWED_ORPHANS.has(rel));
+  if (unexpected.length > 0) {
+    throw new Error(
+      `检测到未接入入口的用户脚本孤立模块：\n${unexpected
+        .map((rel) => `  - src/${rel}`)
+        .join('\n')}\n请接入入口白名单，或若为服务端专用模块则在 ALLOWED_ORPHANS 中显式登记`,
+    );
+  }
+
   const modules = readModules(order);
   const conflicts = findConflicts(modules);
   if (conflicts.length > 0) {
@@ -106,22 +87,30 @@ function resolveModules() {
 }
 
 /**
- * 执行构建并写入用户脚本产物
+ * 按源码在内存中拼接用户脚本文本（不落盘，供构建与产物一致性校验共用）
  * @param {string} version - 版本号
  * @param {string[]} files - 模块文件列表（依赖在前）
+ * @returns {string} 规范化后的完整脚本文本
  */
-function writeUserScript(version, files) {
+function assembleUserScript(version, files) {
   const mergedCode = assembleBundle(readModules(files));
   const content =
     USER_SCRIPT_HEADER.replace('{VERSION}', version) + mergedCode + USER_SCRIPT_FOOTER;
 
   // 统一为 LF：源码在 Windows 上为 CRLF，产物需与仓库换行约定一致
-  const normalized = content
+  return content
     .replace(/\r\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .replace(/[ \t]+\n/g, '\n');
+}
 
-  fs.writeFileSync(OUTPUT_FILE, normalized, 'utf-8');
+/**
+ * 执行构建并写入用户脚本产物
+ * @param {string} version - 版本号
+ * @param {string[]} files - 模块文件列表（依赖在前）
+ */
+function writeUserScript(version, files) {
+  fs.writeFileSync(OUTPUT_FILE, assembleUserScript(version, files), 'utf-8');
 }
 
 /**
@@ -147,19 +136,13 @@ function build() {
     );
   }
 
-  const { files, orphans, cycles } = resolveModules();
+  const { files, orphans } = resolveModules();
   console.log(`🔗 入口模块: ${path.relative(PROJECT_ROOT, ENTRY_FILE)}`);
   console.log(`📦 已纳入模块: ${files.length} 个`);
 
   if (orphans.length > 0) {
-    console.log(`⚠️  未被入口引用（不打包）: ${orphans.length} 个`);
+    console.log(`ℹ️  服务端专用模块（白名单排除，不打包）: ${orphans.length} 个`);
     orphans.forEach((file) => console.log(`    · ${path.relative(PROJECT_ROOT, file)}`));
-  }
-  if (cycles.length > 0) {
-    console.log(`⚠️  检测到循环引用: ${cycles.length} 处`);
-    cycles.forEach((chain) =>
-      console.log(`    · ${chain.map((f) => path.basename(f)).join(' → ')}`),
-    );
   }
 
   console.log('🔨 开始构建...');
@@ -185,4 +168,16 @@ if (require.main === module) {
   }
 }
 
-module.exports = { build, readCurrentVersion };
+module.exports = {
+  build,
+  readCurrentVersion,
+  assembleUserScript,
+  resolveModules,
+  USER_SCRIPT_HEADER,
+  USER_SCRIPT_FOOTER,
+  PROJECT_ROOT,
+  SRC_DIR,
+  ENTRY_FILE,
+  OUTPUT_FILE,
+  ALLOWED_ORPHANS,
+};

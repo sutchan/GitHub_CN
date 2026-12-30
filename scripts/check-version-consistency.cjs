@@ -8,7 +8,7 @@
  *   - src/userscript/version.js（构建内联版本）
  *   - CHANGELOG.md 顶部 `## [x.y.z]`
  *   - README.md 「当前版本：**vx.y.z**」
- *   - build/GitHub_zh-cn.user.js 头部 `// @version`（产物缺失时跳过并警告）
+ *   - build/GitHub_zh-cn.user.js 头部 `// @version`（产物缺失时硬失败）
  *   exit 0 = 一致；exit 1 = 不一致或解析失败。
  */
 const fs = require('fs');
@@ -48,17 +48,14 @@ function collectSlots() {
   slots.push({ name: 'README.md', value: readmeMatch[1] });
 
   const bundlePath = path.join(ROOT, 'build', 'GitHub_zh-cn.user.js');
-  if (fs.existsSync(bundlePath)) {
-    const bundleMatch = /^\/\/ @version\s+(\S+)/m.exec(fs.readFileSync(bundlePath, 'utf8'));
-    slots.push({
-      name: 'build/GitHub_zh-cn.user.js#@version',
-      value: bundleMatch ? bundleMatch[1] : undefined,
-    });
-  } else {
-    console.warn(
-      '⚠️  build/GitHub_zh-cn.user.js 不存在，跳过产物版本校验（请先 npm run build:userscript）',
-    );
+  if (!fs.existsSync(bundlePath)) {
+    throw new Error('build/GitHub_zh-cn.user.js 不存在，产物版本校验失败');
   }
+  const bundleMatch = /^\/\/ @version\s+(\S+)/m.exec(fs.readFileSync(bundlePath, 'utf8'));
+  slots.push({
+    name: 'build/GitHub_zh-cn.user.js#@version',
+    value: bundleMatch ? bundleMatch[1] : undefined,
+  });
 
   return slots;
 }

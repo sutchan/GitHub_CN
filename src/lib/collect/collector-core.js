@@ -13,7 +13,7 @@
 import { CollectErrorCode } from './collect-codes.js';
 import { guardUrl } from './url-guard.js';
 import { MAX_COLLECT_URLS } from '../http/request-body/index.js';
-import { acquireBrowser, releaseBrowser } from './browser-pool.js';
+import { acquireBrowser, ensureHostPinned, releaseBrowser } from './browser-pool.js';
 import { acquireBrowserSlot, releaseBrowserSlot } from './browser-semaphore.js';
 import { collectBatch } from './batch-collector.js';
 import { collectFetchBatch } from './fetch-collector.js';
@@ -74,7 +74,26 @@ export async function* collectFromUrls(urls, { signal, cookies } = {}) {
     return;
   }
 
-  const total = targets.length;
+  // Chromium 的 --host-resolver-rules 为启动期静态规则：在获取浏览器前预解析并钉扎所有目标主机，
+  // 避免首次导航到未登记主机时被 fail-closed 拒绝，或运行期反复重建浏览器实例。
+  const pinnedTargets = [];
+  for (const url of targets) {
+    const pinned = await ensureHostPinned(url);
+    if (pinned.ok) {
+      pinnedTargets.push(url);
+    } else {
+      yield {
+        type: 'error',
+        message: `已跳过拒绝出网的 URL（${pinned.reason}）：${url}`,
+        code: CollectErrorCode.INVALID_URL,
+      };
+    }
+  }
+  if (pinnedTargets.length === 0) {
+    return;
+  }
+
+  const total = pinnedTargets.length;
 
   // 限制并发采集任务数，复用进程内浏览器实例池（M5：不再每请求新建浏览器，降低启动开销）
   // 传入取消信号：客户端断开后立即从等待队列移除，不再启动浏览器
@@ -101,7 +120,7 @@ export async function* collectFromUrls(urls, { signal, cookies } = {}) {
     try {
       yield { type: 'log', message: '正在初始化 Headless 浏览器...' };
       // 取消信号下传到批量抓取，客户端断连后不再继续打开新页面占用浏览器槽位
-      allTexts = yield* collectBatch(browser, targets, total, { cookies, signal });
+      allTexts = yield* collectBatch(browser, pinnedTargets, total, { cookies, signal });
     } catch (error) {
       yield safeCollectorError('页面抓取失败', error);
       return;
@@ -114,7 +133,7 @@ export async function* collectFromUrls(urls, { signal, cookies } = {}) {
     releaseBrowserSlot();
     yield { type: 'log', message: '正在通过服务器抓取页面内容...' };
     try {
-      allTexts = yield* collectFetchBatch(targets, total, { cookies, signal });
+      allTexts = yield* collectFetchBatch(pinnedTargets, total, { cookies, signal });
     } catch (error) {
       yield safeCollectorError('页面抓取失败', error);
       return;

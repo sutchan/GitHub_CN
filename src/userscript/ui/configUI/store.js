@@ -65,7 +65,13 @@ export const configStore = {
   },
 
   resetUserSettings() {
-    localStorage.removeItem(CONFIG_STORAGE_KEY);
+    try {
+      localStorage.removeItem(CONFIG_STORAGE_KEY);
+    } catch (error) {
+      if (CONFIG.debugMode) {
+        console.error('[GitHub 中文翻译] 重置用户配置失败:', sanitizeErrorMessage(error));
+      }
+    }
   },
 
   mergeUserConfig(target, source) {

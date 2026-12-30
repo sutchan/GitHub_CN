@@ -156,5 +156,6 @@ export async function* runTextAnalysis(texts, options = {}) {
   }
 
   yield { type: 'log', message: '✅ 文本清洗完成' };
-  yield { type: 'done', code: 0 };
+  // term 事件只逐条下发前 maxTerms 条以保持日志轻量；done 携带完整去重词条列表，避免前端导出截断
+  yield { type: 'done', code: 0, data: { terms: unique } };
 }

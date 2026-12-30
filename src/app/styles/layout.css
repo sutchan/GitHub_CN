@@ -155,7 +155,7 @@
 }
 
 .step-node.done .step-num {
-  background: var(--brand);
+  background: var(--brand-ink);
 }
 
 .step-line {

@@ -52,6 +52,9 @@ jobs:
     - name: 检查 PROMPT 验收命令与 CI 对齐
       run: node scripts/check-prompt-alignment.cjs
 
+    - name: 检查版本一致性（含产物存在性）
+      run: node scripts/check-version-consistency.cjs
+
     - name: 检查旧仓库名无残留
       run: node scripts/check-repo-name.cjs
 
@@ -78,7 +81,9 @@ jobs:
     - name: 构建用户脚本产物（供后续校验与上传）
       run: npm run build:userscript
 
-    - name: 验证构建产物
+    # 在内存按源码重建并与 HEAD:build/GitHub_zh-cn.user.js 逐字节比对，
+    # 同时执行 node --check 语法检查、采集核心单测、词典与翻译抽样校验
+    - name: 验证构建产物（词典/翻译/单测/产物一致性与语法）
       run: npm run validate
 
     - name: 上传用户脚本产物

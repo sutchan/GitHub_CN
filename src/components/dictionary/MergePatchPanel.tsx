@@ -93,8 +93,9 @@ export default function MergePatchPanel({ dictionary }: MergePatchPanelProps) {
         </h2>
       </div>
       <p className='card-desc'>
-        粘贴或上传词典 JSON（扁平对象或 [{'{'}(key, value){'}'}
-        ]）：解析后仅生成合并结果与入库补丁供手动入库， 不写服务器词典文件。
+        粘贴或上传词典 JSON（扁平对象、[{'(key, value)'}] 或采集导出的{' '}
+        {'{exportedAt, total, terms:[{text, status}]}'}）：仅 terms 会被解析为待补译词条，
+        不写服务器词典文件。
       </p>
       <div className='field-stack'>
         <label htmlFor='dict-import-text' className='sr-only'>
@@ -106,7 +107,7 @@ export default function MergePatchPanel({ dictionary }: MergePatchPanelProps) {
           rows={4}
           value={importText}
           onChange={(e) => updateImportText(e.target.value)}
-          placeholder='{"Settings":"设置"} 或 [{"key":"Settings","value":"设置"}]'
+          placeholder='{"Settings":"设置"}、[{"key":"Settings","value":"设置"}] 或采集导出 JSON'
         />
         <div className='btn-row'>
           <button id='dict-import-btn' type='button' className='btn' onClick={handleImport}>

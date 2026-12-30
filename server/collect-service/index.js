@@ -10,8 +10,11 @@
  *
  * 运行：node server/collect-service/index.js（或 npm run collect-service）
  * 环境变量：
+ *   COLLECT_SERVICE_HOST   监听地址，默认 127.0.0.1（仅显式指定非回环地址才对外监听）
  *   COLLECT_SERVICE_PORT   监听端口（默认 8787）
- *   COLLECT_SERVICE_TOKEN  配置后 /api/* 要求 Bearer 令牌（公网部署必须配置；/health 始终放行）
+ *   COLLECT_SERVICE_TOKEN  绑定非回环地址时必填；配置后 /api/* 要求 Bearer 令牌（/health 始终放行）
+ *   COLLECT_SERVICE_ALLOW_IPS  可选，来源 IP / IPv4 CIDR 白名单（逗号分隔）
+ *   COLLECT_SERVICE_RATE_LIMIT / COLLECT_SERVICE_RATE_WINDOW_MS  可选，每 IP 限流参数
  *   GITHUB_ZH_COOKIES      可选，登录态 cookie 的 JSON 数组（T18），用于抓取需鉴权的私有页，
  *                          例：[{"name":"user_session","value":"xxx","domain":".github.com"}]
  *                          也可随 /api/batch-collect 请求体携带 cookies 字段逐请求覆盖。
@@ -22,21 +25,38 @@ import { closeBrowserPool } from '../../src/lib/collect/browser-pool.js';
 import { extractUrls } from '../../src/lib/http/request-body/index.js';
 import { CollectErrorCode } from '../../src/lib/collect/collect-codes.js';
 import { logger } from '../../src/utils/logger.js';
-import { createTokenAuth } from './auth.js';
+import { createTokenAuth, isLoopbackHost } from './auth.js';
+import { createServiceGuard, validateCookies, validateRawData } from './guard.js';
 
+/** 默认只监听本机回环，防止未配置令牌时意外暴露到公网或局域网 */
+const DEFAULT_HOST = '127.0.0.1';
 /** 默认监听端口（可被 COLLECT_SERVICE_PORT 覆盖） */
 const DEFAULT_PORT = 8787;
-/** 请求体上限：批量 URL 采集可能携带较大 URL 列表 */
-const BODY_LIMIT = '5mb';
+/** 请求体上限：与 Next 侧 1 MiB 对齐，避免超大请求耗尽内存 */
+const BODY_LIMIT = '1mb';
 /** 优雅退出的强制超时（毫秒）：超时后直接退出，避免浏览器关闭卡死 */
 const FORCE_EXIT_MS = 10_000;
 
+const HOST = process.env.COLLECT_SERVICE_HOST?.trim() || DEFAULT_HOST;
+const PORT = Number(process.env.COLLECT_SERVICE_PORT) || DEFAULT_PORT;
+const tokenAuth = createTokenAuth(process.env.COLLECT_SERVICE_TOKEN);
+if (!isLoopbackHost(HOST) && !tokenAuth) {
+  logger.error('绑定非回环地址必须配置 COLLECT_SERVICE_TOKEN，服务已拒绝启动');
+  process.exit(1);
+}
+
 const app = express();
 app.use(express.json({ limit: BODY_LIMIT }));
-
-// 配置令牌后保护全部 /api 路由；未配置时不启用（兼容内网/本机部署）。/health 在下方单独注册，不受影响。
-const tokenAuth = createTokenAuth(process.env.COLLECT_SERVICE_TOKEN);
+// 限流先于令牌校验：失败令牌同样计入配额；Express 默认不信任代理头
+app.use('/api', createServiceGuard());
 if (tokenAuth) app.use('/api', tokenAuth);
+
+/** 统一构造入参非法的 SSE 错误事件 */
+function inputError(message) {
+  return (async function* () {
+    yield { type: 'error', message, code: CollectErrorCode.INPUT_INVALID };
+  })();
+}
 
 /**
  * 解析 GITHUB_ZH_COOKIES 环境变量（T18），用于抓取需鉴权的私有页。
@@ -95,14 +115,18 @@ function sse(handler) {
 
 app.post(
   '/api/collect',
-  sse((req, signal) =>
-    processRawData(typeof req.body?.data === 'string' ? req.body.data : '', { signal }),
-  ),
+  sse((req, signal) => {
+    const data = validateRawData(req.body?.data);
+    if (!data.ok) return inputError(data.error);
+    return processRawData(req.body.data, { signal });
+  }),
 );
 
 app.post(
   '/api/batch-collect',
   sse((req, signal) => {
+    const cookieCheck = validateCookies(req.body?.cookies);
+    if (!cookieCheck.ok) return inputError(cookieCheck.error);
     const envCookies = cookiesFromEnv();
     const cookies =
       Array.isArray(req.body?.cookies) && req.body.cookies.length > 0
@@ -111,34 +135,25 @@ app.post(
     // 与 Next 路由复用同一套归一化规则（trim / 剔除非字符串 / 去重 / 上限），
     // 避免直连本服务绕过入口校验；非法项不启动浏览器，错误仍走 SSE error 契约。
     const parsed = extractUrls(req.body);
-    if (!parsed.ok) {
-      return (async function* () {
-        yield {
-          type: 'error',
-          message: parsed.error,
-          code: CollectErrorCode.INPUT_INVALID,
-        };
-      })();
-    }
+    if (!parsed.ok) return inputError(parsed.error);
     return collectFromUrls(parsed.urls, { signal, cookies });
   }),
 );
 
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
-const PORT = Number(process.env.COLLECT_SERVICE_PORT) || DEFAULT_PORT;
-const server = app.listen(PORT, () => {
-  logger.info(`独立采集服务已启动: http://localhost:${PORT}（W5 解耦）`);
+const server = app.listen(PORT, HOST, () => {
+  logger.info(`独立采集服务已启动: http://${HOST}:${PORT}（W5 解耦）`);
   if (tokenAuth) {
     logger.info('令牌校验已启用：/api/* 要求 Authorization: Bearer <COLLECT_SERVICE_TOKEN>');
   } else {
-    logger.warn('未配置 COLLECT_SERVICE_TOKEN，采集接口无鉴权——公网部署请务必配置令牌');
+    logger.warn('仅回环监听且未配置 COLLECT_SERVICE_TOKEN，采集接口无鉴权');
   }
 });
 
 // 端口占用 / 权限不足时以明确错误退出，而不是未捕获的 'error' 事件导致裸堆栈崩溃
 server.on('error', (error) => {
-  logger.error(`采集服务监听失败（端口 ${PORT}）: ${error.code || error.message}`);
+  logger.error(`采集服务监听失败（${HOST}:${PORT}）: ${error.code || error.message}`);
   process.exit(1);
 });
 

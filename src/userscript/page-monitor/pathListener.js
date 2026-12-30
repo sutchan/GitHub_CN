@@ -15,6 +15,8 @@ export const pathListener = {
   onPathChange: null,
   originalPushState: null,
   originalReplaceState: null,
+  /** 已注册的 popstate 回调，供重复 init / stop 精确注销 */
+  popstateHandler: null,
 
   /** 还原 history 方法，避免重复 init 层层包装、cleanup 后仍污染页面 */
   restoreHistoryMethods() {
@@ -26,6 +28,20 @@ export const pathListener = {
     }
   },
 
+  /** 注销上一次经 pageMonitorState 登记的 popstate 监听，防止 restart/init 叠加 */
+  removePopstateListener() {
+    if (!this.popstateHandler) return;
+    const listeners = pageMonitorState.eventListeners;
+    for (let i = listeners.length - 1; i >= 0; i--) {
+      const listener = listeners[i];
+      if (listener.type === 'popstate' && listener.handler === this.popstateHandler) {
+        listener.target.removeEventListener(listener.type, listener.handler);
+        listeners.splice(i, 1);
+      }
+    }
+    this.popstateHandler = null;
+  },
+
   init(pathChangeCallback) {
     this.onPathChange = pathChangeCallback;
     this.lastPath = window.location.pathname + window.location.search;
@@ -33,6 +49,7 @@ export const pathListener = {
   },
 
   setupPathListener() {
+    this.removePopstateListener();
     const popstateHandler = debounce(() => {
       const currentPath = window.location.pathname + window.location.search;
       if (currentPath !== this.lastPath) {
@@ -40,12 +57,13 @@ export const pathListener = {
       }
     }, CONFIG.routeChangeDelay || 500);
 
-    window.addEventListener('popstate', popstateHandler);
+    // 只经 pageMonitorState 注册一次，保证 stop/cleanup 可完整注销
     pageMonitorState.addEventListener({
       target: window,
       type: 'popstate',
       handler: popstateHandler,
     });
+    this.popstateHandler = popstateHandler;
 
     this.restoreHistoryMethods();
     const originalPushState = history.pushState;
@@ -65,6 +83,7 @@ export const pathListener = {
   },
 
   stop() {
+    this.removePopstateListener();
     this.restoreHistoryMethods();
   },
 

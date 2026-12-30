@@ -2,19 +2,45 @@
  * 浏览器实例池（复用单例，降低每请求启动开销）
  * @file src/lib/collect/browser-pool.js
  * @version 1.13.2
- * @date 2026-09-30
- * @author Sut
  * @description 在进程内复用单个 puppeteer-core 浏览器实例，避免每次采集请求都 launch/close
  *   （M5 性能优化）。并发仍由 browser-semaphore 控制（限制同时进行的采集任务数）。
  *   浏览器意外断开时自动清空单例，下次 acquire 重建。
+ *   SSRF 加固：通过 --host-resolver-rules 仅允许已解析校验并钉扎的公网主机，
+ *   并以 MAP * ~NOTFOUND 兜底拒绝一切未钉扎域名（fail-closed）。
  */
 
+import { isIP } from 'node:net';
 import { loadPuppeteerCore, resolveBrowserExecutable } from './browser-resolver.js';
+import { resolveAndGuardUrl } from './url-guard.js';
 
 /** 进程内复用的浏览器实例（单例） */
 let browser = null;
 /** 创建中的 Promise，避免并发重复创建 */
 let creating = null;
+/** 已完成公网校验的 host -> 钉扎 IP 映射 */
+const pinnedRules = new Map();
+/** 是否已尝试初始化常用主机规则 */
+let seeded = false;
+
+/** 启动阶段预钉扎的常用 GitHub 主机（DNS 失败时跳过，保持 fail-closed） */
+const DEFAULT_PINNED_HOSTS = [
+  'github.com',
+  'gist.github.com',
+  'raw.githubusercontent.com',
+  'api.github.com',
+];
+
+/** 优先选择 IPv4 钉扎（Chromium host-resolver-rules 对 IPv6 字面量兼容性较差） */
+function pickPinAddress(addresses) {
+  return addresses.find((addr) => isIP(addr) === 4) ?? addresses[0];
+}
+
+/** 构造 Chromium host-resolver-rules：仅放行钉扎主机，其余全部拒绝 */
+function buildResolverRules() {
+  const rules = [...pinnedRules.entries()].map(([host, ip]) => `MAP ${host} ${ip}`);
+  rules.push('MAP * ~NOTFOUND');
+  return rules.join(', ');
+}
 
 /**
  * 构造 Chromium 启动参数：容器内非 root 用户运行时不强制 --no-sandbox（提升隔离）；
@@ -26,7 +52,41 @@ function buildLaunchArgs() {
   const args = ['--disable-setuid-sandbox', '--disable-dev-shm-usage'];
   const isRoot = typeof process.getuid === 'function' ? process.getuid() === 0 : false;
   if (isRoot) args.push('--no-sandbox');
+  args.push(`--host-resolver-rules=${buildResolverRules()}`);
   return args;
+}
+
+/** 首次启动时预解析常用主机与 COLLECT_PINNED_HOSTS，避免首次导航因规则未就绪而失败 */
+async function seedPinnedHosts() {
+  if (seeded) return;
+  seeded = true;
+  const extra = (process.env.COLLECT_PINNED_HOSTS ?? '')
+    .split(',')
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+  const hosts = [...new Set([...DEFAULT_PINNED_HOSTS, ...extra])];
+  await Promise.all(
+    hosts.map(async (host) => {
+      const guarded = await resolveAndGuardUrl(`https://${host}/`);
+      if (guarded.ok) pinnedRules.set(host, pickPinAddress(guarded.addresses));
+    }),
+  );
+}
+
+/**
+ * 解析并钉扎目标主机；规则变化时关闭旧浏览器实例，确保新实例按最新规则解析
+ * @param {string} url - 目标 URL
+ * @returns {Promise<{ok: true, url: string, addresses: string[], replaced: boolean}|{ok: false, reason: string}>}
+ */
+export async function ensureHostPinned(url) {
+  const guarded = await resolveAndGuardUrl(url);
+  if (!guarded.ok) return guarded;
+  const host = new URL(guarded.url).hostname.toLowerCase();
+  const address = pickPinAddress(guarded.addresses);
+  if (pinnedRules.get(host) === address) return { ...guarded, replaced: false };
+  pinnedRules.set(host, address);
+  await closeBrowserPool();
+  return { ...guarded, replaced: true };
 }
 
 /**
@@ -34,6 +94,7 @@ function buildLaunchArgs() {
  * @returns {Promise<import('puppeteer-core').Browser|null>}
  */
 async function createBrowser() {
+  await seedPinnedHosts();
   const puppeteer = await loadPuppeteerCore();
   if (!puppeteer) return null;
   const executablePath = resolveBrowserExecutable();
@@ -84,7 +145,7 @@ export function releaseBrowser() {
 }
 
 /**
- * 进程退出时关闭浏览器实例，释放系统资源（可由上层在 SIGTERM 钩子中调用）
+ * 进程退出或解析器规则更新时关闭浏览器实例，释放系统资源
  */
 export function closeBrowserPool() {
   creating = null;

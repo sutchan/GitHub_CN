@@ -7,9 +7,12 @@
  *   1. 可选令牌：仅当配置 `COLLECT_API_TOKEN` 时启用，默认开放（向后兼容，无 UI 破坏）；
  *   2. 每 IP 固定窗口限流：默认 60s 内 30 次，超出返回 429 + Retry-After。
  *   调用方在解析请求体前执行 `checkApiAccess`，被拒时直接返回对应 Response。
+ *   注意：本模块为进程内内存计数，仅对单一 Node 实例有效；serverless 多实例部署
+ *   必须接入边缘层或分布式存储（如 Redis）统一计数，否则各实例配额独立、可被绕过。
  */
 import type { NextRequest } from 'next/server';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual } from 'node:crypto';
+import { isIP } from 'node:net';
 
 /** 配置令牌；留空则关闭鉴权（默认开放） */
 const TOKEN = process.env.COLLECT_API_TOKEN ?? '';
@@ -32,7 +35,7 @@ const RATE_LIMIT = positiveInt(process.env.COLLECT_RATE_LIMIT, 30);
 const RATE_WINDOW_MS = positiveInt(process.env.COLLECT_RATE_WINDOW_MS, 60_000);
 /**
  * 受信任的客户端 IP 请求头：仅当运维显式声明边缘节点（Cloudflare/EdgeOne/Nginx）
- * 保证覆写该头时才读取，取值如 `cf-connecting-ip`、`x-real-ip`、`x-forwarded-for`。
+ * 保证覆写该头为单值 IP 时才读取，例如 `cf-connecting-ip`、`x-real-ip`。
  * 不配置时一律归入 'unknown' 共享桶——这些头在直达链路上可被客户端任意伪造，
  * 无条件信任等于让攻击者每请求换值即可获得新限流桶，每 IP 限流将完全失效。
  */
@@ -41,44 +44,39 @@ const TRUSTED_IP_HEADER = (process.env.COLLECT_TRUSTED_IP_HEADER ?? '').trim().t
 type Bucket = { count: number; resetAt: number };
 const buckets = new Map<string, Bucket>();
 
-/** 桶数量软上限：超过后触发淘汰，防止长期运行内存膨胀 */
+/** 桶数量硬上限：超限时拒绝新桶，绝不淘汰活动桶（防止制造限流重置窗口） */
 const BUCKET_MAX = 5000;
 
-/**
- * 淘汰限流桶：先清已过期桶；仍超上限则按窗口重置时间淘汰最旧的一批。
- * 不能整表 clear()——那会让所有 IP 计数同时归零，
- * 攻击者可借大量伪造 IP 制造「限流重置」窗口绕过限流。
- */
-function evictBuckets(now: number): void {
-  if (buckets.size <= BUCKET_MAX) return;
-  // 1) 已过期桶对限流不再生效，直接移除
+/** 仅清理已过期桶；活动桶即使在容量压力下也不淘汰 */
+function pruneExpired(now: number): void {
   for (const [key, b] of buckets) {
     if (now >= b.resetAt) buckets.delete(key);
-  }
-  // 2) 仍超上限：按 resetAt 升序淘汰最旧桶，降至上限一半
-  if (buckets.size > BUCKET_MAX) {
-    const target = Math.floor(BUCKET_MAX / 2);
-    const oldest = [...buckets.entries()]
-      .sort((a, b) => a[1].resetAt - b[1].resetAt)
-      .slice(0, buckets.size - target);
-    for (const [key] of oldest) buckets.delete(key);
   }
 }
 
 /**
  * 推导限流用客户端标识。
- * 安全模型：只读取运维通过 COLLECT_TRUSTED_IP_HEADER 显式信任的那一个头；
- * 未配置时返回 'unknown'（匿名流量共享一桶，以「宁可误限、不可漏限」保证限流不被绕过）。
- * 注意：内存态固定窗口限流仅对单一 Node 实例有效；serverless 多实例下计数独立，
- * 需在边缘层或接入分布式存储（如 Redis）统一计数。
+ * 安全模型：只读取运维显式信任的那一个单值 IP 头；含逗号（如 x-forwarded-for 链）
+ * 或非合法 IP 值一律归入 'unknown'，拒绝首段伪造。未配置时同样归入 'unknown'。
+ * 多实例部署必须换用分布式计数（见文件头说明）。
  */
 function clientIp(req: NextRequest): string {
   if (!TRUSTED_IP_HEADER) return 'unknown';
   const value = req.headers.get(TRUSTED_IP_HEADER);
-  if (!value) return 'unknown';
-  // x-forwarded-for 形如 "client, proxy1, proxy2"，取首段；配置该头意味着运维确认
-  // 边缘会清洗/覆写 XFF，否则首段仍可伪造（此时应改用 cf-connecting-ip 等单值头）。
-  return value.split(',')[0].trim() || 'unknown';
+  if (!value || value.includes(',')) return 'unknown';
+  const trimmed = value.trim();
+  return isIP(trimmed) !== 0 ? trimmed : 'unknown';
+}
+
+/** 构造 429 限流响应 */
+function tooManyRequests(retryAfter: number): Response {
+  return new Response(JSON.stringify({ error: '请求过于频繁，请稍后再试' }), {
+    status: 429,
+    headers: {
+      'Content-Type': 'application/json',
+      'Retry-After': String(retryAfter),
+    },
+  });
 }
 
 /** 恒定时间比较，避免令牌可枚举 */
@@ -98,21 +96,16 @@ export function checkApiAccess(req: NextRequest): Response | null {
   // 限流先于鉴权：失败令牌也消耗配额，否则攻击者可用任意 Bearer 值无限枚举而不被限流
   const ip = clientIp(req);
   const now = Date.now();
+  pruneExpired(now);
   const bucket = buckets.get(ip);
   if (!bucket || now >= bucket.resetAt) {
-    evictBuckets(now); // 只淘汰过期/最旧桶，防止内存膨胀且不产生「限流重置」窗口
+    // 容量已满时拒绝新桶而非淘汰活动桶，避免攻击者借海量伪造 IP 重置目标桶计数
+    if (buckets.size >= BUCKET_MAX) return tooManyRequests(Math.ceil(RATE_WINDOW_MS / 1000));
     buckets.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS });
   } else {
     bucket.count += 1;
     if (bucket.count > RATE_LIMIT) {
-      const retryAfter = Math.ceil((bucket.resetAt - now) / 1000);
-      return new Response(JSON.stringify({ error: '请求过于频繁，请稍后再试' }), {
-        status: 429,
-        headers: {
-          'Content-Type': 'application/json',
-          'Retry-After': String(retryAfter),
-        },
-      });
+      return tooManyRequests(Math.ceil((bucket.resetAt - now) / 1000));
     }
   }
 

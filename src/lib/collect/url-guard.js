@@ -8,8 +8,10 @@
  *   已支持十进制 / 十六进制 / 八进制及省略写法（如 2852039166、0xA9FEA9FE、017700000001、127.1）
  *   的 IPv4 字面量归一化；并覆盖 IPv4-mapped IPv6（[::ffff:127.0.0.1]）、尾点域名（localhost.）
  *   与 IPv4-compatible IPv6，防止绕过私网判定实施 SSRF。
- *   已知限制：不做 DNS 解析，无法防御「域名解析到内网 IP」的 DNS rebinding（需在网关或隔离网络层加固）。
+ *   本模块保持纯函数：出网前请调用 resolveAndGuardUrl / assertPublicResolvedIp 解析并钉扎公网 IP，
+ *   防止域名解析到内网或 DNS rebinding（见 url-guard-resolve.js）。
  */
+export { assertPublicResolvedIp, resolveAndGuardUrl } from './url-guard-resolve.js';
 
 /** 允许的协议白名单 */
 const ALLOWED_PROTOCOLS = new Set(['http:', 'https:']);

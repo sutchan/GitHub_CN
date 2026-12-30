@@ -94,14 +94,16 @@ export function reconcileBatch(batch) {
   if (!isTranslationEnabled()) return 0;
   if (!batch) return 0;
   let changed = 0;
-  for (const node of batch.texts || []) {
-    if (reconcileTextNode(node)) changed++;
-  }
+  // 宿主元素与子树先于裸文本节点对账：合并句/模板句必须先由宿主建立整句组，
+  // 否则 texts 逐点翻译会先把拆碎的文本节点写成半翻并登记记录，整句再也无法匹配。
   for (const element of batch.elements || []) {
     if (reconcileElement(element)) changed++;
   }
   for (const element of batch.subtrees || []) {
     changed += reconcileSubtree(element);
+  }
+  for (const node of batch.texts || []) {
+    if (reconcileTextNode(node)) changed++;
   }
   if (changed) performanceData.batchProcessings++;
   return changed;

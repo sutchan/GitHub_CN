@@ -29,6 +29,20 @@ export type {
   StreamEvent,
 } from './collector-types';
 
+/** 将 done 事件的完整词条列表按 text 去重补齐到已累积的逐条 term 列表末尾 */
+function mergeDoneTerms(prev: TermEntry[], terms: unknown): TermEntry[] {
+  if (!Array.isArray(terms)) return prev;
+  const seen = new Set(prev.map((item) => item.text));
+  const merged = [...prev];
+  for (const text of terms) {
+    if (typeof text === 'string' && text && !seen.has(text)) {
+      seen.add(text);
+      merged.push({ text, status: 'untranslated' });
+    }
+  }
+  return merged;
+}
+
 export function useCollector() {
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [terms, setTerms] = useState<TermEntry[]>([]);
@@ -76,6 +90,9 @@ export function useCollector() {
           addLog('error', `任务异常结束${event.code ? `（退出码 ${event.code}）` : ''}`);
         } else {
           addLog('log', '任务完成');
+          // 逐条 term 事件受上限保护，done.data.terms 携带完整列表，按 text 去重补齐
+          const doneTerms = (event.data as { terms?: unknown } | undefined)?.terms;
+          if (doneTerms !== undefined) setTerms((prev) => mergeDoneTerms(prev, doneTerms));
           setProgress((prev) => ({ ...prev, type: 'analyze', percent: PERCENT_MAX }));
         }
         setIsProcessing(false);

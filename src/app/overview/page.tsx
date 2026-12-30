@@ -72,7 +72,7 @@ const SPEC_GROUPS: SpecGroup[] = [
     desc: '构建即校验：依赖图自动解析、重名冲突检测与产物扫描。',
     items: [
       'npm run build：依赖图拓扑排序拼接用户脚本',
-      'npm run validate：存在性 / 体积 / 语法 / 未定义引用',
+      'npm run validate：词典完整性 / 翻译抽样 / 采集单测 / 产物一致性与语法',
       'ESLint（Flat Config）+ Prettier + Husky + lint-staged',
       'tsc --noEmit 严格类型检查',
       'CI/CD：lint → build → validate → artifact → release',

@@ -7,7 +7,8 @@
  *   page-navigation-utils.js 并对外再导出，保持测试稳定。本模块不依赖浏览器启动，可独立单元测试。
  */
 
-import { guardUrl } from './url-guard.js';
+import { resolveAndGuardUrl } from './url-guard.js';
+import { ensureHostPinned } from './browser-pool.js';
 import { describeError } from './collect-errors.js';
 import {
   RetryableError,
@@ -48,16 +49,22 @@ export async function gotoWithFallback(
   target,
   { navigationTimeout = NAVIGATION_TIMEOUT_MS } = {},
 ) {
-  // C2：防止 SSRF 经 HTTP 重定向绕过初始 url-guard（puppeteer 默认跟随重定向）。
-  // 拦截所有导航/文档类请求，目标主机经 guardUrl 判定为内网/元数据/非公网则中止。
-  const guardRequest = (req) => {
+  // C2：防止 SSRF 经 HTTP 重定向或 DNS rebinding 绕过初始校验（puppeteer 默认跟随重定向）。
+  // 导航前先解析并钉扎目标主机；每一跳导航/文档请求都重新解析校验 A/AAAA，
+  // 任一解析到内网/元数据/保留地址即中止，Chromium 解析器规则仅放行已钉扎主机。
+  const pinned = await ensureHostPinned(target);
+  if (!pinned.ok) throw new Error(`目标地址被安全策略拒绝（${pinned.reason}）`);
+  if (pinned.replaced) throw new Error('浏览器解析器规则已更新，请重试以使用钉扎后的实例');
+
+  const guardRequest = async (req) => {
     if (req.isNavigationRequest() || req.resourceType() === 'document') {
-      if (!guardUrl(req.url()).ok) {
-        req.abort('blockedbyclient').catch(() => {});
+      const guard = await resolveAndGuardUrl(req.url());
+      if (!guard.ok) {
+        await req.abort('blockedbyclient').catch(() => {});
         return;
       }
     }
-    req.continue().catch(() => {});
+    await req.continue().catch(() => {});
   };
   await page.setRequestInterception(true);
   page.on('request', guardRequest);

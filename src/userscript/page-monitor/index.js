@@ -68,6 +68,8 @@ export const pageMonitor = {
     try {
       domObserver.stop();
       pathListener.stop();
+      // 统一注销 state 注册表里的事件监听，避免 restart() 时重复追加 unload 等监听
+      pageMonitorState.cleanupEventListeners();
       if (CONFIG.debugMode) {
         console.log('[GitHub 中文翻译] 页面监控已停止');
       }

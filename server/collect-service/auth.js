@@ -42,16 +42,26 @@ function extractBearer(header) {
 }
 
 /**
+ * 判断监听地址是否为本机回环（仅回环地址允许免令牌）
+ * @param {string} host - 监听主机名
+ * @returns {boolean}
+ */
+export function isLoopbackHost(host) {
+  return host === '127.0.0.1' || host === '::1' || host === 'localhost';
+}
+
+/**
  * 创建 Express 鉴权中间件
  * @param {string|undefined} expectedToken 服务端令牌（COLLECT_SERVICE_TOKEN）
  * @returns {((req: import('express').Request, res: import('express').Response, next: Function) => void)|null}
- *   未配置令牌时返回 null——调用方据此跳过挂载，保持默认开放
+ *   未配置令牌时返回 null——调用方据此跳过挂载，仅允许回环监听
  */
 export function createTokenAuth(expectedToken) {
-  if (!expectedToken) return null;
+  if (typeof expectedToken !== 'string' || expectedToken.trim() === '') return null;
+  const expected = expectedToken.trim();
   return (req, res, next) => {
     const provided = extractBearer(req.headers?.authorization);
-    if (isTokenValid(provided, expectedToken)) {
+    if (isTokenValid(provided, expected)) {
       next();
       return;
     }

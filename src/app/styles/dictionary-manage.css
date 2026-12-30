@@ -99,7 +99,7 @@
 }
 
 .dict-import-ok {
-  color: var(--brand-strong);
+  color: var(--brand-ink);
   font-size: .9rem;
   margin: .5rem 0 0;
 }
@@ -174,7 +174,7 @@
 }
 
 .hist-add {
-  color: var(--brand-strong);
+  color: var(--brand-ink);
 }
 
 .hist-del {

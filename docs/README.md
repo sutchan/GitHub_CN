@@ -1,6 +1,6 @@
 # 文档索引
 
-> 版本：**v2.6.0** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**v2.6.1** ｜ 版本权威源：`src/userscript/version.js`
 
 `docs/` 是本项目规范文档的**唯一权威正文**。
 

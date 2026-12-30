@@ -2,7 +2,7 @@
 // @name         GitHub 汉化插件（离线词典·不动机翻）
 // @name:en      GitHub Chinese Localizer
 // @namespace    https://github.com/sutchan/GitHub_CN
-// @version      2.6.0
+// @version      2.6.1
 // @description  GitHub 界面汉化油猴脚本：内置离线本地词典，翻译过程零网络请求，只翻界面与 README 术语，代码块、仓库名、用户名、提交信息保持原文；跟随 SPA 路由与懒加载内容，带可拖动配置面板。
 // @description:en  Offline local dictionary that localizes the GitHub UI into Simplified Chinese; code blocks, repo names and commit messages stay original. Follows SPA navigation and lazy-loaded content; includes a draggable configuration panel.
 // @author       Sut
@@ -33,8 +33,8 @@
 /**
  * 版本信息模块
  * @file src\userscript\version.js
- * @version 2.6.0
- * @date 2026-12-27
+ * @version 2.6.1
+ * @date 2026-12-30
  * @author Sut
  * @description 统一管理 GitHub Chinese 简体中文的版本信息
  */
@@ -44,14 +44,14 @@
  * @type {string}
  * @description 这是项目的单一版本源，所有其他版本号引用都应从此处获取
  */
-const VERSION = '2.6.0';
+const VERSION = '2.6.1';
 
 /**
  * 当前发版日期（YYYY-MM-DD）
  * @type {string}
  * @description 用户脚本元数据与文档使用；工作台页脚改由构建流程注入 build 编号展示。
  */
-const BUILD_DATE = '2026-12-27';
+const BUILD_DATE = '2026-12-30';
 
 /**
  * 性能相关配置
@@ -5602,45 +5602,20 @@ const SKIP_TAGS = [
   'audio',
 ];
 
-/** class 命中任一模式即跳过（代码块、图标、标识符等） */
+/**
+ * class 命中任一模式即跳过（代码块、图标、标识符等）。
+ * @description 旧版用 /code/、/count/、/time/、/date/、/key/ 等泛子串匹配，
+ *   误伤 code-and-automation、settings-* 等语义类名，导致设置页整片不翻译；
+ *   现改为词边界锚定并枚举真实技术类名。
+ */
 const SKIP_CLASS_PATTERNS = [
-  /language-\w+/,
-  /highlight/,
-  /token/,
-  /no-translate/,
-  /octicon/,
-  /emoji/,
-  /avatar/,
-  /timestamp/,
-  /numeral/,
-  /filename/,
-  /hash/,
-  /sha/,
-  /shortsha/,
-  /hex-color/,
-  /code/,
-  /gist/,
-  /language-/,
-  /markdown-/,
-  /monaco-editor/,
-  /syntax-/,
-  /highlight-/,
-  /clipboard/,
-  /progress-/,
-  /count/,
+  // 技术类前缀（如 language-js、highlight-source、syntax-、progress-）
+  /(?:^|[\s_-])(?:language|highlight|syntax|progress|markdown-code)-/i,
+  // 独立技术类名：代码块、图标、实体/哈希、计数器与显式禁用标记
+  /(?:^|[\s_-])(?:blob-code|code-line|diff-line|code-block|monaco-editor|no-translate|octicon|emoji|avatar|timestamp|numeral|filename|shortsha|hex-color|clipboard|sortable|topic-tag|user-name|repo-name|counter)(?:[\s_-]|$)/i,
+  /(?:^|[\s_-])(?:highlight|token|sha|hash)(?:[\s_-]|$)/i,
   // 仅跳过独立的 size 语义类（如 file-info-size）；避免误伤 Primer 的 --size-small 等按钮变体类
   /(?:^|[\s_-])size(?:\s|$)/,
-  /time/,
-  /date/,
-  /sortable/,
-  /badge/,
-  /url/,
-  /email/,
-  /key/,
-  /token/,
-  /user-name/,
-  /repo-name/,
-  /topic-tag/,
 ];
 
 /**
@@ -5649,69 +5624,25 @@ const SKIP_CLASS_PATTERNS = [
  * @description 数字编号、提交哈希、Issue/PR 编号、用户与仓库名等实体标识
  */
 
-/** 实体标识类 id 模式（数字、哈希、编号、名称等） */
+/** 实体标识类 id 模式（仅锚定实体编号与哈希，避免误伤语义化 kebab id） */
 const SKIP_ID_ENTITY_PATTERNS = [
-  // 只跳过「以实体编号结尾」的 id（如 comments-42、issue-body-7）。
+  // 只跳过「以实体编号结尾」的复合 id（如 comments-42、issue-body-7）。
   // 旧规则 /\d+/、/-\d+/、/_\d+/ 以及后来的 /-\d+$/ 都按「结尾数字」一刀切，
   // 把 React useId（`_R_il_-0`、`_R_il_-4`）与 Primer 标签页 id
   // （`faq-tab-0`、`code-tab-1162410458`、`issues-tab-…`）判成技术 id，
   // 导致对应标题/标签页永不翻译。这里要求数字前是实体名词前缀才视为实体编号。
   /-(?:comments?|issues?|pulls?|commits?|releases?|branches|tags?|files?|lines?|diffs?|discussions?|reviews?|runs?|jobs?|steps?|projects?|cards?|notes?|events?|checks?|deployments?|environments?|attachments?|milestones?|messages?)-\d+$/i,
-  /sha-/,
-  /hash-/,
-  /commit-/,
-  /issue-/,
-  /pull-(?!requests?-tab-)/,
-  /pr-/,
-  /repo-/,
-  /user-/,
-  /file-/,
-  /blob-/,
-  /tree-/,
-  /branch-/,
-  /tag-/,
-  /release-/,
-  /gist-/,
-  /discussion-/,
-  /comment-/,
-  /review-/,
-  /workflow-/,
-  /action-/,
-  /job-/,
-  /step-/,
-  /runner-/,
-  /package-/,
-  /registry-/,
+  // 详情页实体 id（issue-123、pull-456、comment-789、deploy-key-12 等）：
+  // 整串 ^...$ 锚定且必须带数字编号结尾，放行 repo-settings-general / branch-protection 等语义 id
+  /^(?:[a-z]+-)?(?:issue|pull|pr|discussion|comment|review|release|tag|branch|commit|job|step|run|check|milestone|project|gist|deploy-key|secret|credential|certificate|license|subscription|repo|repository|user|organization|team|package|registry|workflow|action|runner|file|blob|tree|artifact|environment|deployment)-\d+(?:-\d+)?$/i,
+  // 提交/对象哈希 id：sha-abcdef1、commit-abc1234567、blob-<sha> 等
+  /^(?:sha|hash|commit|blob|tree)-[0-9a-f]{7,40}(?:-[0-9a-f]{7,40})?$/i,
   // 市场页的界面 id（如 marketplace-search-filter-label）是语义 kebab 命名，
   // 只有以编号结尾的才视为实体标识，避免误伤筛选标签
-  /marketplace-[a-z0-9-]*\d+$/i,
-  /organization-/,
-  /team-/,
-  /project-/,
-  /milestone-/,
-  /assignee-/,
-  /reporter-/,
-  /reviewer-/,
-  /author-/,
-  /committer-/,
-  /contributor-/,
-  /sponsor-/,
-  /funding-/,
-  /donation-/,
-  /payment-/,
-  /billing-/,
+  /^marketplace-[a-z0-9-]*\d+$/i,
   // 方案标签页 id 如 individual-plan-tab / business-plan-tab 属界面文案，
   // 只有以编号结尾的方案实体才跳过
-  /plan-[a-z0-9-]*\d+$/i,
-  /subscription-/,
-  /license-/,
-  /secret-/,
-  /key-/,
-  /token-/,
-  /password-/,
-  /credential-/,
-  /certificate-/,
-  /ssh-/,
+  /^plan-[a-z0-9-]*\d+$/i,
 ];
 
 /**
@@ -5720,116 +5651,39 @@ const SKIP_ID_ENTITY_PATTERNS = [
  * @description Git 版本控制、API/集成、安全、Actions、市场与账户等相关前缀
  */
 
-/** 技术设施类 id 模式 */
+/**
+ * 技术设施类 id 模式：只跳过真正的哈希 / 编号型技术标识。
+ * @description 旧版用 /^settings-/、/^actions-/、/^profile-/ 等泛前缀一刀切，
+ *   把设置页语义化 id（settings-general、actions-permissions、code-and-automation）
+ *   全判成技术设施，导致整片界面文案永不翻译。现全部整串锚定并要求实体编号或哈希结尾。
+ */
+
+/** 已知技术设施词根（仅与编号/哈希后缀组合时才构成技术 id） */
+const TECHNICAL_ROOTS =
+  'git|clone|push|fetch|merge|rebase|cherry-pick|reset|revert|tag|branch|commit|diff|patch|stash|' +
+  'ref|head|remote|upstream|origin|tracking|merge-base|conflict|resolve|status|log|blame|bisect|' +
+  'grep|find|filter|archive|submodule|worktree|lfs|graphql|rest|api|webhook|event|payload|callback|' +
+  'redirect|oauth|sso|ldap|saml|2fa|mfa|security|vulnerability|cve|ghsa|dependency|alert|' +
+  'secret-scanning|code-scanning|codeql|actions|workflow|job|step|runner|artifact|cache|environment|' +
+  'deployment|app|oauth-app|github-app|integration|listing|subscription|billing|usage|limits|quota|' +
+  'traffic|analytics|insights|search|explore|trending|stars|forks|watchers|contributors|activity|' +
+  'events|notifications|feeds|dashboard|profile|settings|preferences|organization|team|project|' +
+  'milestone|label';
+
 const SKIP_ID_TECHNICAL_PATTERNS = [
-  /^git-/,
-  /^clone-/,
-  /^push-/,
-  /^pull-(?!requests?-tab-)/,
-  /^fetch-/,
-  /^merge-/,
-  /^rebase-/,
-  /^cherry-pick-/,
-  /^reset-/,
-  /^revert-/,
-  /^tag-/,
-  /^branch-/,
-  /^commit-/,
-  /^diff-/,
-  /^patch-/,
-  /^stash-/,
-  /^ref-/,
-  /^head-/,
-  /^remote-/,
-  /^upstream-/,
-  /^origin-/,
-  /^local-/,
-  /^tracking-/,
-  /^merge-base-/,
-  /^conflict-/,
-  /^resolve-/,
-  /^status-/,
-  /^log-/,
-  /^blame-/,
-  /^bisect-/,
-  /^grep-/,
-  /^find-/,
-  /^filter-/,
-  /^archive-/,
-  /^submodule-/,
-  /^worktree-/,
-  /^lfs-/,
-  /^graphql-/,
-  /^rest-/,
-  /^api-/,
-  /^webhook-/,
-  /^event-/,
-  /^payload-/,
-  /^callback-/,
-  /^redirect-/,
-  /^oauth-/,
-  /^sso-/,
-  /^ldap-/,
-  /^saml-/,
-  /^2fa-/,
-  /^mfa-/,
-  /^security-/,
-  /^vulnerability-/,
-  /^cve-/,
-  /^dependency-/,
-  /^alert-/,
-  /^secret-scanning-/,
-  /^code-scanning-/,
-  /^codeql-/,
-  /^actions-/,
-  /^workflow-/,
-  /^job-/,
-  /^step-/,
-  /^runner-/,
-  /^artifact-/,
-  /^cache-/,
-  /^environment-/,
-  /^deployment-/,
-  /^app-/,
-  /^oauth-app-/,
-  /^github-app-/,
-  /^integration-/,
-  /^webhook-/,
-  /^marketplace-.*\d+$/,
-  /^listing-/,
-  /^subscription-/,
-  /^billing-/,
-  /^plan-.*\d+$/,
-  /^usage-/,
-  /^limits-/,
-  /^quota-/,
-  /^traffic-/,
-  /^analytics-/,
-  /^insights-/,
-  /^search-/,
-  /^explore-/,
-  /^trending-/,
-  /^stars-/,
-  /^forks-/,
-  /^watchers-/,
-  /^contributors-/,
-  /^activity-/,
-  /^events-/,
-  /^notifications-/,
-  /^feeds-/,
-  /^dashboard-/,
-  /^profile-/,
-  /^settings-/,
-  /^preferences-/,
-  /^organization-/,
-  /^team-/,
-  /^project-/,
-  /^milestone-/,
-  /^label-/,
-  // 构建/哈希类 id（如 commit 短号、打包生成的十六进制串）。
-  // 只有整串都是十六进制哈希才跳过；Primer 随机标题 id 如
-  // `heading-3b67ae0f-cf38-4206-8209-85634a3a5525` 含有语义前缀，必须翻译
-  /^[0-9a-f]{12,}$/i,
+  // 构建/哈希类 id（含 0x7f... 形式）；Primer 语义前缀标题 id 如
+  // `heading-3b67ae0f-cf38-4206-8209-85634a3a5525` 不跳过，必须翻译
+  /^(?:0x[0-9a-f]{6,}|[0-9a-f]{12,})$/i,
+  // 技术词根 + 编号/哈希后缀（如 git-42、api-2026-1、settings-123、commit-abc1234567）
+  new RegExp(
+    `^(?:${TECHNICAL_ROOTS})(?:[-_][a-z0-9_-]*)?[-_](?:[0-9a-f]{7,40}|\\d+(?:-\\d+)?)$`,
+    'i',
+  ),
+  // 漏洞/公告标识（CVE-2026-1234、GHSA-xxxx-xxxx-xxxx）
+  /^(?:cve-\d{4}-\d{4,}|ghsa-[0-9a-z]{4}(?:-[0-9a-z]{4}){2})$/i,
+  // 市场与方案实体编号（界面筛选/标签 id 无数字，放行）
+  /^marketplace-[a-z0-9-]*\d+$/i,
+  /^plan-[a-z0-9-]*\d+$/i,
 ];
 
 /**
@@ -5858,11 +5712,15 @@ function hasSkipClass(className) {
 }
 
 function hasSkipId(id) {
-  if (!id) return false;
+  if (!id || typeof id !== 'string') return false;
   // Highcharts 无障碍节点 id 带序号后缀（hc-linkto-...-0、highcharts-...-0），属于界面文案而非实体编号
   if (/^(?:hc-linkto-|highcharts-)/i.test(id)) return false;
   // Primer 表单控件语义 id（如 repo-pulls-dashboard-filter-label）不是实体标识
   if (/-label$/i.test(id)) return false;
+  // 用户脚本自身 UI 宿主 id 不属于页面实体标识
+  if (/^github-i18n-/i.test(id)) return false;
+  // 纯小写语义 kebab id（无数字/哈希段）一律放行：实体与技术 id 必带编号或哈希
+  if (/^[a-z]+(?:-[a-z]+)*$/i.test(id)) return false;
   return SKIP_ID_PATTERNS.some((pattern) => pattern.test(id));
 }
 
@@ -6599,14 +6457,16 @@ function reconcileBatch(batch) {
   if (!isTranslationEnabled()) return 0;
   if (!batch) return 0;
   let changed = 0;
-  for (const node of batch.texts || []) {
-    if (reconcileTextNode(node)) changed++;
-  }
+  // 宿主元素与子树先于裸文本节点对账：合并句/模板句必须先由宿主建立整句组，
+  // 否则 texts 逐点翻译会先把拆碎的文本节点写成半翻并登记记录，整句再也无法匹配。
   for (const element of batch.elements || []) {
     if (reconcileElement(element)) changed++;
   }
   for (const element of batch.subtrees || []) {
     changed += reconcileSubtree(element);
+  }
+  for (const node of batch.texts || []) {
+    if (reconcileTextNode(node)) changed++;
   }
   if (changed) performanceData.batchProcessings++;
   return changed;
@@ -8211,7 +8071,13 @@ const configStore = {
   },
 
   resetUserSettings() {
-    localStorage.removeItem(CONFIG_STORAGE_KEY);
+    try {
+      localStorage.removeItem(CONFIG_STORAGE_KEY);
+    } catch (error) {
+      if (CONFIG.debugMode) {
+        console.error('[GitHub 中文翻译] 重置用户配置失败:', sanitizeErrorMessage(error));
+      }
+    }
   },
 
   mergeUserConfig(target, source) {
@@ -8390,7 +8256,7 @@ const configRenderer = {
  * 浮动入口按钮拖动模块
  * @file src/userscript/ui/configUI/dragController.js
  * @description 让右下角入口按钮可自由拖动：指针事件拖拽、视口边界约束、
- *   位置写入 localStorage 并在刷新后恢复；拖动结束时抑制一次 click，避免误开面板。
+ *   位置写入 localStorage 并在刷新后恢复；拖动结束时在短窗口内抑制一次合成 click。
  */
 
 /** 位置持久化键（左/上相对视口的像素坐标） */
@@ -8402,16 +8268,17 @@ const DRAG_THRESHOLD_PX = 4;
 /** 按钮与视口边缘的最小间距 */
 const VIEWPORT_MARGIN_PX = 8;
 
-/** 出厂尺寸兜底：按钮样式固定 52×52，测量失败时按此值夹取 */
+/** 尺寸测量失败时的兜底值 */
 const DEFAULT_BUTTON_SIZE_PX = 52;
+
+/** 拖动释放后抑制合成 click 的短窗口（毫秒），到期自动复位，避免残留吞掉后续点击 */
+const SUPPRESS_CLICK_WINDOW_MS = 50;
 
 /** 读取已保存的位置，非法数据一律丢弃 */
 function readStoredPosition() {
   try {
     const raw = localStorage.getItem(POSITION_STORAGE_KEY);
-    if (!raw) {
-      return null;
-    }
+    if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (typeof parsed?.left !== 'number' || typeof parsed?.top !== 'number') {
       return null;
@@ -8476,17 +8343,23 @@ function restoreDragPosition(element) {
  * 绑定拖动行为
  * @param {HTMLElement} element - 被移动并记录位置的元素
  * @param {HTMLElement} [handle=element] - 接收指针事件的拖动手柄（默认同 element）
- * @returns {() => boolean} 读取并复位「本次 click 是否由拖动产生」
  */
 function makeDraggable(element, handle = element) {
   let pressed = false;
   let dragging = false;
-  let suppressClick = false;
+  let suppressClickTimer = null;
   let activePointerId = null;
   let startX = 0;
   let startY = 0;
   let offsetX = 0;
   let offsetY = 0;
+
+  function clearSuppressClick() {
+    if (suppressClickTimer !== null) {
+      clearTimeout(suppressClickTimer);
+      suppressClickTimer = null;
+    }
+  }
 
   function finishPress(event) {
     if (event && activePointerId !== null && event.pointerId !== activePointerId) {
@@ -8496,14 +8369,14 @@ function makeDraggable(element, handle = element) {
     window.removeEventListener('pointerup', finishPress);
     window.removeEventListener('pointercancel', finishPress);
     if (dragging) {
-      // 取写进样式的值而不是再量一次布局：拖动过程中样式已是最终位置，
-      // 且 getBoundingClientRect 在无布局环境下（测试、隐藏页）会返回 0
+      // 取样式值而非再量布局：拖动中样式已是最终位置，且无布局环境 rect 会返回 0
       const left = parseFloat(element.style.left);
       const top = parseFloat(element.style.top);
       if (Number.isFinite(left) && Number.isFinite(top)) {
         storePosition(left, top);
       }
-      suppressClick = true;
+      clearSuppressClick();
+      suppressClickTimer = setTimeout(clearSuppressClick, SUPPRESS_CLICK_WINDOW_MS);
     }
     pressed = false;
     dragging = false;
@@ -8537,11 +8410,9 @@ function makeDraggable(element, handle = element) {
   handle.addEventListener(
     'click',
     (event) => {
-      if (!suppressClick) {
-        return;
-      }
-      // 拖动结束后的合成 click 在捕获阶段吞掉，避免内部按钮（语言切换 / 设置入口）误触发
-      suppressClick = false;
+      // 仅吞掉拖动释放后的指针合成 click（detail > 0）；键盘 Enter/Space（detail === 0）不吞
+      if (suppressClickTimer === null || event.detail === 0) return;
+      clearSuppressClick();
       event.preventDefault();
       event.stopPropagation();
     },
@@ -8560,8 +8431,7 @@ function makeDraggable(element, handle = element) {
     activePointerId = event.pointerId ?? null;
     pressed = true;
     dragging = false;
-    // 新手势按下即清掉上次残留的抑制标记，避免误吞后续正常点击
-    suppressClick = false;
+    clearSuppressClick();
     // 不调用 setPointerCapture：捕获会把 pointerup/click 重定向到容器，内部按钮收不到点击；
     // 改为拖动期间在 window 上监听，按钮点击与拖动手柄共存
     window.addEventListener('pointermove', handleMove);
@@ -8578,12 +8448,6 @@ function makeDraggable(element, handle = element) {
     const pos = clampToViewport(rect.left, rect.top, { width: rect.width, height: rect.height });
     placeButton(element, pos.left, pos.top);
   });
-
-  return () => {
-    const suppressed = suppressClick;
-    suppressClick = false;
-    return suppressed;
-  };
 }
 
 /**
@@ -8759,18 +8623,11 @@ const configBootstrap = {
       toolbar = this.buildFloatingTool();
       document.body.appendChild(toolbar);
 
-      // 先恢复上次拖动后的位置，再绑定拖动；整颗胶囊为拖动柄，点击回调区分「拖动结束」与「真点击」
+      // 先恢复上次拖动后的位置，再绑定拖动；拖动后的合成 click 由 dragController 在捕获阶段统一抑制
       restoreDragPosition(toolbar);
+      makeDraggable(toolbar, toolbar);
       const button = toolbar.querySelector(`#${FLOATING_BUTTON_ID}`);
-      const isDragClick = makeDraggable(toolbar, toolbar);
-      button.addEventListener('click', (event) => {
-        if (isDragClick()) {
-          event.preventDefault();
-          event.stopPropagation();
-          return;
-        }
-        onOpenPanel?.(event);
-      });
+      button?.addEventListener('click', (event) => onOpenPanel?.(event));
     }
 
     return {
@@ -9005,10 +8862,122 @@ const languageSwitch = {
 };
 
 /**
+ * 配置面板焦点管理（Esc 关闭、Tab 焦点循环、关闭后焦点还原）
+ * @file src/userscript/ui/configUI/panelFocus.js
+ * @description 为 aria-modal 弹层提供键盘无障碍：激活时记录并转移焦点，
+ *   在 document 上拦截 Esc 与 Tab；停用时解绑监听并把焦点还给触发元素。
+ */
+
+const FOCUSABLE_SELECTOR = [
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  'a[href]',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
+
+/**
+ * 获取弹层内可聚焦控件（按 DOM 顺序）
+ * @param {HTMLElement} panel - 面板根节点
+ * @returns {HTMLElement[]} 可聚焦元素列表
+ */
+function getFocusable(panel) {
+  return Array.from(panel.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
+    (el) => !el.hasAttribute('hidden') && el.getAttribute('aria-hidden') !== 'true',
+  );
+}
+
+/**
+ * 创建焦点管理器
+ * @param {() => HTMLElement|null} getPanel - 获取面板根节点
+ * @param {() => void} onEscape - Esc 关闭回调
+ * @returns {{activate: () => void, deactivate: () => void}} 焦点管理接口
+ */
+function createPanelFocusManager(getPanel, onEscape) {
+  let previousFocus = null;
+  let active = false;
+
+  function handleKeyDown(event) {
+    const panel = getPanel();
+    if (!panel) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      onEscape();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const focusable = getFocusable(panel);
+    if (focusable.length === 0) {
+      event.preventDefault();
+      panel.focus();
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const current = document.activeElement;
+    // Tab 在首尾控件间循环；焦点意外落到面板外时拉回第一个控件
+    if (event.shiftKey && (current === first || !panel.contains(current))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (current === last || !panel.contains(current))) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  return {
+    activate() {
+      const panel = getPanel();
+      if (!panel || active) return;
+      active = true;
+      previousFocus = document.activeElement;
+      document.addEventListener('keydown', handleKeyDown);
+      // 优先聚焦关闭按钮，保证键盘用户有明确起点
+      const closeBtn = panel.querySelector('.github-i18n-config-close');
+      (closeBtn || getFocusable(panel)[0] || panel).focus();
+    },
+    deactivate() {
+      if (!active) return;
+      active = false;
+      document.removeEventListener('keydown', handleKeyDown);
+      const target = previousFocus;
+      previousFocus = null;
+      if (target && typeof target.focus === 'function' && document.contains(target)) {
+        target.focus();
+      }
+    },
+  };
+}
+
+/**
  * 配置面板表单读写
  * @file src/userscript/ui/configUI/settingsForm.js
  * @description 从配置面板 DOM 读取开关值，并写入 CONFIG 实际消费的配置路径。
  */
+
+/** 面板复选框 id 映射（读写共用，避免漂移） */
+const CHECKBOX_IDS = {
+  debugMode: 'github-i18n-debug-mode',
+  enablePartialMatch: 'github-i18n-enable-partial-match',
+  enableContentTranslation: 'github-i18n-content-translation',
+  autoUpdate: 'github-i18n-auto-update',
+  enableTranslationCache: 'github-i18n-translation-cache',
+};
+
+/** 从 CONFIG 读取面板对应的扁平设置 */
+function readSettingsFromConfig(config) {
+  return {
+    debugMode: config.debugMode,
+    enablePartialMatch: config.performance.enablePartialMatch,
+    enableContentTranslation: config.performance.enableContentTranslation,
+    autoUpdate: config.updateCheck.enabled,
+    enableTranslationCache: config.performance.enableTranslationCache,
+  };
+}
+
+/** 模块加载时的默认配置快照（早于用户配置 merge），供「重置默认」恢复使用 */
+const DEFAULT_SETTINGS = Object.freeze(readSettingsFromConfig(CONFIG));
 
 /**
  * 读取配置面板上的开关值
@@ -9016,15 +8985,25 @@ const languageSwitch = {
  */
 function readSettingsFromPanel() {
   return {
-    debugMode: document.getElementById('github-i18n-debug-mode')?.checked || false,
-    enablePartialMatch:
-      document.getElementById('github-i18n-enable-partial-match')?.checked || false,
+    debugMode: document.getElementById(CHECKBOX_IDS.debugMode)?.checked || false,
+    enablePartialMatch: document.getElementById(CHECKBOX_IDS.enablePartialMatch)?.checked || false,
     enableContentTranslation:
-      document.getElementById('github-i18n-content-translation')?.checked || false,
-    autoUpdate: document.getElementById('github-i18n-auto-update')?.checked || false,
+      document.getElementById(CHECKBOX_IDS.enableContentTranslation)?.checked || false,
+    autoUpdate: document.getElementById(CHECKBOX_IDS.autoUpdate)?.checked || false,
     enableTranslationCache:
-      document.getElementById('github-i18n-translation-cache')?.checked || false,
+      document.getElementById(CHECKBOX_IDS.enableTranslationCache)?.checked || false,
   };
+}
+
+/**
+ * 把设置写回面板复选框 DOM（重置默认时同步显示）
+ * @param {object} settings - 扁平设置对象
+ */
+function writeSettingsToPanel(settings) {
+  for (const [key, id] of Object.entries(CHECKBOX_IDS)) {
+    const input = document.getElementById(id);
+    if (input) input.checked = Boolean(settings[key]);
+  }
 }
 
 /**
@@ -9056,28 +9035,24 @@ class ConfigUI {
     this.eventListeners = [];
     /** @type {null | (() => Promise<void>)} 翻译动作，由装配根注入，避免 UI 直连核心门面 */
     this.translateAction = null;
+    this.panelFocus = createPanelFocusManager(
+      () => this.container?.querySelector('#github-i18n-config-panel'),
+      () => this.hide(),
+    );
   }
 
-  /**
-   * 注入翻译动作（由 main/lifecycle 装配时调用）
-   * @param {() => Promise<void>} fn - 执行一次全页翻译
-   */
+  /** 注入翻译动作（由 main/lifecycle 装配时调用） */
   setTranslateAction(fn) {
     this.translateAction = typeof fn === 'function' ? fn : null;
   }
 
-  /**
-   * 注入语言切换动作（由 main/lifecycle 装配时调用）
-   * @param {(mode: 'zh'|'en') => Promise<string>} fn - 应用页面语言模式
-   */
+  /** 注入语言切换动作（由 main/lifecycle 装配时调用） */
   setLanguageAction(fn) {
     this.languageAction = typeof fn === 'function' ? fn : null;
     languageSwitch.setAction(this.languageAction);
   }
 
-  /**
-   * 初始化配置界面：合并用户配置、注册脚本菜单、创建悬浮工具条
-   */
+  /** 初始化配置界面：合并用户配置、注册脚本菜单、创建悬浮工具条 */
   init() {
     this.mergeUserConfig();
 
@@ -9117,17 +9092,14 @@ class ConfigUI {
     const configPanel = document.createElement('div');
     configPanel.id = 'github-i18n-config-panel';
     configPanel.className = 'github-i18n-config-panel';
+    configPanel.tabIndex = -1;
     configPanel.setAttribute('role', 'dialog');
     configPanel.setAttribute('aria-modal', 'true');
     configPanel.setAttribute('aria-labelledby', 'github-i18n-config-title');
 
-    const header = configRenderer.createHeader();
-    const content = configRenderer.createContent(this.config);
-    const footer = configRenderer.createFooter();
-
-    configPanel.appendChild(header);
-    configPanel.appendChild(content);
-    configPanel.appendChild(footer);
+    configPanel.appendChild(configRenderer.createHeader());
+    configPanel.appendChild(configRenderer.createContent(this.config));
+    configPanel.appendChild(configRenderer.createFooter());
 
     this.container.appendChild(configPanel);
 
@@ -9136,6 +9108,7 @@ class ConfigUI {
   }
 
   show() {
+    if (this.isOpen) return;
     if (!this.container) {
       this.createUI();
     }
@@ -9143,16 +9116,14 @@ class ConfigUI {
     document.body.appendChild(this.container);
     languageSwitch.attachPanel(this.container);
     this.isOpen = true;
-
-    setTimeout(() => {
-      updatePerformanceStats();
-    }, 100);
+    this.panelFocus.activate();
+    setTimeout(updatePerformanceStats, 100);
   }
 
   hide() {
-    if (this.container && this.container.parentNode) {
-      this.container.parentNode.removeChild(this.container);
-    }
+    if (!this.isOpen) return;
+    this.panelFocus.deactivate();
+    this.container?.parentNode?.removeChild(this.container);
     languageSwitch.detachPanel();
     this.isOpen = false;
   }
@@ -9168,33 +9139,27 @@ class ConfigUI {
   addEventListeners() {
     if (!this.container) return;
 
-    const closeBtn = this.container.querySelector('.github-i18n-config-close');
-    const saveBtn = this.container.querySelector('.github-i18n-config-save');
-    const resetBtn = this.container.querySelector('.github-i18n-config-reset');
-    const cancelBtn = this.container.querySelector('.github-i18n-config-cancel');
+    const actions = [
+      ['.github-i18n-config-close', () => this.hide()],
+      ['.github-i18n-config-save', () => this.handleSave()],
+      ['.github-i18n-config-reset', () => this.handleReset()],
+      ['.github-i18n-config-cancel', () => this.hide()],
+    ];
+    for (const [selector, handler] of actions) {
+      const element = this.container.querySelector(selector);
+      element?.addEventListener('click', handler);
+      this.eventListeners.push({ element, event: 'click', handler });
+    }
 
-    const handleClose = () => this.hide();
-    const handleSave = () => this.handleSave();
-    const handleReset = () => this.handleReset();
     const handleContainerClick = (e) => {
-      if (e.target === this.container) {
-        this.hide();
-      }
+      if (e.target === this.container) this.hide();
     };
-
-    closeBtn?.addEventListener('click', handleClose);
-    saveBtn?.addEventListener('click', handleSave);
-    resetBtn?.addEventListener('click', handleReset);
-    cancelBtn?.addEventListener('click', handleClose);
-    this.container?.addEventListener('click', handleContainerClick);
-
-    this.eventListeners.push(
-      { element: closeBtn, event: 'click', handler: handleClose },
-      { element: saveBtn, event: 'click', handler: handleSave },
-      { element: resetBtn, event: 'click', handler: handleReset },
-      { element: cancelBtn, event: 'click', handler: handleClose },
-      { element: this.container, event: 'click', handler: handleContainerClick },
-    );
+    this.container.addEventListener('click', handleContainerClick);
+    this.eventListeners.push({
+      element: this.container,
+      event: 'click',
+      handler: handleContainerClick,
+    });
   }
 
   cleanupEventListeners() {
@@ -9214,9 +9179,13 @@ class ConfigUI {
   }
 
   handleReset() {
+    // 语义：设置与语言模式复位默认并触发重译；胶囊位置属界面布局偏好，保留不动
     configStore.resetUserSettings();
     this.userConfig = {};
     this.settings = {};
+    applySettingsToConfig(DEFAULT_SETTINGS);
+    writeSettingsToPanel(DEFAULT_SETTINGS);
+    languageSwitch.switchTo('zh').catch(() => {});
     this.hide();
   }
 }
@@ -9911,6 +9880,8 @@ const pathListener = {
   onPathChange: null,
   originalPushState: null,
   originalReplaceState: null,
+  /** 已注册的 popstate 回调，供重复 init / stop 精确注销 */
+  popstateHandler: null,
 
   /** 还原 history 方法，避免重复 init 层层包装、cleanup 后仍污染页面 */
   restoreHistoryMethods() {
@@ -9922,6 +9893,20 @@ const pathListener = {
     }
   },
 
+  /** 注销上一次经 pageMonitorState 登记的 popstate 监听，防止 restart/init 叠加 */
+  removePopstateListener() {
+    if (!this.popstateHandler) return;
+    const listeners = pageMonitorState.eventListeners;
+    for (let i = listeners.length - 1; i >= 0; i--) {
+      const listener = listeners[i];
+      if (listener.type === 'popstate' && listener.handler === this.popstateHandler) {
+        listener.target.removeEventListener(listener.type, listener.handler);
+        listeners.splice(i, 1);
+      }
+    }
+    this.popstateHandler = null;
+  },
+
   init(pathChangeCallback) {
     this.onPathChange = pathChangeCallback;
     this.lastPath = window.location.pathname + window.location.search;
@@ -9929,6 +9914,7 @@ const pathListener = {
   },
 
   setupPathListener() {
+    this.removePopstateListener();
     const popstateHandler = debounce(() => {
       const currentPath = window.location.pathname + window.location.search;
       if (currentPath !== this.lastPath) {
@@ -9936,12 +9922,13 @@ const pathListener = {
       }
     }, CONFIG.routeChangeDelay || 500);
 
-    window.addEventListener('popstate', popstateHandler);
+    // 只经 pageMonitorState 注册一次，保证 stop/cleanup 可完整注销
     pageMonitorState.addEventListener({
       target: window,
       type: 'popstate',
       handler: popstateHandler,
     });
+    this.popstateHandler = popstateHandler;
 
     this.restoreHistoryMethods();
     const originalPushState = history.pushState;
@@ -9961,6 +9948,7 @@ const pathListener = {
   },
 
   stop() {
+    this.removePopstateListener();
     this.restoreHistoryMethods();
   },
 
@@ -10253,6 +10241,8 @@ const pageMonitor = {
     try {
       domObserver.stop();
       pathListener.stop();
+      // 统一注销 state 注册表里的事件监听，避免 restart() 时重复追加 unload 等监听
+      pageMonitorState.cleanupEventListeners();
       if (CONFIG.debugMode) {
         console.log('[GitHub 中文翻译] 页面监控已停止');
       }

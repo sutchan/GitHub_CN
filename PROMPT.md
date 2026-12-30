@@ -15,7 +15,7 @@
 ## 每轮开始
 
 1. 读 `docs/tasks.md`，取第一条「未完成且未被阻塞」的任务；若只剩阻塞项或清单为空，停下如实汇报，不自行造任务。
-   - 已知现状（2026-12-27）：清单仅剩 **T74**（GreasyFork 同步到 v2.6.0，状态：v2.6.0 已提交 `322f189` / `fffdfb7` / `b4417a7`、本地领先 `origin/main`（`e238343`，v2.5.1）3 个提交、尚未推送（清单见 `docs/STATE.md` 下一步）；待推送后由用户登录 GF 网页端按 `docs/release-process.md` §4.5 配置源代码同步，IDE 内置浏览器无登录态，代配置已停止），无可直接执行任务。
+   - 已知现状（2026-12-30 复核）：清单仅剩 **T74**（GreasyFork 同步到 v2.6.0）。`main` 已推送至 `540aa29`（与 `origin/main` 一致，本地无领先提交，v2.6.0 已推送）；远端 `v2.6.0` tag / GitHub Release 与 GF #610968 实际版本**未验证**，需由用户登录 GF 网页端按 `docs/release-process.md` §4.5 复核并配置源代码同步，IDE 内置浏览器无登录态，代配置已停止，无可直接执行任务。
 2. 读 `docs/STATE.md`（本轮状态、下一步、已知坑）与 `docs/tasks-done.md` 的最近交付记录，确认上轮停在哪；`docs/STATE.md` 只记当前状态，不维护任务清单或历史进度日志。
 3. 确认基线：`git log --oneline -5`、`git status --short` 核对是否有外部/并行提交或未提交改动；跑验收命令确认基线（见下）。基线红了先修基线，不接新任务；例外见「已知基线」。
 
@@ -50,7 +50,7 @@ npm run lint:length           # 单文件 ≤200 行
 npm run typecheck             # tsc --noEmit
 npm run build                 # next build（工作台）
 npm run build:userscript      # 构建 build/GitHub_zh-cn.user.js
-npm run validate              # 词典完整性校验 + 翻译抽样校验
+npm run validate              # 词典完整性 + 翻译抽样 + 采集单测 + 产物一致性/语法校验
 node scripts/check-version-consistency.cjs   # 7 个版本槽位一致性
 node scripts/check-handoff-state.cjs         # docs/STATE.md 一致性与链接门禁
 npm run check:temps                          # 禁止临时文件（~syncthing~*、*.tmp、.tmp/）被 Git 跟踪
@@ -60,7 +60,7 @@ npm run format:check          # Prettier（全量通过）
 ```
 
 - CI 顺序（`.github/workflows/ci-cd.yml`）：`lint` 作业（lint → format:check → lint:length → typecheck → check-handoff-state → check-tracked-temps → check-prompt-alignment → check-repo-name）→ `build` 作业（build → build:userscript → validate）→ `security` / `release`。
-- 测试不纳入版本库（`tests/` 已在 `.gitignore` 中忽略，CI 无测试作业），勿在验收命令中恢复旧测试门禁；词典与翻译校验由 `npm run validate`（`lint:dict` + `lint:i18n`）承担。
+- 采集核心单测纳入版本库（`scripts/collect-tests/*.test.cjs`，`npm run test:unit`），并由 `npm run validate` 与 CI 一并执行；词典与翻译校验亦由 `npm run validate` 承担。
 - 只改文档/局部代码时至少运行受影响的最小集合；交付前应跑对应完整集合，并以 CI 全绿为最终门禁。本机无满足版本要求的 Node 时不得声称测试通过。
 
 ## 已知基线（2026-12-24 实测）

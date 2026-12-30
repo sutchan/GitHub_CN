@@ -30,6 +30,9 @@ github_string_fetcher.js
 __tests__/
 *.test.*
 *.spec.*
+# 采集核心单测入库（仅 scripts/collect-tests/ 下的 node:test 用例）
+!/scripts/collect-tests/
+!/scripts/collect-tests/*.test.cjs
 # /test
 
 /docs/_backup

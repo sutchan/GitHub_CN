@@ -49,18 +49,11 @@ export const configBootstrap = {
       toolbar = this.buildFloatingTool();
       document.body.appendChild(toolbar);
 
-      // 先恢复上次拖动后的位置，再绑定拖动；整颗胶囊为拖动柄，点击回调区分「拖动结束」与「真点击」
+      // 先恢复上次拖动后的位置，再绑定拖动；拖动后的合成 click 由 dragController 在捕获阶段统一抑制
       restoreDragPosition(toolbar);
+      makeDraggable(toolbar, toolbar);
       const button = toolbar.querySelector(`#${FLOATING_BUTTON_ID}`);
-      const isDragClick = makeDraggable(toolbar, toolbar);
-      button.addEventListener('click', (event) => {
-        if (isDragClick()) {
-          event.preventDefault();
-          event.stopPropagation();
-          return;
-        }
-        onOpenPanel?.(event);
-      });
+      button?.addEventListener('click', (event) => onOpenPanel?.(event));
     }
 
     return {

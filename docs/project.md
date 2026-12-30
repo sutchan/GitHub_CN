@@ -164,17 +164,17 @@ npm test                  # 质量流水线：lint → lint:length → lint:dict
 
 ### 量化指标
 
-量化指标随发版由对应命令实算，**禁止手填**（最近实算：2026-12-27 v2.6.0 + 文档/冗余清理后）：
+量化指标随发版由对应命令实算，**禁止手填**（最近实算：2026-12-30 全面审查 P0/P1 修复后）：
 
 | 指标 | 数值 | 采集方式 |
 |------|------|---------|
-| `src/` 源码文件数 | 213 | 递归统计 `.js/.cjs/.mjs/.ts/.tsx/.css` |
-| `src/` 源码非空行数 | 17569 | 同上，按非空行计数 |
-| 用户脚本源码规模 | 74 文件 / 6515 行 | `src/userscript/**/*.js`（非空行） |
-| 用户脚本纳入模块数 | 110 | `node scripts/build/build.cjs` 输出 |
+| `src/` 源码文件数 | 216 | 递归统计 `.js/.cjs/.mjs/.ts/.tsx/.css` |
+| `src/` 源码非空行数 | 17878 | 同上，按非空行计数 |
+| 用户脚本源码规模 | 75 文件 / 6501 行 | `src/userscript/**/*.js`（非空行） |
+| 用户脚本纳入模块数 | 111 | `node scripts/build/build.cjs` 输出 |
 | 用户脚本孤立模块数 | 2（`utils/logger.js`、`utils/tools/dictionaryStats.js`，均为工作台侧活代码） | 同上 |
 | 构建期循环引用 | 0 | 同上 |
-| 用户脚本产物大小 | 368.82 KB | `build/GitHub_zh-cn.user.js` |
+| 用户脚本产物大小 | 374.64 KB | `build/GitHub_zh-cn.user.js` |
 | 翻译词典词条数 | 2295 | `mergeAllDictionaries()` 合并计数（`npm run lint:dict`） |
 | 词典分册数 | 28 | `src/dictionaries/registry.js` |
 | 词典跨分册重复键 | 0 | `npm run lint:dict` |

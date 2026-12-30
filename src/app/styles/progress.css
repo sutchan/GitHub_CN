@@ -30,7 +30,7 @@
   gap: .5rem;
   font-size: .72rem;
   font-weight: 700;
-  color: var(--brand-strong);
+  color: var(--brand-ink);
   text-transform: uppercase;
   letter-spacing: .08em;
 }
@@ -67,7 +67,7 @@
 .progress-percent {
   font-family: var(--mono);
   font-weight: 700;
-  color: var(--brand-strong);
+  color: var(--brand-ink);
   font-size: 1.1rem;
 }
 
