@@ -6,7 +6,7 @@ info:
     工作台（Next.js Route Handler）与自托管采集服务（server/collect-service）共用同一采集契约。
     人读版契约见 docs/api.md（唯一权威正文）；部署与环境变量见 docs/development.md、docs/collect-service.md。
     采集类接口成功响应为 text/event-stream：每帧 `data: <CollectEvent JSON>\n\n`，含 15s 心跳注释帧（`: ping`）。
-  version: 1.18.0
+  version: 2.6.1
   contact:
     name: Sut
     url: https://github.com/sutchan/GitHub_CN
@@ -66,7 +66,7 @@ paths:
             text/event-stream:
               schema:
                 type: string
-                description: data: <CollectEvent> 帧，含 : ping 心跳
+                description: 'data: <CollectEvent> 帧，含 : ping 心跳'
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
@@ -81,7 +81,8 @@ paths:
         抓取每个 URL 页面的可见 UI 文本后进程内清洗（URL ≤ 20，`MAX_COLLECT_URLS`）。
         有浏览器时用 Headless 浏览器渲染抓取，无浏览器环境（如 serverless）自动回退服务端 fetch 抓取。
         逐 URL SSRF 校验（仅公网 http(s)，fetch 回退逐跳校验重定向）；单页失败记 error 事件后继续，不中断整批。
-        cookies（T18）用于登录态抓取私有页。需要浏览器内核——serverless 环境必须配置采集服务代理。
+        cookies（T18）用于登录态抓取私有页。无浏览器环境（如 serverless）默认自动回退服务端 fetch 抓取，无需额外配置；
+        需要真实浏览器渲染或集中分流时，可配置 COLLECT_SERVICE_URL 代理到自托管服务。
       requestBody:
         required: true
         content:
@@ -117,6 +118,7 @@ paths:
             text/event-stream:
               schema:
                 type: string
+                description: 'data: <CollectEvent> 帧，含 : ping 心跳'
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
@@ -225,7 +227,7 @@ components:
           additionalProperties: true
         code:
           type: [integer, 'null']
-          description: error 事件为 CollectErrorCode；done 事件为子进程退出码（语义不同）
+          description: error 事件为 CollectErrorCode；done 事件为完成码（成功 0，语义与 error 事件不同）
 
     CollectErrorCode:
       type: integer

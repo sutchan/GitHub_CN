@@ -52,19 +52,22 @@
 
 ### 质量门禁
 
-- [ ] `npm test` 全流水线通过（lint → 行数门禁 → 词典 / 翻译校验 → 构建）
+- [ ] `npm test` 全流水线通过（lint → 行数门禁 → 词典/翻译校验 → 27 个 `node:test` 单测 → `next build`）
 - [ ] `npm run typecheck` 与 `npm run format:check` 通过
-- [ ] `npm run validate` 通过（词典完整性 + 翻译抽样）
+- [ ] `npm run validate` 通过（词典完整性 + 翻译抽样 + `test:unit` + `check-artifact` 内存重建逐字节比对与 `node --check`）
+- [ ] 用户脚本源码改动已同步重建 `build/GitHub_zh-cn.user.js`（`npm run build:userscript`），且 `node scripts/check-version-consistency.cjs` 通过（7 槽位）
 - [ ] 无遗留 `console.log` / `debugger`，无硬编码敏感信息
 
 ### 功能与测试
 
 - [ ] 已实现 PR 描述中的全部改动，并处理边缘情况（null / undefined / 空数组 / 非法 JSON）
-- [ ] 不重新纳入被 `.gitignore` 忽略的 `tests/`、`*.test.*` 等文件（测试不纳入版本库）
+- [ ] 新增或调整行为时更新 `scripts/collect-tests/*.test.cjs` 单测（27 个 `node:test` 用例已纳入版本库并经 CI 执行）
+- [ ] 不重新纳入被 `.gitignore` 忽略的临时/构建产物（`.tmp/`、`~syncthing~*`、`*.tmp`；由 `npm run check:temps` 拦截）
 
 ### 文档与版本
 
 - [ ] 公开行为 / 命令 / 目录 / API / 环境变量的改动已同步对应 SSOT 文档（见 [docs/README.md](../docs/README.md)）
+- [ ] 描述与模板统一使用「用户脚本（Userscript）」，不混用「插件 / 油猴脚本」（引用产品专名 `@name` 原文除外）
 - [ ] 发版改动已按 [development.md §8](../docs/development.md) 同步版本号与 CHANGELOG
 
 > 完整审查清单见 [docs/code-review/CHECKLIST.md](../docs/code-review/CHECKLIST.md)；编码规范见 [docs/coding-style.md](../docs/coding-style.md)。

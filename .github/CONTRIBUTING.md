@@ -23,7 +23,7 @@
 1. Fork 或克隆本仓库，`npm ci` 安装依赖（自动安装 Git 钩子）
 2. 从 `main` 创建功能分支（命名规则见 [../docs/development.md](../docs/development.md) §3）
 3. 开发并提交（提交信息格式见 [../docs/development.md](../docs/development.md) §4）
-4. 本地跑 `npm test` 全绿
+4. 本地跑 `npm test`、`npm run validate` 与 `npm run format:check` 全绿（CI 另执行 `typecheck` 与文档/版本门禁）
 5. 推送分支并创建 PR，按 [pull_request_template.md](pull_request_template.md) 填写
 
 ## 快速上手
@@ -32,11 +32,13 @@
 git clone https://github.com/sutchan/GitHub_CN.git
 cd GitHub_CN
 npm ci
-npm test        # lint → 行数门禁 → 构建 → 单测
-npm run dev     # 启动词典采集工作台 http://localhost:3000
+npm test                 # lint → 行数门禁 → 词典/翻译校验 → 27 个 node:test 单测 → next build
+npm run validate         # 词典完整性 + 翻译抽样 + 单测 + 产物一致性与语法校验
+npm run build:userscript # 构建 build/GitHub_zh-cn.user.js
+npm run dev              # 启动词典采集工作台 http://localhost:3000
 ```
 
-环境要求与完整命令表见 [../docs/development.md](../docs/development.md) §1–§2（权威来源为 `package.json` 的 `scripts`）。
+环境要求与完整命令表见 [../docs/development.md](../docs/development.md) §1–§2（权威来源为 `package.json` 的 `scripts`）。CI 流水线（`.github/workflows/ci-cd.yml`）包含 6 个作业：`lint`（lint / format:check / lint:length / typecheck / 接力状态 / 临时文件 / PROMPT 对齐 / 版本一致性 / 旧仓库名）、`build`（build / build:userscript / validate）、`security`（`npm audit --audit-level=high`）、`release`、`deploy-pages`、`notify`。
 
 ## 代码规范
 
@@ -54,20 +56,19 @@ npm run dev     # 启动词典采集工作台 http://localhost:3000
 
 ### 词典文件位置
 
-分册清单只有一处权威来源：`src/dictionaries/registry.js`（名称、分组、合并顺序）。
+分册清单只有一处权威来源：`src/dictionaries/registry.js`（名称、分组、合并顺序），当前登记 28 个分册（`common/` 10 个通用分册 + 页面分册 18 个）。常见归属示例：
 
 - `src/dictionaries/common/nav.js` — 全局导航、搜索、菜单、页脚链接
 - `src/dictionaries/common/repo.js` / `pr.js` / `issue.js` — 仓库页 / PR 页 / Issue 页
 - `src/dictionaries/common/miscOrganization.js` / `miscMarketing.js` / `miscActions.js` — 组织信息、营销文案、通用操作与状态
-- `src/dictionaries/explore.js` — Explore 页面专有文案
-- `src/dictionaries/common.js` — 通用分册门面（自动按 registry 展开，勿在其中加词条）
+- `src/dictionaries/explore.js`、`marketplace.js`、`settings*.js` 等 — 对应页面专有文案
 
 ### 添加新词条
 
 1. 按归属规则选分册：全局界面词进 `nav`/`miscActions`，仓库/PR/Issue 页进对应分册，Explore 页文案进 `explore`
 2. 键保持**页面原文原样**（大小写、空格、标点都不改），值为简体中文；在同一分组的已有词条旁插入
 3. 保持文件 ≤ 200 行（超出时按主题继续拆分新的 `common/` 分册，并在 `registry.js` 登记）
-4. 跑 `npm run lint:dict`（跨分册重复键 / 非法词条 / 未登记分册）与 `npm run lint:i18n`（抽样回归）
+4. 跑 `npm run lint:dict`（跨分册重复键 / 非法词条 / 未登记分册）、`npm run lint:i18n`（抽样回归）与 `npm run validate`（含词典、翻译、27 个采集单测与产物一致性）
 
 ```javascript
 export const miscActionsDictionary = {

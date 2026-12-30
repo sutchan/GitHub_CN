@@ -1,22 +1,37 @@
 # 代码审查标准 (Code Review Standards)
 
-> 版本：**v1.17.3** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**v2.6.1** ｜ 版本权威源：`package.json`（发布 / 门禁）、`src/userscript/version.js`（构建内联）
+> 7 个版本槽位由 `node scripts/check-version-consistency.cjs` 统一校验（清单见 [development.md §8.2](../development.md#82-版本同步清单)）
 
 本文是**审查判定语义的唯一权威**（问题优先级、检查清单、项目特定规范、审查意见示例）。流程 / 角色 / SLA / 指标见 [PROCESS.md](./PROCESS.md)，快速清单见 [CHECKLIST.md](./CHECKLIST.md)；编码规范本身以 [coding-style.md](../coding-style.md) 为准，本文不复制其正文。
 
 ## 目录
 
-1. [概述](#概述)
-2. [审查原则](#审查原则)
-3. [问题优先级定义](#问题优先级定义)
-4. [详细检查清单](#详细检查清单)
-5. [项目特定规范](#项目特定规范)
-6. [审查意见示例](#审查意见示例)
-7. [职责划分](#职责划分)
+- [1. 概述](#1-概述)
+- [2. 审查原则](#2-审查原则)
+- [3. 问题优先级定义](#3-问题优先级定义)
+  - [3.1 🔴 Blocker（必须修复）](#31--blocker必须修复)
+  - [3.2 🟡 Suggestion（应该修复）](#32--suggestion应该修复)
+  - [3.3 💭 Nit（锦上添花）](#33--nit锦上添花)
+- [4. 详细检查清单](#4-详细检查清单)
+  - [4.1 正确性](#41-正确性)
+  - [4.2 安全性](#42-安全性)
+  - [4.3 可维护性](#43-可维护性)
+  - [4.4 性能](#44-性能)
+  - [4.5 测试](#45-测试)
+  - [4.6 架构与设计](#46-架构与设计)
+  - [4.7 代码风格](#47-代码风格)
+- [5. 项目特定规范](#5-项目特定规范)
+  - [5.1 用户脚本（Userscript）特殊检查点](#51-用户脚本userscript特殊检查点)
+  - [5.2 采集工作台与自托管采集服务检查点](#52-采集工作台与自托管采集服务检查点)
+- [6. 审查意见示例](#6-审查意见示例)
+- [7. 职责划分](#7-职责划分)
+- [8. 参考资料](#8-参考资料)
+- [9. 更新日志](#9-更新日志)
 
 ---
 
-## 概述
+## 1. 概述
 
 代码审查的目标：
 
@@ -30,7 +45,7 @@
 
 ---
 
-## 审查原则
+## 2. 审查原则
 
 1. **建设性而非批判性** — 针对代码而非作者；示例：不说「这代码写得什么鬼」，而说「这个函数逻辑较复杂，建议拆分为单一职责的小函数」。
 2. **解释「为什么」** — 只说「这里要改」不合格；应说明风险与理由（如「直接 innerHTML 存在 XSS 风险，建议 textContent 或转义」）。
@@ -40,34 +55,35 @@
 
 ---
 
-## 问题优先级定义
+## 3. 问题优先级定义
 
-### 🔴 Blocker（必须修复）
+### 3.1 🔴 Blocker（必须修复）
 
 定义：必须修复后才能合并，通常涉及：
 
-- 安全漏洞（XSS、注入、敏感信息泄露）
-- 功能缺陷、数据丢失风险
+- 安全漏洞（XSS、SSRF / DNS rebinding、Cookie 越界、注入、敏感信息泄露）
+- 功能缺陷、数据丢失风险（如导入覆盖已有译文）
 - 未处理的 Promise rejection、内存泄漏
 - 破坏公共 API、缺少关键错误处理
+- 破坏版本一致性或用户脚本产物与源码一致性
 
 处理：必须修改并重新审查后才能合并。
 
-### 🟡 Suggestion（应该修复）
+### 3.2 🟡 Suggestion（应该修复）
 
 定义：建议修复，可由作者与审查者协商后合并。处理方式：立即修复 / 记录为 Tech Debt 先合并 / 证明当前实现合理。
 
 示例：可提取的重复代码、不清晰的命名、缺少单元测试、可优化但不影响正常使用的性能、不直观的逻辑。
 
-### 💭 Nit（锦上添花）
+### 3.3 💭 Nit（锦上添花）
 
 定义：可选改进，多为个人风格偏好；作者可自行决定是否接受，不阻塞合并。
 
 ---
 
-## 详细检查清单
+## 4. 详细检查清单
 
-### 1. 正确性
+### 4.1 正确性
 
 Blocker：
 
@@ -99,14 +115,17 @@ async function fetchData() {
 
 Suggestion：冗余逻辑 / 死代码；算法选择；过度设计。
 
-### 2. 安全性
+### 4.2 安全性
 
-Blocker（与 [coding-style.md §17 安全红线](../coding-style.md) 一致）：
+Blocker（与 [coding-style.md §17 安全红线](../coding-style.md#17-安全红线) 一致）：
 
 - XSS：用户输入不进 `innerHTML` / `eval()`（原型内插值用 `esc()` 助手）
-- 请求体验证与转义
-- 不提交 API Key、密码、Token、Cookie
-- 用户可控 URL 经 `url-guard.js` 校验（SSRF）
+- 请求体必须校验后使用（1 MiB 上限、`cookies` / `data` 字段校验）与必要转义
+- 不提交 API Key、密码、Token、Cookie；令牌仅经环境变量注入且日志脱敏
+- **SSRF 与 DNS rebinding 纵深防御**：用户可控 URL 经 `url-guard.js` 字面量校验、`url-guard-resolve.js` 出网前解析全部 A/AAAA 并拒绝私网 / 回环 / 元数据 / 保留地址；Node fetch 由 `fetch-pinned.js` 通过 `lookup` 回调钉扎公网 IP（缺 pin fail-closed），Chromium 由 `--host-resolver-rules="MAP <host> <ip>, MAP * ~NOTFOUND"` 限制解析；逐跳重定向重校验
+- **Cookie 边界**：`buildCookieHeader(target, cookies, originHost)` 按当前 URL 重算，host-only cookie 绑定初始主机，域限定 cookie 落在点边界，跨域跳转清空 Cookie
+- **鉴权、限流与来源控制**：公网部署 `COLLECT_SERVICE_TOKEN` 两端同值；非回环监听无令牌拒绝启动；`COLLECT_SERVICE_ALLOW_IPS` 来源白名单、每 IP 限流（桶满拒绝新桶）、Express 未启用 `trust proxy`；`api-guard.ts` 仅接受可信单值 IP 头
+- 保留响应 CSP 与 `upgrade-insecure-requests`，不放宽 `object-src 'none'` / `base-uri 'self'` / `form-action 'self'`
 
 ```javascript
 // ❌ XSS 漏洞
@@ -128,7 +147,7 @@ try {
 
 Suggestion：错误信息是否泄露敏感信息；过时加密算法。
 
-### 3. 可维护性
+### 4.3 可维护性
 
 Blocker：可读性（6 个月后还能看懂）；魔法数字未提取为具名常量。
 
@@ -159,9 +178,9 @@ function processTranslationData(data) { /* … */ }
 
 Nit：注释格式一致性；解释显而易见行为的多余注释。
 
-### 4. 性能
+### 4.4 性能
 
-Blocker：内存泄漏（事件监听器 / 定时器 / 引用未清理）；无限循环 / 递归风险；加载不必要的大资源。
+Blocker：内存泄漏（事件监听器 / 定时器 / SSE reader 锁 / 浏览器槽位未清理）；无限循环 / 递归风险；加载不必要的大资源。
 
 ```javascript
 // ❌ 泄漏：添加后从不移除
@@ -192,21 +211,21 @@ items.forEach((item) => {
 container.appendChild(fragment);
 ```
 
-### 5. 测试
+### 4.5 测试
 
-Blocker：核心路径有测试覆盖；Bug 修复附带回归测试。
+Blocker：核心路径有测试覆盖；Bug 修复与安全修复附带回归测试；采集核心新增行为补充 `scripts/collect-tests/*.test.cjs`（Node 内置 `node:test`，当前 27 个用例）；改动用户脚本产物后通过 `npm run check:artifact`。
 
-Suggestion：覆盖充分性；测试可靠性（误报 / 漏报）；边界输入断言。
+Suggestion：覆盖充分性；测试可靠性（误报 / 漏报）；边界输入断言。当前**未设置覆盖率门禁**，不得在评审中要求或声称覆盖率达标。
 
-### 6. 架构与设计
+### 4.6 架构与设计
 
-Blocker：单一职责；破坏现有公共 API。
+Blocker：单一职责；破坏现有公共 API；新增用户脚本模块未接入依赖图（或未经 `ALLOWED_ORPHANS` 白名单）、引入循环引用。
 
 Suggestion：设计模式选择；模块化与扩展性。
 
-### 7. 代码风格
+### 4.7 代码风格
 
-Suggestion：与项目规范一致；通过 ESLint。
+Suggestion：与项目规范一致；通过 ESLint 与 Prettier（`npm run lint`、`npm run format:check`）。
 
 Nit：工具未覆盖的个人偏好。
 
@@ -214,9 +233,9 @@ Nit：工具未覆盖的个人偏好。
 
 ---
 
-## 项目特定规范
+## 5. 项目特定规范
 
-### 用户脚本（Userscript）特殊检查点
+### 5.1 用户脚本（Userscript）特殊检查点
 
 1. **浏览器兼容性**
 
@@ -229,15 +248,22 @@ Nit：工具未覆盖的个人偏好。
    - 长期驻留内存占用（缓存策略、监听器数量）；
    - DOM 操作是否高效（翻译热路径使用 Trie 部分匹配与缓存，避免全量扫描）。
 
-3. **用户脚本元数据**
+3. **用户脚本元数据与产物**
 
    - `@match` 规则正确；
    - `@grant` 权限最小必要；
-   - 产物 `@version` 与单一版本源 `src/userscript/version.js` 一致（由 `npm run validate` 守护）。
+   - 产物 `@version` 与 `package.json`（发布 / 门禁权威源）、`src/userscript/version.js`（构建内联源）一致：7 个版本槽位由 `node scripts/check-version-consistency.cjs` 校验，`npm run check:artifact` 在内存按源码重建并与工作区及 HEAD 产物逐字节比对、执行 `node --check`，二者均由 `npm run validate` 与 CI 守护。
+
+### 5.2 采集工作台与自托管采集服务检查点
+
+- **SSE 状态机与资源释放**：`log` / `progress` / `term` / `done` / `error` 事件契约一致；消费者取消时 `reader.cancel()` / `releaseLock()` 与浏览器槽位释放正确，连发请求不污染新会话。
+- **无浏览器回退**：服务端 fetch 保留超时、响应体上限、逐跳 SSRF 校验与 DNS 钉扎。
+- **自托管采集服务**：默认仅绑定 `127.0.0.1`；非回环必须配 `COLLECT_SERVICE_TOKEN`；按需配置 `COLLECT_SERVICE_ALLOW_IPS`、`COLLECT_SERVICE_RATE_LIMIT` / `COLLECT_SERVICE_RATE_WINDOW_MS`、`COLLECT_PINNED_HOSTS`、`COLLECT_SERVICE_STRICT`；1 MiB body 与字段校验。详见 [collect-service.md §3](../collect-service.md#3-服务端部署servercollect-service)。
+- **词典数据完整性**：采集导出 JSON 导入不得把未译词条当 `value=key` 覆盖已有中文译文。
 
 ---
 
-## 审查意见示例
+## 6. 审查意见示例
 
 好的审查意见：具体（位置明确）、有理由（解释风险）、可操作（给出建议）、尊重（假设善意）。
 
@@ -295,17 +321,17 @@ categorizing errors by severity will make debugging much easier.
 
 ---
 
-## 职责划分
+## 7. 职责划分
 
-**作者**：提交前自检（`npm test` 全绿、无调试遗留、无敏感信息、文档已同步）；24 小时内响应审查意见；尊重审查者。
+**作者**：提交前自检（`npm test` = `lint` → `lint:length` → `lint:dict` → `lint:i18n` → `test:unit` → `build`，另按改动跑 `npm run validate` / `check-version-consistency.cjs`，无调试遗留、无敏感信息、文档已同步）；24 小时内响应审查意见；尊重审查者。
 
-**审查者**：按本标准及时审查；建设性反馈；认可优点；决定批准与否。数量要求与 SLA 见 [PROCESS.md](./PROCESS.md)。
+**审查者**：按本标准及时审查；建设性反馈；认可优点；决定批准与否。数量要求与 SLA 见 [PROCESS.md](./PROCESS.md)，逐项核对见 [CHECKLIST.md](./CHECKLIST.md)。
 
 **团队 Lead**：争议仲裁；按季度回顾流程指标并更新标准；帮助新成员上手。
 
 ---
 
-## 参考资料
+## 8. 参考资料
 
 - [Google Code Review Guide](https://google.github.io/eng-practices/review/)
 - [Effective Code Reviews Without the Pain](https://www.developer.com/design/effective-code-reviews/)
@@ -313,9 +339,10 @@ categorizing errors by severity will make debugging much easier.
 
 ---
 
-## 更新日志
+## 9. 更新日志
 
 | 版本 | 日期 | 变更内容 |
 |------|------|----------|
 | 1.0.0 | 2026-09-30 | 初始版本（阈值对齐 coding-style.md） |
 | 1.13.32 | 2026-11-08 | SSOT 复核：SLA 改引用 PROCESS.md 并对齐数值；移除与正文重复的效率指标表；修正与代码现状不符的「可选链不兼容」示例；元数据检查项对齐 build 编号规范；去除装饰性 emoji，横幅格式对齐标准 |
+| 2.6.1 | 2026-12-30 | 版本权威源统一为 `package.json`（发布 / 门禁）+ `src/userscript/version.js`（构建内联）与 7 槽位校验；补 SSRF DNS 钉扎、Cookie 边界、限流与来源白名单、CSP、采集单测与产物一致性评审要点；统一章节结构 |

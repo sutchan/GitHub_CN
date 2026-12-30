@@ -1,15 +1,6 @@
 # Changelog
 
-## [2.6.1] - 2026-12-30
-
-### Fixed（全面审查 P0/P1 修复）
-- **安全 P0（SSRF DNS 解析与 IP 钉扎）**：`url-guard-resolve.js` 新增 A/AAAA 解析与公网 IP 校验（覆盖私网/回环/元数据/保留段与 IPv4-mapped/Teredo/6to4/NAT64），`fetch-pinned.js` 以 `lookup` 回调钉扎 TCP 连接并保留 TLS SNI 与证书校验；`fetch-transport.js`、`page-navigation.js`、`collector-core.js` 逐跳先解析钉扎再出网，`browser-pool.js` 以 `--host-resolver-rules="MAP..., MAP * ~NOTFOUND"` 与启动前预钉扎实现 fail-closed，公网域名指向内网（如 `localtest.me`）不再放行。
-- **安全 P1**：`fetch-transport.js` 每跳按当前 URL 重算 Cookie 头并剥离跨域 Cookie；`server/collect-service/index.js` 默认仅绑定回环，非回环且无令牌拒绝启动，body 上限对齐 1 MiB，`guard.js` 增来源白名单、限流与 cookies/data 入参校验；`api-guard.ts` 桶满拒绝新桶、仅接受边缘覆写的单值 IP 头。
-- **用户脚本引擎**：`elementReconcile.js` 批次顺序改为 elements → subtrees → texts，修复增量拆分整句半翻；`skipIdsEntity.js` / `skipIdsTechnical.js` / `skipTags.js` / `matchers.js` 收窄跳过规则，设置页语义 kebab-case id/class 不再误伤（501 条设置相关 slug 误伤 293→3）；`pathListener.js` 与 `page-monitor/index.js` 消除 popstate/unload 监听重复注册。
-- **采集闭环**：`dictionary-io.js` 兼容 `{exportedAt,total,terms}` 采集导出格式并忽略元数据，修复入库静默污染；`text-analysis.js` 在 `done.data.terms` 下发完整词条并由 `useCollector.ts` 合并，消除 50 条 SSE 截断；同步 `docs/api.md` / `docs/openapi.yaml` 契约。
-- **交互与无障碍**：配置面板新增 `panelFocus.js` 焦点循环与 Esc 关闭/还原，`handleReset()` 恢复默认 CONFIG、复选框与语言模式并保留胶囊位置，`store.js` 容错；`dragController.js` 收敛为单一抑制机制并区分键盘 `detail===0` 激活；11 处文本与 `topnav.css` 品牌标记改用 `--brand-ink`，对比度 ≥4.5:1。
-- **工程门禁**：新增 `scripts/collect-tests/` 27 个 `node:test` 用例与 `test:unit`；新增 `check-artifact-integrity.cjs`（内存重建 + HEAD 产物逐字节比对 + `node --check`），`check-version-consistency.cjs` 产物缺失改硬失败并前移至 CI `lint`，`build.cjs` 循环引用硬失败、孤立模块白名单化；修正 `docs/development.md` / `PROMPT.md` / `docs/deployment.md` / `src/app/overview/page.tsx` 的门禁宣称与接力基线。
-- **产物与版本**：7 个版本槽位升至 `2.6.1` 并重建 `build/GitHub_zh-cn.user.js`（111 模块 / 374.64 KB，`@version 2.6.1`）。
+## [Unreleased]
 
 ### Docs（文档精简与失效引用清理）
 - **删除过时文档**：移除 `docs/refactor-plan.md`、`docs/seo-geo.md`、`docs/releases/`、`docs/wiki/`、`docs/code-review/SETUP_GUIDE.md` 与孤立截图，清理 `docs/README.md`、`docs/project.md`、`docs/architecture.md`、`docs/STATE.md`、`docs/coding-style.md`、`docs/development.md`、`docs/collect-service.md`、`docs/release-process.md`、`docs/deployment.md`、`docs/code-review/PROCESS.md`、`README.md`、`llms.txt`、`PROMPT.md` 与 `.github/pull_request_template.md` 中对上述文档、已删脚本与旧测试门禁的引用。
@@ -21,6 +12,17 @@
 - **删除死代码**：移除未使用的 `isCollectServiceEnabled()`、`setLogLevel()`、`translationModule`、`COMMON_PARTS` / `PAGE_PARTS` 与 `patternTextOf()`；收敛仅文件内使用的导出（`isPendingItem`、`BACKOFF_BASE_MS`、`isCandidateElement`、`planTextValue` / `applyText`、`dayNumber`、`initialPerformanceData`、`hideNotification`、`exportPerformanceStats`、`isPlaceholder` / `normalizeEn`、`isTokenValid` / `extractBearer`）。
 - **门禁同步**：`scripts/check-dictionary.cjs` 非分册文件清单移除已删的 `common.js`；`scripts/check-repo-name.cjs` 白名单移除已删文档路径。
 - **产物**：重建 `build/GitHub_zh-cn.user.js`（110 模块 / 368.82 KB，`@version 2.6.0`）；版本保持 2.6.0 不变。
+
+## [2.6.1] - 2026-12-30
+
+### Fixed（全面审查 P0/P1 修复）
+- **安全 P0（SSRF DNS 解析与 IP 钉扎）**：`url-guard-resolve.js` 新增 A/AAAA 解析与公网 IP 校验（覆盖私网/回环/元数据/保留段与 IPv4-mapped/Teredo/6to4/NAT64），`fetch-pinned.js` 以 `lookup` 回调钉扎 TCP 连接并保留 TLS SNI 与证书校验；`fetch-transport.js`、`page-navigation.js`、`collector-core.js` 逐跳先解析钉扎再出网，`browser-pool.js` 以 `--host-resolver-rules="MAP..., MAP * ~NOTFOUND"` 与启动前预钉扎实现 fail-closed，公网域名指向内网（如 `localtest.me`）不再放行。
+- **安全 P1**：`fetch-transport.js` 每跳按当前 URL 重算 Cookie 头并剥离跨域 Cookie；`server/collect-service/index.js` 默认仅绑定回环，非回环且无令牌拒绝启动，body 上限对齐 1 MiB，`guard.js` 增来源白名单、限流与 cookies/data 入参校验；`api-guard.ts` 桶满拒绝新桶、仅接受边缘覆写的单值 IP 头。
+- **用户脚本引擎**：`elementReconcile.js` 批次顺序改为 elements → subtrees → texts，修复增量拆分整句半翻；`skipIdsEntity.js` / `skipIdsTechnical.js` / `skipTags.js` / `matchers.js` 收窄跳过规则，设置页语义 kebab-case id/class 不再误伤（501 条设置相关 slug 误伤 293→3）；`pathListener.js` 与 `page-monitor/index.js` 消除 popstate/unload 监听重复注册。
+- **采集闭环**：`dictionary-io.js` 兼容 `{exportedAt,total,terms}` 采集导出格式并忽略元数据，修复入库静默污染；`text-analysis.js` 在 `done.data.terms` 下发完整词条并由 `useCollector.ts` 合并，消除 50 条 SSE 截断；同步 `docs/api.md` / `docs/openapi.yaml` 契约。
+- **交互与无障碍**：配置面板新增 `panelFocus.js` 焦点循环与 Esc 关闭/还原，`handleReset()` 恢复默认 CONFIG、复选框与语言模式并保留胶囊位置，`store.js` 容错；`dragController.js` 收敛为单一抑制机制并区分键盘 `detail===0` 激活；11 处文本与 `topnav.css` 品牌标记改用 `--brand-ink`，对比度 ≥4.5:1。
+- **工程门禁**：新增 `scripts/collect-tests/` 27 个 `node:test` 用例与 `test:unit`；新增 `check-artifact-integrity.cjs`（内存重建 + HEAD 产物逐字节比对 + `node --check`），`check-version-consistency.cjs` 产物缺失改硬失败并前移至 CI `lint`，`build.cjs` 循环引用硬失败、孤立模块白名单化；修正 `docs/development.md` / `PROMPT.md` / `docs/deployment.md` / `src/app/overview/page.tsx` 的门禁宣称与接力基线。
+- **产物与版本**：7 个版本槽位升至 `2.6.1` 并重建 `build/GitHub_zh-cn.user.js`（111 模块 / 374.64 KB，`@version 2.6.1`）。
 
 ## [2.6.0] - 2026-12-27
 

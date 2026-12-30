@@ -1,20 +1,33 @@
-# GitHub Chinese 简体中文 · 词典采集工作台原型设计
+# 词典采集工作台原型设计
 
-> 版本：**v2.2.0** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**v2.6.1** ｜ 版本权威源：`src/userscript/version.js`
 >
 > 说明：本文档描述「词典采集工作台」的原型规格与其真实实现映射。可交互高保真原型位于 [`prototype/`](../prototype/)：[高保真原型（采集流程）](../prototype/prototype.html) 与 [组件库规范 Wireframes](../prototype/wireframes.html)。
 >
-> 注：翻译用户脚本（配置面板 `ui/configUI`、翻译核心 `translationCore` 等）为另一子系统，其规格见 [架构设计](./architecture.md)，不在本文档范围内。
+> 注：翻译用户脚本（配置面板 `ui/configUI`、翻译核心 `translationCore` 等）为另一子系统，其规格见 [架构设计](./architecture.md)，不在本文档范围内；HTTP 接口契约见 [api.md](./api.md) 与 [openapi.yaml](./openapi.yaml)。
+
+## 目录
+
+- [1. 产品定位与概览](#1-产品定位与概览)
+- [2. 整体架构流程](#2-整体架构流程)
+- [3. 采集流程：三步闭环](#3-采集流程三步闭环)
+- [4. API 契约与限流](#4-api-契约与限流)
+- [5. 数据中心与清洗结果预览](#5-数据中心与清洗结果预览)
+- [6. 引擎实时处理中心](#6-引擎实时处理中心)
+- [7. 原型 ↔ 实现映射](#7-原型--实现映射)
+- [8. 关键数据结构](#8-关键数据结构)
+- [9. 错误处理](#9-错误处理)
+- [10. 版本历史](#10-版本历史)
 
 ## 1. 产品定位与概览
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│             词典采集工作台（GitHub 页面字符串采集工具）            │
+│                       词典采集工作台                            │
 │       从 GitHub 原生界面抓取 UI 词条 → 沉淀中文本地化词典          │
 └─────────────────────────────────────────────────────────────────┘
         │
-        ├── 探针注入：在 GitHub 页面控制台执行 PROBE_SCRIPT 提取可见 UI 文本
+        ├── 探针脚本：在 GitHub 页面控制台执行 PROBE_SCRIPT 提取可见 UI 文本
         ├── 文本粘贴 / 批量 URL：人工归集，或服务端抓取（有浏览器用 Headless，无浏览器回退 fetch）
         └── 解析入库：清洗 → 匹配现有词典 → 生成待翻译报告 + 历史趋势
 ```
@@ -29,7 +42,7 @@
 
   > 设计系统展示由 `prototype/wireframes.html` 与 `prototype/app.html` 承载，应用不设 `/design` 路由。
 - 公共骨架：`src/components/Shell.tsx`（顶部导航 `TopNav` + 页头 + 内容 + 页脚）。
-- 页脚（应用与三个静态原型一致）：展示 `V<版本>· build <10 位 yymmddhhmm 编号>`，如 `V1.13.30· build 2611071030`；应用由 `NEXT_PUBLIC_BUILD_ID` 构建注入，静态原型由内联脚本依 `document.lastModified` 生成。语义化 id：`site-footer` / `site-footer-meta` / `site-footer-version` / `site-footer-build`，原型为 `proto-footer` / `app-footer` / `wf-footer` 及其 `*-footer-version` / `*-footer-build`。详见 [coding-style.md §15](./coding-style.md#15-页脚版本信息)。
+- 页脚（应用与三个静态原型一致）：展示 `V<版本>· build <10 位 yymmddhhmm 编号>`（当前版本如 `V2.6.1· build <yymmddhhmm>`）；应用由 `NEXT_PUBLIC_BUILD_ID` 构建注入，静态原型由内联脚本依 `document.lastModified` 生成。语义化 id：`site-footer` / `site-footer-meta` / `site-footer-version` / `site-footer-build`，原型为 `proto-footer` / `app-footer` / `wf-footer` 及其 `*-footer-version` / `*-footer-build`。详见 [coding-style.md §15](./coding-style.md#15-页脚版本信息)。
 - 页面级内容区 id 由 `Shell` 按导航项生成 `page-<active>`（如 `page-overview`、`page-coverage`），便于调试定位与 e2e 选择器。
 - SEO 与静态资源：`src/app/icon.svg`（站点图标）、`src/app/manifest.ts`（`/manifest.webmanifest`）；各路由经 `src/lib/seo/page-metadata.ts` 声明独立 title / description / canonical / Open Graph / Twitter Card（站点常量源自 `src/lib/seo/site.ts`）；`TopNav` 与页脚导航链接统一 `prefetch={false}`，不主动预取路由。
 
@@ -99,7 +112,7 @@
 ### 3.2 归集词条
 
 - 原型：`ct-card` 数据中心，标签「文本粘贴 / 批量 URL」。
-- 实现：`src/components/DataCenter.tsx`（tab `manual` / `url`，`downloadTermsAsJson` 导出 `{exportedAt,total,terms}`，按钮「智能清洗 / 导出 JSON / 开始分析 / 启动批量自动抓取」）。
+- 实现：`src/components/DataCenter.tsx`（tab `manual` / `url`，`downloadTermsAsJson` 导出 `{exportedAt, total, terms: TermEntry[]}`，其中 `TermEntry = { text, status }`，按钮「智能清洗 / 导出 JSON / 开始分析 / 启动批量自动抓取」）。
 - 入口 API：
   - `POST /api/collect`：`{ data: string }`（文本粘贴通道）。
   - `POST /api/batch-collect`：`{ urls: string[] }`（批量抓取通道，上限 `MAX_COLLECT_URLS = 20`）。
@@ -122,8 +135,10 @@ SSE 事件（`CollectEvent`，见 `src/lib/collect/collector-logic.ts`）：
 ```
 { type: 'log' | 'error' | 'progress' | 'done' | 'term', message?, data?, code? }
 ```
-- `progress.data`：`{ type:'fetch', current, total, url }` 或 `{ type:'analyze' }`。
-- `code`：错误时取 `CollectErrorCode`；`done` 时为完成码（成功 `0`）。
+- `term.data`：`{ text }`，逐条仅下发前 `MAX_STREAM_TERMS = 50` 条；`done.data.terms` 携带完整去重排序后的待翻译词条列表（`string[]`），前端按 `text` 去重补齐。
+- `progress.data`：`{ type:'fetch', current, total, url }` 或 `{ type:'analyze' }`，可含 `percent`。
+- `code`：错误时取 `CollectErrorCode`；`done` 时为完成码（成功 `0`）；心跳注释帧 `: ping\n\n` 每 15s 发送一次。
+- 共通约束：`application/json` 请求体上限 1 MiB，URL 上限 20 个；默认开放仅限流（60s / 30 次每 IP，超限 `429` + `Retry-After`），配置 `COLLECT_API_TOKEN` 后要求 `Authorization: Bearer <token>`。完整契约、错误码与示例见 [api.md](./api.md) 与 [openapi.yaml](./openapi.yaml)。
 
 限流与防护常量：
 | 常量 | 值 | 位置 |
@@ -180,13 +195,17 @@ CollectErrorCode = {
   INPUT_INVALID: 3001, INVALID_URL: 3002
 }
 
-原始词条临时文件：os.tmpdir()/github-i18n-raw-${uuid}.txt（每请求独立，防并发覆盖）
-导出 JSON：{ exportedAt: string, total: number, terms: string[] }
 ```
+
+### 8.1 数据中心导出与导入契约
+
+- 导出（`src/components/data-center/download-terms.ts` 的 `downloadTermsAsJson`）：
+  `{ exportedAt: string, total: number, terms: TermEntry[] }`，其中 `TermEntry = { text: string, status: 'untranslated' | 'translated' }`，`total = terms.length`。`terms` **不是** `string[]`。
+- 导入（`src/lib/dictionary/dictionary-io.js` 的 `parseImportedDictionary`）：支持扁平对象 `{ en: zh }`、条目数组 `[{ key, value }]` 以及上述采集导出包装格式 `{ exportedAt, total, terms: [{ text, status }] }`。包装格式只消费 `terms`，忽略 `exportedAt` / `total` 等元数据；`acceptTermEntries` 在条目缺 `value` 时以 `key`（原文）作占位译文，且 `isTranslatableEntry` 仅排除空键与「待翻译: 」占位值，因此**恒等译文（原文覆盖原文）会入库并覆盖既有词条**，属于已知待修问题，不能视为「可直接入库且安全覆盖」，导入采集导出结果前应人工补译。
 
 ## 9. 错误处理
 
-- 输入校验：`/api/collect` 非字符串 / 空 → 400 `{error:'没有提供数据'}`；`/api/batch-collect` `urls` 超限 → 400 `{error}`。
+- 输入校验：`/api/collect` 非字符串 / 空 → 400 `{error:'没有提供数据'}`；`/api/batch-collect` `urls` 超限 → 400 `{error}`；`400` / `401` / `413` / `429` 返回 JSON 而非 SSE，详见 [api.md §1](./api.md#1-总则)。
 - SSRF 防护：`url-guard.js` `guardUrl` 仅允许 http/https，拒绝 localhost / 内网 / 链路本地 / 云元数据（`PRIVATE_IPV4_PATTERN`、`PRIVATE_IPV6_PATTERN`、`BLOCKED_HOSTNAMES`）；非法项发 `INVALID_URL` 事件。
 - 无双头浏览器降级：`loadPuppeteerCore` / `resolveBrowserExecutable` 失败或启动异常 → 自动回退 `collectFetchBatch`（服务端 fetch），不向 UI 暴露开发者指令；fetch 路径逐跳校验重定向地址并限制超时 / 响应体大小。
 - 进程内分析：不再 spawn 子进程与写临时文件，`finally` 仅回收浏览器实例与信号量槽。

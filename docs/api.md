@@ -1,6 +1,6 @@
 # API 接口文档
 
-> 版本：**v2.2.0** ｜ 版本权威源：`src/userscript/version.js`
+> 版本：**v2.6.1** ｜ 版本权威源：`src/userscript/version.js`
 > 本文件是工作台与自托管采集服务 **HTTP API 契约的唯一权威正文**；机器可读契约见 [openapi.yaml](./openapi.yaml)（OpenAPI 3.1）。鉴权 / 限流的环境变量见 [development.md §1.1](./development.md)，自托管服务部署见 [collect-service.md](./collect-service.md)。
 
 ## 目录
@@ -27,7 +27,7 @@
 | 成功响应（词典建议） | `application/json` |
 | 错误响应 | `application/json`，结构 `{ "error": "<中文消息>", "code?": <CollectErrorCode> }` |
 | 鉴权 | 默认开放（仅限流）；配置 `COLLECT_API_TOKEN` 后要求 `Authorization: Bearer <token>`，恒定时间比对 |
-| 限流 | 每 IP 固定窗口，默认 60s / 30 次（`COLLECT_RATE_LIMIT` / `COLLECT_RATE_WINDOW_MS`）；超限 `429` + `Retry-After`；限流先于鉴权执行（失败令牌同样计入配额） |
+| 限流 | 每 IP 固定窗口，默认 60s / 30 次（`COLLECT_RATE_LIMIT` / `COLLECT_RATE_WINDOW_MS`）；超限 `429` + `Retry-After`；限流先于鉴权执行（失败令牌同样计入配额）；真实 IP 默认不信任代理头，位于边缘代理之后须配置 `COLLECT_TRUSTED_IP_HEADER`，未配置时统一归入 `unknown` 桶 |
 | 代理分流 | 配置 `COLLECT_SERVICE_URL` 后，采集请求代理至自托管服务并透传其 SSE 流；代理不可用时自动回退本地采集（对调用方透明） |
 
 **通用错误响应**：
@@ -65,6 +65,7 @@
 - **心跳**：每 15s 发送注释帧 `: ping\n\n`，防止代理缓冲超时断连（客户端可忽略）。
 - **取消**：客户端断开（`AbortController.abort()` 或关闭连接）即取消采集，服务端释放浏览器槽位并停止后续抓取。
 - **异常兜底**：流异常时下发一条 `{type:'error', message:'采集过程发生错误，请稍后重试'}` 后关闭，不暴露内部路径与堆栈；面向用户的错误文案不含开发者指令或环境变量名。
+- **非流式失败**：HTTP 层错误（`400` / `401` / `413` / `429`）返回 `application/json` 的 `{ "error": "..." }`，不会进入 SSE 流；调用方应先检查响应状态再读流。
 
 ---
 
@@ -145,6 +146,8 @@
 | `POST` | `/api/batch-collect` | 同上 | 同 §4 |
 | `GET` | `/health` | **始终免鉴权** | 存活探测，返回 `{ "ok": true }` |
 
+默认仅监听 `127.0.0.1:8787`（`COLLECT_SERVICE_HOST` / `COLLECT_SERVICE_PORT` 可覆盖）。绑定**非回环地址**（含 `0.0.0.0`、局域网或公网 IP）时必须在启动时配置 `COLLECT_SERVICE_TOKEN`，否则服务拒绝启动；令牌采用恒定时间比对，缺失或错误返回 `401`。可选 `COLLECT_SERVICE_ALLOW_IPS`（精确 IP / IPv4 CIDR 白名单，不匹配返回 `403`）与 `COLLECT_SERVICE_RATE_LIMIT` / `COLLECT_SERVICE_RATE_WINDOW_MS`（每 IP 限流，默认 30 次 / 60000 ms）。工作台侧配置 `COLLECT_SERVICE_URL` 后代理并透传 SSE，默认上游不可用或鉴权失败时回退本地采集；需显式暴露故障时设置 `COLLECT_SERVICE_STRICT=1`（不回退，返回 `502` 或上游错误）。
+
 部署、环境变量与两层鉴权说明见 [collect-service.md](./collect-service.md)。
 
 ---
@@ -222,4 +225,4 @@ curl 'http://localhost:3000/api/dictionary/suggest?term=Pull%20request'
 
 - 机器可读契约：[`openapi.yaml`](./openapi.yaml)（OpenAPI 3.1），与本文同步维护。
 - **改动任一路由的路径 / 方法 / 请求体 / 响应结构时，必须同步修改 `openapi.yaml` 与本文件**（对应 [docs/README.md §6](./README.md) 的文档同步义务）。
-- 契约与代码的自动一致性校验为待办项，见 [tasks.md](./tasks.md)（O-3）。
+- 契约与代码的自动一致性校验当前未排期；活动任务见 [tasks.md](./tasks.md)，已交付任务追溯见 [tasks-done.md](./tasks-done.md)。

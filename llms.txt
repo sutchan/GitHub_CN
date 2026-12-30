@@ -1,6 +1,16 @@
-# GitHub 汉化插件（离线词典·不动机翻）
+# GitHub_CN 简体中文用户脚本（离线词典·不动机翻）
 
-> GitHub 全站界面一键汉化成简体中文的浏览器用户脚本。内置本地词典、离线翻译、只改界面文案不动页面结构；仓库同时包含一套 Next.js 词典采集工作台。
+> 版本：**v2.6.1**（单一版本源：`src/userscript/version.js`）
+
+GitHub 全站界面一键汉化成简体中文的浏览器用户脚本（Userscript）。内置本地词典、离线翻译、只改界面文案不动页面结构；仓库同时包含一套 Next.js 词典采集工作台，二者无业务逻辑互调。
+
+## 目录
+
+- [定位](#定位)
+- [事实](#事实)
+- [安装](#安装)
+- [不做什么](#不做什么)
+- [链接](#链接)
 
 ## 定位
 
@@ -12,14 +22,18 @@
 ## 事实
 
 - 仓库：<https://github.com/sutchan/GitHub_CN>
-- 当前版本：2.6.0（产物 `build/GitHub_zh-cn.user.js`，随源码入库）
+- 当前版本：v2.6.1（产物 `build/GitHub_zh-cn.user.js`，383627 字节 / 374.64 KB，随源码入库；7 个版本槽位一致）
 - 许可证：GPL-2.0
-- 主要语言：JavaScript（ES Modules）+ 原生 DOM
+- 主要语言：JavaScript（ES Modules）+ 原生 DOM；工作台侧 TypeScript + Next.js 16 App Router
 - 运行时依赖：无（仅需浏览器 + 脚本管理器）
 - 生效域名：`github.com`、`docs.github.com`
 - 覆盖页面：仓库、Issues、Pull Request、设置、通知、Codespaces、Explore、Wiki、Actions、Projects
-- 词典规模：28 个分册 / 2295 条界面词条
+- 词典规模：28 个分册 / 2295 条唯一界面词条（跨分册重复键 0）
+- 翻译引擎：对账式单一状态源（`engine/registry.js`）按当前 DOM 值对账，React 回写英文时复用译文恢复；增量批次固定 `elements → subtrees → texts`；跳过规则锚定实体编号 / 技术哈希与词边界
+- 交互：右下角合并悬浮胶囊可拖动并记忆位置，`dragController.js` 50ms 抑制拖动合成 click，`panelFocus.js` 提供 Esc / Tab 焦点管理与焦点还原
 - 语言切换：右下角悬浮胶囊左侧的「中 / EN」分段、配置面板「页面语言」或脚本菜单可一键切换中文译文与英文原文，偏好保存在本机 `localStorage`
+- 采集工作台：五页（`/`、`/overview`、`/coverage`、`/dictionary`、`/dictionary/manage`）全部 `force-dynamic`；出网采用 DNS 解析公网 IP 校验与连接层 IP 钉扎防 DNS rebinding，Cookie 按 domain 匹配并在跨域跳转时剥离
+- 质量门禁：111 个用户脚本模块 / 0 循环 / 2 孤立；单文件 ≤200 行；27 条 `node:test` 单测；产物逐字节一致性校验；词典、翻译抽样与版本槽位一致性校验；与用户脚本仅共享词典数据、版本常量与 `src/utils` 通用口径
 
 ## 安装
 
@@ -35,6 +49,7 @@
 ## 链接
 
 - 文档索引与术语表：<https://github.com/sutchan/GitHub_CN/blob/main/docs/README.md>
+- 项目规范与量化指标：<https://github.com/sutchan/GitHub_CN/blob/main/docs/project.md>
 - 变更记录：<https://github.com/sutchan/GitHub_CN/blob/main/CHANGELOG.md>
 - 贡献指南：<https://github.com/sutchan/GitHub_CN/blob/main/.github/CONTRIBUTING.md>
 - 行为准则：<https://github.com/sutchan/GitHub_CN/blob/main/.github/CODE_OF_CONDUCT.md>

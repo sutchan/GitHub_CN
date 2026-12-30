@@ -15,7 +15,7 @@
 ## 每轮开始
 
 1. 读 `docs/tasks.md`，取第一条「未完成且未被阻塞」的任务；若只剩阻塞项或清单为空，停下如实汇报，不自行造任务。
-   - 已知现状（2026-12-30 复核）：清单仅剩 **T74**（GreasyFork 同步到 v2.6.0）。`main` 已推送至 `540aa29`（与 `origin/main` 一致，本地无领先提交，v2.6.0 已推送）；远端 `v2.6.0` tag / GitHub Release 与 GF #610968 实际版本**未验证**，需由用户登录 GF 网页端按 `docs/release-process.md` §4.5 复核并配置源代码同步，IDE 内置浏览器无登录态，代配置已停止，无可直接执行任务。
+   - 已知现状（2026-12-30 复核）：清单仅剩 **T74**（GreasyFork 同步到 v2.6.1）。`main` 已推送至 `db8237d`（与 `origin/main` 一致，本地无领先提交，v2.6.1 已推送）；本地可见 `v2.6.0` tag，远端 `v2.6.1` tag / GitHub Release 与 GF #610968 实际版本**未验证**，需由用户登录 GF 网页端按 `docs/release-process.md` §4.5 复核并配置源代码同步，IDE 内置浏览器无登录态，代配置已停止，无可直接执行任务。
 2. 读 `docs/STATE.md`（本轮状态、下一步、已知坑）与 `docs/tasks-done.md` 的最近交付记录，确认上轮停在哪；`docs/STATE.md` 只记当前状态，不维护任务清单或历史进度日志。
 3. 确认基线：`git log --oneline -5`、`git status --short` 核对是否有外部/并行提交或未提交改动；跑验收命令确认基线（见下）。基线红了先修基线，不接新任务；例外见「已知基线」。
 
@@ -59,13 +59,13 @@ node scripts/check-repo-name.cjs             # 旧仓库名残留扫描（历史
 npm run format:check          # Prettier（全量通过）
 ```
 
-- CI 顺序（`.github/workflows/ci-cd.yml`）：`lint` 作业（lint → format:check → lint:length → typecheck → check-handoff-state → check-tracked-temps → check-prompt-alignment → check-repo-name）→ `build` 作业（build → build:userscript → validate）→ `security` / `release`。
+- CI 顺序（`.github/workflows/ci-cd.yml`）：`lint` 作业（lint → format:check → lint:length → typecheck → check-handoff-state → check-tracked-temps → check-prompt-alignment → check-version-consistency → check-repo-name）→ `build` 作业（build → build:userscript → validate）→ `security` / `release`（另有 `deploy-pages`、`notify` 作业）。
 - 采集核心单测纳入版本库（`scripts/collect-tests/*.test.cjs`，`npm run test:unit`），并由 `npm run validate` 与 CI 一并执行；词典与翻译校验亦由 `npm run validate` 承担。
 - 只改文档/局部代码时至少运行受影响的最小集合；交付前应跑对应完整集合，并以 CI 全绿为最终门禁。本机无满足版本要求的 Node 时不得声称测试通过。
 
-## 已知基线（2026-12-24 实测）
+## 已知基线（2026-12-30 复核）
 
-- `npm run lint`、`lint:length`、`typecheck`、`build:userscript`、`validate`、`build`、`check-version-consistency`、`check-handoff-state`、`check:temps` 均通过（版本一致 `2.6.0`，7 槽位；实测 Node `v26.13.1`）。
-- `npm run format:check` 已全量转绿（2026-12-24 清理 47 个历史文件）；后续改动须保持 `npm run format:check` 通过，实现文件与脚本文件均在检查范围内。
+- 版本一致 `2.6.1`（7 槽位，含 `build/GitHub_zh-cn.user.js` `@version 2.6.1`、111 模块 / 374.64 KB；`HEAD=origin/main=db8237d`，本地无领先提交；远端 `v2.6.1` tag / GitHub Release 与 GreasyFork #610968 实际版本**未验证**）。`npm run lint`、`lint:length`、`typecheck`、`build:userscript`、`validate`、`build`、`check-version-consistency`、`check-handoff-state`、`check:temps` 在 v2.6.1 基线通过（历史实测 Node `v26.13.1`）。
+- `npm run format:check` 须保持全量通过（作用于 `src/**/*.{js,ts,tsx}` 与 `scripts/**/*.cjs`）；历史 47 个格式问题已于 2026-12-24 清理。
 - 工作区状态以 `git status --short` 实测为准（外部会话会并行提交或留下未提交改动）；不覆盖非本轮改动，未经用户明确要求不 commit、不 push。
 - 外部代理/并行会话可能随时提交或推送（历史上代码重构曾被外部提交 `c7fa531` 收走），每轮务必重新核对 `git log`、`git status` 与 `package.json` 版本，不依赖旧快照。
