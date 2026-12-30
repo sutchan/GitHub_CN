@@ -11,7 +11,7 @@
 
 ## 下一步
 
-1. **T74 剩余人工步骤**：`main` 已推送至 `db8237d`（与 `origin/main` 一致，本地无领先提交，`v2.6.1` 已推送）；本地可见 `v2.6.0` tag，远端 `v2.6.1` tag / GitHub Release 与 GreasyFork #610968 实际版本**未验证**（本地 `git tag` 列表不能推断远端是否存在）。待用户登录 GF 网页端按 [`release-process.md`](./release-process.md) §4.5 复核 raw 产物 `@version 2.6.1` 与 Release 并配置源代码同步地址 `https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js`（或按 §4.2 手动上传），配置后复核 GF 脚本页版本与安装直链；GF 无可用登录态，代配置已停止。
+1. **T74 剩余人工步骤**：`main` 已推送至 `5119224`（与 `origin/main` 一致）；远端 `v2.6.1` tag（指向 `db8237d`）、GitHub Release `v2.6.1`（`GitHub_zh-cn.user.js` 383627 字节与本地产物一致，另附 zip）与 raw 源 `@version 2.6.1` 已于 2026-12-30 验证通过。剩余仅 GF 网页端：用户登录后按 [`release-process.md`](./release-process.md) §4.5 配置源代码同步地址 `https://raw.githubusercontent.com/sutchan/GitHub_CN/main/build/GitHub_zh-cn.user.js`（或按 §4.2 手动上传），配置后复核 GF 脚本页版本与安装直链；GF 无可用登录态且代理访问 GF 返回 504，代配置已停止。
 2. 按 `docs/tasks.md` 取第一条「未完成且未被阻塞」的任务；只剩待拍板项时停下如实汇报，需用户拍板时用弹窗选项给出 2~4 个互斥方案。
 
 ## 已知坑
